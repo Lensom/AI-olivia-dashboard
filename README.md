@@ -225,6 +225,16 @@ Everything is one document per account (`GET/PUT /life/career`, each tab saving 
 
 What you collect at `/life/collection`, by category (Comics, Books, LEGO…). Each line has a status: **Collecting now** (yellow), **Collected** (green), **To decide** (plain) or **Declined** (red), plus an optional note, link, how many you have and a goal. A line can have sub-lines (an edition → its authors). Open a line to edit it and to add what to buy, with a price and link; **To buy** lists all of it across the collection with totals per currency. Filter by status or search. Every change saves immediately.
 
+### Plans
+
+Goals for each year at `/life/plans`, the yearly notes from the phone (2020 onwards) moved into one place. Pick a year at the top; each shows how much of it is done.
+
+- **Checklist**: groups of goals (*Життя*, *Фінанси*, *Покупки*), each goal with optional sub-goals one level deep (*Для себе* → *Часи Seiko*). Tick, rename, add a sub-goal or delete from a row; groups can be renamed and moved.
+- **Paste from Notes**: copy a note on the phone and paste it. A line after an empty line with lines under it becomes a group, indented lines become sub-goals, and a first line like `2027` (or `2022 Привычки, здоровье`) sets the year and title. Notes drops the ticks when copying, so put `[x]` before a line to keep it done. Pasting into a year that has goals adds them after, or replaces them if you choose.
+- **Roadmap** (optional, per year): the same year laid out month by month, in steps coloured by area (Health, Money…), with stages over the months and a line about the year. Tick steps, filter by area; the current month is marked and scrolled to. **Edit** adds, renames and deletes steps and month titles; areas and stages are edited as JSON (**Export JSON**, change, **Import JSON**). Steps are not linked to the checklist's goals: each is ticked on its own.
+
+One document per account (`GET/PUT /life/plans`).
+
 ## Deploy (Vercel)
 
 `vercel.json` deploys the repo as one Vercel project with two services:
@@ -247,6 +257,7 @@ back/
     categories/          # sidebar categories and subcategories
     cinema/              # /cinema endpoints: titles, TMDB search/details/match, Notion import
     tasks/               # /tasks endpoints: the task board (GET/PUT)
+    plans/               # /life/plans endpoints: yearly checklists and roadmaps (GET/PUT)
     pages/               # /pages endpoints: Life pages (tree, content, move, delete)
     library/             # /library endpoints: books, Open Library / Google Books / Wikidata lookup, Notion import, series, AI picks
     investing/
@@ -280,6 +291,7 @@ All endpoints are under the `/api` prefix (e.g. `/api/investing/holdings`); the 
 | Games | `GET/PUT /games` |
 | Career | `GET/PUT /life/career`, `POST /life/career/applications`, `POST /life/career/sponsors` |
 | Collecting | `GET/PUT /life/collection` |
+| Plans | `GET/PUT /life/plans` |
 | Jobs | `GET /life/jobs`, `POST /life/jobs/refresh`, `POST /life/jobs/score`, `POST/DELETE /life/jobs/cv`, `PATCH /life/jobs/{id}` |
 | Life | `GET/POST /pages`, `GET/PATCH/DELETE /pages/{id}` (PATCH moves too: `parent_id`, `sort_order`) |
 | Sections | `GET/PUT` on `/investing/holdings`, `/refills`, `/activities`, `/capital-entries`, `/picking`, `/notes`, `/crypto`, `/total`, `/broker` (cash, dividends, attention thresholds) |

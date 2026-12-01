@@ -257,6 +257,16 @@ def init_db(pool: ConnectionPool) -> None:
             );
             """
         )
+        # Life → Plans (app/plans/router.py): a checklist of goals per year, some years with a month-by-month roadmap.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS plan_years (
+                user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                data JSONB NOT NULL DEFAULT '{}'::jsonb,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+            """
+        )
         # Life → Improvements (app/improvements/router.py): habits and goals by area of life, as one document.
         conn.execute(
             """

@@ -7,6 +7,7 @@ export const LIFE_PAGES = [
   { slug: "places", label: "Must visit" },
   { slug: "improvements", label: "Improvements" },
   { slug: "purchases", label: "Purchases" },
+  { slug: "plans", label: "Plans" },
 ];
 
 /** Pages that became part of another: a menu entry left over from before still goes to the right place. */
