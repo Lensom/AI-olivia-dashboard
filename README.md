@@ -225,13 +225,37 @@ Everything is one document per account (`GET/PUT /life/career`, each tab saving 
 
 What you collect at `/life/collection`, by category (Comics, Books, LEGO…). Each line has a status: **Collecting now** (yellow), **Collected** (green), **To decide** (plain) or **Declined** (red), plus an optional note, link, how many you have and a goal. A line can have sub-lines (an edition → its authors). Open a line to edit it and to add what to buy, with a price and link; **To buy** lists all of it across the collection with totals per currency. Filter by status or search. Every change saves immediately.
 
+### Purchases
+
+What you plan to buy and what you bought at `/life/purchases`, in lists (General, Tech, Books…), each item with its own currency.
+
+- Each list shows what's still to buy first, with its planned price; the bought ones are folded under **Bought N** and show what you paid, with how far that was from the plan. A list with everything bought just says so.
+- Tick an item by its circle; tap its title to edit it (price, link, category; the store and note behind **Store and note**). The **⋯** of a list renames it in place, sets the currency for new items, moves it or deletes it.
+- The strip on top sums what's spent, what's still to buy and what you saved against the plan, per currency and in one currency at NBU rates.
+
+One document per account (`GET/PUT /life/purchases`); **Import JSON** reads a Notion export.
+
+### Must visit
+
+Places and events at `/life/places`, in categories (masterpieces, architecture, nature, cities, festivals…), each with a picture and a one-line description from Wikipedia (the Ukrainian one on the Ukrainian page).
+
+- Every place is a big picture in its category, visited or not. The circle on a picture marks it visited (this year); a visited one shows a green **✓ year** mark instead, which opens its panel. The **Where next / Been there** filter shows one or the other. Only the year of a visit is kept, not a date or a diary.
+- Tap a place for its panel: the big picture, Wikipedia's description and link, the distance from home, and whether and in which year you went. **Edit** there changes the name, location, category, picture or note, or deletes it.
+- **Where I live** (an English Wikipedia article, such as *Amsterdam*) gives each place its distance as the crow flies, a **Closest first** sort and a **For a weekend** filter: places within 500 km.
+- The strip on top counts visited places and your countries (**Mark all my countries** for the ones not on the list). **Maybe add to the list** is folded into one line; open it for ideas, and ask AI for ones that suit your list.
+- **Map** shows the places (and the countries you've been to) wherever Wikipedia knows the coordinates; 🎲 **Where next?** picks a place still to go to among those shown.
+
+One document per account (`GET/PUT /life/places`; `POST /life/places/images` for pictures and coordinates, `POST /life/places/ideas` for AI ideas).
+
 ### Plans
 
-Goals for each year at `/life/plans`, the yearly notes from the phone (2020 onwards) moved into one place. Pick a year at the top; each shows how much of it is done.
+Goals for each year at `/life/plans`, the yearly notes from the phone (2020 onwards) moved into one place. Pick a year at the top; each shows how much of it is done, and past years look like an archive. The **⋯** next to the year holds its title, **Move unfinished to <next year>**, the roadmap's JSON export / import, and deleting.
 
-- **Checklist**: groups of goals (*Життя*, *Фінанси*, *Покупки*), each goal with optional sub-goals one level deep (*Для себе* → *Часи Seiko*). Tick, rename, add a sub-goal or delete from a row; groups can be renamed and moved.
-- **Paste from Notes**: copy a note on the phone and paste it. A line after an empty line with lines under it becomes a group, indented lines become sub-goals, and a first line like `2027` (or `2022 Привычки, здоровье`) sets the year and title. Notes drops the ticks when copying, so put `[x]` before a line to keep it done. Pasting into a year that has goals adds them after, or replaces them if you choose.
-- **Roadmap** (optional, per year): the same year laid out month by month, in steps coloured by area (Health, Money…), with stages over the months and a line about the year. Tick steps, filter by area; the current month is marked and scrolled to. **Edit** adds, renames and deletes steps and month titles; areas and stages are edited as JSON (**Export JSON**, change, **Import JSON**). Steps are not linked to the checklist's goals: each is ticked on its own.
+- **Checklist**: groups of goals (*Життя*, *Фінанси*, *Покупки*), each goal with optional sub-goals one level deep (*Для дому* → *Пилосос*); a goal with sub-goals shows how many of them are done. Chips at the top show every group's progress and jump to it; **Hide done** leaves only what's still open, and a group with everything done folds into one green line. An open goal that was also left open the year before is marked **from 2026**, or **year 3** and so on when it has been carried longer. Tick a goal by its circle; its **⋯** renames it in place, adds a sub-goal, moves it up, down or to another group, nests it under the goal above (or takes it out) and deletes it. **+ Goal** under a group adds goals one after another. Groups are renamed, moved and deleted from their own **⋯**.
+- **Move unfinished to the next year** copies the goals still open (and the open sub-goals of a ticked category) into the next year, into groups of the same name, skipping goals already there. The year is created if it doesn't exist yet.
+- **Paste from Notes**: copy a note on the phone and paste it. A line after an empty line with lines under it becomes a group, `✓` / `◦` lines come in ticked or not, and a first line like `2027` (or `2022 Привычки, здоровье`) sets the year and title. Notes drops the indentation, so the preview has → / ← to put a line under the one above before importing. Pasting into a year that has goals adds them after, or replaces them if you choose.
+- **Roadmap** (optional, per year): the same year laid out month by month, in steps coloured by area (Health, Money…), with stages over the months and a line about the year. Tick steps, filter by area; the current month is marked and scrolled to once per visit (**To this month** goes back to it). A month that is over with steps left shows how many, and each of those steps gets **→** to move it to the next month (or **Move what's left** for all of them); December's stay. **Edit** adds, renames (in place) and deletes steps and month titles; areas and stages are edited as JSON. Steps are not linked to the checklist's goals: each is ticked on its own.
+- **Home** shows this month's roadmap steps (January's in December, when next year has a roadmap and this one doesn't) to tick off there, with how many are left from earlier months and a link to the roadmap.
 
 One document per account (`GET/PUT /life/plans`).
 
@@ -291,6 +315,8 @@ All endpoints are under the `/api` prefix (e.g. `/api/investing/holdings`); the 
 | Games | `GET/PUT /games` |
 | Career | `GET/PUT /life/career`, `POST /life/career/applications`, `POST /life/career/sponsors` |
 | Collecting | `GET/PUT /life/collection` |
+| Purchases | `GET/PUT /life/purchases` |
+| Must visit | `GET/PUT /life/places`, `POST /life/places/images`, `POST /life/places/ideas` |
 | Plans | `GET/PUT /life/plans` |
 | Jobs | `GET /life/jobs`, `POST /life/jobs/refresh`, `POST /life/jobs/score`, `POST/DELETE /life/jobs/cv`, `PATCH /life/jobs/{id}` |
 | Life | `GET/POST /pages`, `GET/PATCH/DELETE /pages/{id}` (PATCH moves too: `parent_id`, `sort_order`) |

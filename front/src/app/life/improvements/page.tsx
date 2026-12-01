@@ -23,7 +23,8 @@ import { filterSearch, filterSelect } from "@/lib/filter-classes";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
-const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black/25";
+const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-base outline-none focus:border-black/25 sm:text-sm";
+const list = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
 const chip = (on: boolean) =>
   `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"}`;
@@ -58,8 +59,8 @@ function StackedBar({ done, progress, total, className = "h-2" }: { done: number
   const pct = (n: number) => (total ? (n / total) * 100 : 0);
   return (
     <span className={`flex overflow-hidden rounded-full bg-[#efe9dc] ${className}`} aria-hidden>
-      <span className="h-full bg-emerald-500 transition-all" style={{ width: `${pct(done)}%` }} />
-      <span className="h-full bg-amber-400 transition-all" style={{ width: `${pct(progress)}%` }} />
+      <span className="h-full bg-emerald-500 transition-all motion-reduce:transition-none" style={{ width: `${pct(done)}%` }} />
+      <span className="h-full bg-amber-400 transition-all motion-reduce:transition-none" style={{ width: `${pct(progress)}%` }} />
     </span>
   );
 }
@@ -71,59 +72,68 @@ const countOf = (items: Item[]) => ({
 });
 const itemsOf = (s: Section) => s.groups.flatMap((g) => g.items);
 
-function ItemCard({ row, showGroup, highlighted, onStatus, onFocus, onEdit }: { row: Row; showGroup: boolean; highlighted: boolean; onStatus: () => void; onFocus: () => void; onEdit: () => void }) {
+/** The status as a circle: empty not started, half yellow underway, green with a tick achieved. A tap moves it on. */
+function StatusButton({ status, name, onClick, small = false }: { status: Item["status"]; name: string; onClick: () => void; small?: boolean }) {
+  const t = useT();
+  const meta = statusMeta(status);
+  const look =
+    status === "done"
+      ? "border-emerald-500 bg-emerald-500 text-white"
+      : status === "in_progress"
+        ? "border-amber-400 bg-[linear-gradient(90deg,#fbbf24_50%,#fff_50%)] text-transparent"
+        : "border-black/20 bg-white text-transparent hover:border-black/40";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={`${t(meta.label)} · ${t("Tap to move on: not started → in progress → done")}`}
+      aria-label={`${name}: ${t(meta.label)}`}
+      className={`flex shrink-0 items-center justify-center rounded-full border-2 font-bold leading-none transition-colors motion-reduce:transition-none ${small ? "h-[18px] w-[18px] text-[10px]" : "mt-px h-[22px] w-[22px] text-[12px]"} ${look}`}
+    >
+      ✓
+    </button>
+  );
+}
+
+/** One habit or goal as a line: status, name with its details after it, then the note and links. Tapping the text edits it. */
+function ItemRow({ row, showGroup, highlighted, onStatus, onFocus, onEdit }: { row: Row; showGroup: boolean; highlighted: boolean; onStatus: () => void; onFocus: () => void; onEdit: () => void }) {
   const t = useT();
   const { item } = row;
-  const meta = statusMeta(item.status);
   return (
-    <article
-      id={`item-${item.id}`}
-      className={`flex min-w-0 flex-col gap-2 rounded-2xl border-2 bg-white p-3.5 shadow-[0_6px_20px_rgba(18,16,13,0.05)] transition ${highlighted ? "border-sky-400 ring-4 ring-sky-200" : meta.border} ${item.status === "done" ? "bg-emerald-50/40" : ""}`}
-    >
-      <div className="flex items-start gap-2">
-        <h4 className={`min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere] leading-snug text-[#1f1c17] ${item.status === "done" ? "text-[#3f5e4d]" : ""}`}>{item.name}</h4>
-        <button
-          type="button"
-          onClick={onFocus}
-          aria-pressed={item.focus}
-          aria-label={item.focus ? t("Remove from focus: {name}", { name: item.name }) : t("Focus on: {name}", { name: item.name })}
-          title={item.focus ? t("In focus") : t("Focus on it")}
-          className={`shrink-0 text-base leading-none transition ${item.focus ? "text-amber-500" : "text-[#cfc6b6] hover:text-amber-400"}`}
-        >
-          {item.focus ? "★" : "☆"}
+    <li id={`item-${item.id}`} className={`group flex items-start gap-3 px-4 py-2.5 transition-colors motion-reduce:transition-none ${highlighted ? "bg-sky-50 ring-2 ring-inset ring-sky-300" : "hover:bg-[#faf8f2]"}`}>
+      <StatusButton status={item.status} name={item.name} onClick={onStatus} />
+      <div className="min-w-0 flex-1">
+        <button type="button" onClick={onEdit} title={t("Edit")} className="block w-full text-left text-[15px] leading-snug [overflow-wrap:anywhere]">
+          <span className={`font-semibold ${item.status === "done" ? "text-[#3f5e4d]" : "text-[#1f1c17]"}`}>{item.name}</span>
+          {item.details ? <span className="text-[#8f8676]"> — {item.details}</span> : null}
         </button>
-      </div>
-      {item.details ? <p className="text-xs leading-relaxed text-[#6f675b] [overflow-wrap:anywhere] first-letter:uppercase">{item.details}</p> : null}
-      {item.note ? <p className="rounded-lg bg-[#faf8f2] px-2 py-1 text-xs text-[#5f574b] [overflow-wrap:anywhere]">📝 {item.note}</p> : null}
-      {item.links.length ? (
-        <div className="flex flex-wrap gap-1">
-          {item.links.map((l) => (
-            <a key={l} href={l} target="_blank" rel="noreferrer" className="rounded-full border border-black/10 px-2 py-0.5 text-[11px] text-[#3b352d] hover:bg-[#faf8f2]">
-              {hostOf(l)} ↗
-            </a>
-          ))}
-        </div>
-      ) : null}
-      <div className="mt-auto flex items-center gap-1.5 pt-1">
-        <button
-          type="button"
-          onClick={onStatus}
-          title={t("Tap to move on: not started → in progress → done")}
-          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold transition ${meta.pill}`}
-        >
-          <span className={`h-2 w-2 rounded-full ${meta.dot}`} aria-hidden />
-          {t(meta.label)}
-        </button>
-        {showGroup ? (
-          <span className="ml-auto min-w-0 truncate text-[11px] text-[#b0a79a]">
-            {row.group.emoji} {row.group.title}
-          </span>
+        {item.note || item.links.length || showGroup ? (
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+            {showGroup ? (
+              <span className="text-[#b0a79a]">
+                {row.group.emoji} {row.group.title}
+              </span>
+            ) : null}
+            {item.note ? <span className="rounded-md bg-[#f6f2e9] px-1.5 py-0.5 text-[#5f574b] [overflow-wrap:anywhere]">📝 {item.note}</span> : null}
+            {item.links.map((l) => (
+              <a key={l} href={l} target="_blank" rel="noreferrer" className="rounded-full border border-black/10 px-2 py-0.5 text-[11px] text-[#3b352d] hover:bg-white">
+                {hostOf(l)} ↗
+              </a>
+            ))}
+          </div>
         ) : null}
-        <button type="button" onClick={onEdit} className={`${smallBtn} shrink-0 whitespace-nowrap ${showGroup ? "" : "ml-auto"}`}>
-          {t("Edit")}
-        </button>
       </div>
-    </article>
+      <button
+        type="button"
+        onClick={onFocus}
+        aria-pressed={item.focus}
+        aria-label={item.focus ? t("Remove from focus: {name}", { name: item.name }) : t("Focus on: {name}", { name: item.name })}
+        title={item.focus ? t("In focus") : t("Focus on it")}
+        className={`shrink-0 text-base leading-none transition motion-reduce:transition-none ${item.focus ? "text-amber-500" : "text-[#cfc6b6] hover:text-amber-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 [@media(hover:none)]:opacity-100"}`}
+      >
+        {item.focus ? "★" : "☆"}
+      </button>
+    </li>
   );
 }
 
@@ -339,7 +349,7 @@ function AddInline({ placeholder, onAdd }: { placeholder: string; onAdd: (name: 
       }}
       className="flex gap-2"
     >
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-full border border-dashed border-black/15 bg-white/70 px-3.5 py-1.5 text-xs outline-none focus:border-black/30" />
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-full border border-dashed border-black/15 bg-white/70 px-3.5 py-1.5 text-base outline-none focus:border-black/30 sm:text-xs" />
     </form>
   );
 }
@@ -502,8 +512,8 @@ function ImprovementsPage() {
     requestAnimationFrame(() => document.getElementById(`item-${pick.item.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
 
-  const itemCard = (r: Row) => (
-    <ItemCard
+  const itemRow = (r: Row) => (
+    <ItemRow
       key={r.item.id}
       row={r}
       showGroup={sort !== "sections"}
@@ -513,7 +523,7 @@ function ImprovementsPage() {
       onEdit={() => setEditing({ item: r.item, sectionId: r.section.id, groupId: r.group.id, isNew: false })}
     />
   );
-  const grid = "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3";
+  const allFolded = data.sections.every((s) => collapsed.includes(s.id));
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -530,7 +540,7 @@ function ImprovementsPage() {
               {t("Import JSON")}
             </button>
             {rows.length ? (
-              <button type="button" onClick={whatNext} className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm font-medium text-[#3b352d] hover:bg-[#faf8f2]">
+              <button type="button" onClick={whatNext} className="rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-sm font-medium text-[#f8f4eb] hover:bg-black">
                 🎯 {t("What to take on next?")}
               </button>
             ) : null}
@@ -555,12 +565,17 @@ function ImprovementsPage() {
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-            <div className={card}>
+          {/* One strip instead of three cards: the totals, the area furthest behind, and what got done lately.
+              Each column is laid out alike (label, value, detail) with the same space on both sides of a divider. */}
+          <section className={`${card} grid gap-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-0 sm:divide-x sm:divide-black/5`} aria-label={t("Achieved")}>
+            <div className="min-w-0 sm:pr-5">
               <p className="text-xs font-medium text-[#8f8676]">{t("Achieved")}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17]">
-                {all.done} <span className="text-base font-normal text-[#8f8676]">/ {all.total}</span>
-                <span className="ml-2 text-sm font-medium text-emerald-700">{percent}%</span>
+              <p className="mt-1 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold tabular-nums text-[#1f1c17]">
+                  {all.done}
+                  <span className="text-sm font-normal text-[#8f8676]"> / {all.total}</span>
+                </span>
+                <span className="text-sm font-semibold tabular-nums text-emerald-700">{percent}%</span>
               </p>
               <div className="mt-2" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={t("Achieved")}>
                 <StackedBar done={all.done} progress={all.progress} total={all.total} />
@@ -576,21 +591,21 @@ function ImprovementsPage() {
                 </span>
               </p>
             </div>
-            <div className={card}>
-              <p className="text-xs font-medium text-[#8f8676]">{t("Needs the most attention")}</p>
-              {weakest ? (
-                <>
-                  <p className="mt-1 truncate text-lg font-semibold text-[#1f1c17]">{weakest.section.title}</p>
-                  <p className="mt-1 text-xs text-[#8f8676]">{t("{done} of {n} done, {p} in progress", { done: weakest.c.done, n: weakest.c.total, p: weakest.c.progress })}</p>
-                </>
-              ) : (
-                <p className="mt-1 text-sm text-[#8f8676]">—</p>
-              )}
-            </div>
-            <div className={card}>
+            <button
+              type="button"
+              disabled={!weakest}
+              onClick={() => weakest && setSection(weakest.section.id)}
+              className="flex min-w-0 flex-col items-start justify-start rounded-xl text-left max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:px-5 enabled:hover:bg-black/[0.02]"
+              title={weakest ? weakest.section.title : undefined}
+            >
+              <span className="text-xs font-medium text-[#8f8676]">{t("Needs the most attention")}</span>
+              <span className="mt-1 block max-w-full truncate text-2xl font-semibold leading-tight text-[#1f1c17]">{weakest ? weakest.section.title : "—"}</span>
+              {weakest ? <span className="mt-2 text-xs text-[#8f8676]">{t("{done} of {n} done, {p} in progress", { done: weakest.c.done, n: weakest.c.total, p: weakest.c.progress })}</span> : null}
+            </button>
+            <div className="min-w-0 max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:pl-5">
               <p className="text-xs font-medium text-[#8f8676]">{t("Done in the last 30 days")}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17]">{recent.length}</p>
-              <p className="mt-1 truncate text-xs text-[#8f8676]" title={recent.map((r) => r.item.name).join(", ")}>
+              <p className="mt-1 text-2xl font-semibold leading-tight tabular-nums text-[#1f1c17]">{recent.length}</p>
+              <p className="mt-2 line-clamp-2 text-xs text-[#8f8676]" title={recent.map((r) => r.item.name).join(", ")}>
                 {recent.length ? recent.map((r) => r.item.name).join(", ") : t("Mark something done — it shows here.")}
               </p>
             </div>
@@ -599,189 +614,210 @@ function ImprovementsPage() {
           <section aria-label={t("Focus now")} className="space-y-2">
             <h2 className="text-sm font-semibold text-[#1f1c17]">★ {t("Focus now")}</h2>
             {focus.length ? (
-              <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-                {focus.map((r) => {
-                  const meta = statusMeta(r.item.status);
-                  return (
-                    <div key={r.item.id} className={`w-60 shrink-0 snap-start space-y-1.5 rounded-xl border-2 bg-white p-3 ${meta.border}`}>
-                      <p className="text-[11px] text-[#8f8676]">
+              <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                {focus.map((r) => (
+                  <div key={r.item.id} className="flex w-64 shrink-0 snap-start items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/60 p-3 sm:w-auto sm:max-w-xs">
+                    <StatusButton status={r.item.status} name={r.item.name} onClick={() => cycle(r.item.id)} />
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-[#1f1c17]">{r.item.name}</p>
+                      <p className="truncate text-[11px] text-[#8f8676]">
                         {r.group.emoji} {r.section.title}
                       </p>
-                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-[#1f1c17]">{r.item.name}</p>
-                      <div className="flex items-center gap-1.5">
-                        <button type="button" onClick={() => cycle(r.item.id)} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${meta.pill}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} aria-hidden />
-                          {t(meta.label)}
-                        </button>
-                        <button type="button" onClick={() => mapItem(r.item.id, (i) => ({ ...i, focus: false }))} className={`${smallBtn} ml-auto`} aria-label={t("Remove from focus: {name}", { name: r.item.name })}>
-                          ✕
-                        </button>
-                      </div>
                     </div>
-                  );
-                })}
+                    <button type="button" onClick={() => mapItem(r.item.id, (i) => ({ ...i, focus: false }))} className={smallBtn} aria-label={t("Remove from focus: {name}", { name: r.item.name })}>
+                      ✕
+                    </button>
+                  </div>
+                ))}
               </div>
             ) : (
               <p className="rounded-xl border border-dashed border-black/10 bg-white/60 px-4 py-3 text-xs text-[#8f8676]">{t("Star ☆ two or three things you're working on now: they'll stay here, on top.")}</p>
             )}
           </section>
 
-          <section className="space-y-2.5" aria-label={t("Filters")}>
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Phones: the status pills scroll sideways on a row of their own; wider screens keep one row. */}
-              <div className="scroll-row flex grow basis-full sm:contents">
-              <span className="inline-flex h-8 items-center rounded-full border border-black/10 bg-white p-0.5" role="group" aria-label={t("Status")}>
-                {([["all", t("All"), all.total, ""] as const, ...STATUSES.map((s) => [s.value, t(s.label), rows.filter((r) => r.item.status === s.value).length, s.dot] as const)]).map(([value, label, n, dot]) => (
+          <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-6">
+            {/* Wide screens: the areas as a menu on the side, each with its progress. Phones get the chips below. */}
+            <nav className="sticky top-4 hidden space-y-0.5 lg:block" aria-label={t("Area")}>
+              {[{ id: "all", title: t("All"), c: all }, ...data.sections.map((s) => ({ id: s.id, title: s.title, c: countOf(itemsOf(s)) }))].map((s) => {
+                const on = section === s.id;
+                return (
                   <button
-                    key={value}
+                    key={s.id}
                     type="button"
-                    onClick={() => setStatus(value)}
-                    aria-pressed={status === value}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${status === value ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#6f675b] hover:text-[#1f1c17]"}`}
+                    onClick={() => setSection(on && s.id !== "all" ? "all" : s.id)}
+                    aria-pressed={on}
+                    className={`block w-full rounded-xl px-3 py-2 text-left ${on ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#3b352d] hover:bg-black/[0.03]"}`}
                   >
-                    {dot ? <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden /> : null}
-                    {label} <span className="tabular-nums opacity-70">{n}</span>
-                  </button>
-                ))}
-              </span>
-              </div>
-              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("Sort")} className={filterSelect}>
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {t(s.label)}
-                  </option>
-                ))}
-              </select>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("Search habits and goals…")}
-                aria-label={t("Search habits and goals…")}
-                className={filterSearch}
-              />
-            </div>
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={t("Area")}>
-              <button type="button" onClick={() => setSection("all")} aria-pressed={section === "all"} className={chip(section === "all")}>
-                {t("All")}
-              </button>
-              {data.sections.map((s) => {
-                const c = countOf(itemsOf(s));
-                return (
-                  <button key={s.id} type="button" onClick={() => setSection(section === s.id ? "all" : s.id)} aria-pressed={section === s.id} className={chip(section === s.id)}>
-                    {s.title}
-                    <span className="tabular-nums opacity-70">
-                      {c.done}/{c.total}
+                    <span className="flex items-baseline gap-2 text-sm">
+                      <span className="min-w-0 flex-1 truncate font-medium">{s.title}</span>
+                      <span className={`shrink-0 text-xs tabular-nums ${on ? "text-[#f8f4eb]/70" : "text-[#8f8676]"}`}>
+                        {s.c.done}/{s.c.total}
+                      </span>
                     </span>
+                    <StackedBar done={s.c.done} progress={s.c.progress} total={s.c.total} className="mt-1.5 h-1" />
                   </button>
                 );
               })}
-            </div>
-          </section>
+            </nav>
 
-          {sort !== "sections" ? (
-            shown.length ? (
-              <div className={grid}>{shown.map(itemCard)}</div>
-            ) : (
-              <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p>
-            )
-          ) : (
-            <div className="space-y-6">
-              {filtering && !shown.length ? <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p> : null}
-              <div className="flex justify-end">
-                <button type="button" onClick={() => fold(data.sections.every((s) => collapsed.includes(s.id)) ? [] : data.sections.map((s) => s.id))} className={smallBtn}>
-                  {data.sections.every((s) => collapsed.includes(s.id)) ? t("Expand all") : t("Collapse all")}
-                </button>
-              </div>
-              {data.sections.map((s) => {
-                const visible = shown.filter((r) => r.section.id === s.id);
-                if (filtering && !visible.length) return null;
-                const c = countOf(itemsOf(s));
-                const open = !collapsed.includes(s.id);
-                return (
-                  <section key={s.id} className="space-y-3">
-                    {renaming === s.id ? (
-                      <RenameField
-                        value={s.title}
-                        label={t("Area name")}
-                        onSave={(v) => renameSection(s.id, v)}
-                        onCancel={() => setRenaming(null)}
-                        onDelete={s.groups.some((g) => g.items.length) ? undefined : () => deleteSection(s.id)}
-                      />
-                    ) : (
-                      <h2 className="group/title flex items-center gap-1">
+            <div className="min-w-0 space-y-4">
+              <section className="space-y-2.5" aria-label={t("Filters")}>
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Phones: the status pills scroll sideways on a row of their own; wider screens keep one row. */}
+                  <div className="scroll-row flex grow basis-full sm:contents">
+                    <span className="inline-flex h-8 items-center rounded-full border border-black/10 bg-white p-0.5" role="group" aria-label={t("Status")}>
+                      {([["all", t("All"), all.total, ""] as const, ...STATUSES.map((s) => [s.value, t(s.label), rows.filter((r) => r.item.status === s.value).length, s.dot] as const)]).map(([value, label, n, dot]) => (
                         <button
+                          key={value}
                           type="button"
-                          onClick={() => fold(open ? [...collapsed, s.id] : collapsed.filter((id) => id !== s.id))}
-                          aria-expanded={open}
-                          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 text-left hover:bg-black/[0.02]"
+                          onClick={() => setStatus(value)}
+                          aria-pressed={status === value}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${status === value ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#6f675b] hover:text-[#1f1c17]"}`}
                         >
-                          <span className={`text-xs text-[#8f8676] transition-transform ${open ? "rotate-90" : ""}`} aria-hidden>
-                            ▶
-                          </span>
-                          <span className="text-lg font-semibold text-[#1f1c17]">{s.title}</span>
-                          <span className="shrink-0 text-xs tabular-nums text-[#8f8676]">
-                            {c.done}/{c.total}
-                          </span>
-                          <StackedBar done={c.done} progress={c.progress} total={c.total} className="hidden h-1.5 max-w-40 flex-1 sm:flex" />
+                          {dot ? <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden /> : null}
+                          {label} <span className="tabular-nums opacity-70">{n}</span>
                         </button>
-                        <button type="button" onClick={() => setRenaming(s.id)} aria-label={t("Rename: {name}", { name: s.title })} title={t("Rename")} className={`${smallBtn} shrink-0`}>
-                          ✎
-                        </button>
-                      </h2>
-                    )}
-                    {open ? (
-                      <div className="space-y-5 pl-0 sm:pl-5">
-                        {s.groups.map((g) => {
-                          const items = visible.filter((r) => r.group.id === g.id);
-                          if (filtering && !items.length) return null;
-                          return (
-                            <div key={g.id} className="space-y-2">
-                              {renaming === g.id ? (
-                                <RenameField
-                                  value={`${g.emoji ? `${g.emoji} ` : ""}${g.title}`}
-                                  label={t("Group name (an emoji first, if you like)")}
-                                  onSave={(v) => renameGroup(g.id, v)}
-                                  onCancel={() => setRenaming(null)}
-                                  onDelete={g.items.length ? undefined : () => deleteGroup(g.id)}
-                                />
-                              ) : (
-                                <h3 className="flex items-center gap-2 text-sm font-semibold text-[#3b352d]">
-                                  <span aria-hidden>{g.emoji}</span>
-                                  {g.title}
-                                  <span className="text-xs font-normal tabular-nums text-[#8f8676]">
-                                    {g.items.filter((i) => i.status === "done").length}/{g.items.length}
-                                  </span>
-                                  <button type="button" onClick={() => setRenaming(g.id)} aria-label={t("Rename: {name}", { name: g.title })} title={t("Rename")} className={smallBtn}>
-                                    ✎
-                                  </button>
-                                  {filtering ? null : (
-                                    <button type="button" onClick={() => newItem(s.id, g.id)} className={`${smallBtn} ml-auto`}>
-                                      + {t("Item")}
-                                    </button>
-                                  )}
-                                </h3>
-                              )}
-                              {items.length ? <div className={grid}>{items.map(itemCard)}</div> : <p className="text-xs text-[#b0a79a]">{t("No items yet.")}</p>}
-                            </div>
-                          );
-                        })}
-                        {filtering ? null : (
-                          <div className="max-w-xs">
-                            <AddInline placeholder={t("New group, e.g. 🍎 Nutrition")} onAdd={(title) => addGroup(s.id, title)} />
+                      ))}
+                    </span>
+                  </div>
+                  <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("Sort")} className={filterSelect}>
+                    {SORTS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {t(s.label)}
+                      </option>
+                    ))}
+                  </select>
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search habits and goals…")} aria-label={t("Search habits and goals…")} className={filterSearch} />
+                </div>
+                <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 lg:hidden" role="group" aria-label={t("Area")}>
+                  <button type="button" onClick={() => setSection("all")} aria-pressed={section === "all"} className={chip(section === "all")}>
+                    {t("All")}
+                  </button>
+                  {data.sections.map((s) => {
+                    const c = countOf(itemsOf(s));
+                    return (
+                      <button key={s.id} type="button" onClick={() => setSection(section === s.id ? "all" : s.id)} aria-pressed={section === s.id} className={chip(section === s.id)}>
+                        {s.title}
+                        <span className="tabular-nums opacity-70">
+                          {c.done}/{c.total}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {sort !== "sections" ? (
+                shown.length ? (
+                  <ul className={`${list} divide-y divide-black/5`}>{shown.map(itemRow)}</ul>
+                ) : (
+                  <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p>
+                )
+              ) : (
+                <div className="space-y-4">
+                  {filtering && !shown.length ? <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p> : null}
+                  <div className="flex justify-end">
+                    <button type="button" onClick={() => fold(allFolded ? [] : data.sections.map((s) => s.id))} className={smallBtn}>
+                      {allFolded ? t("Expand all") : t("Collapse all")}
+                    </button>
+                  </div>
+                  {data.sections.map((s) => {
+                    const visible = shown.filter((r) => r.section.id === s.id);
+                    if (filtering && !visible.length) return null;
+                    const c = countOf(itemsOf(s));
+                    // Picking one area opens it, even if it was folded.
+                    const open = section === s.id || !collapsed.includes(s.id);
+                    return (
+                      <section key={s.id} className={list} aria-label={s.title}>
+                        {renaming === s.id ? (
+                          <div className="px-4 py-3">
+                            <RenameField
+                              value={s.title}
+                              label={t("Area name")}
+                              onSave={(v) => renameSection(s.id, v)}
+                              onCancel={() => setRenaming(null)}
+                              onDelete={s.groups.some((g) => g.items.length) ? undefined : () => deleteSection(s.id)}
+                            />
                           </div>
+                        ) : (
+                          <h2 className="group/title flex items-center gap-1 pr-2">
+                            <button
+                              type="button"
+                              onClick={() => fold(open ? [...collapsed, s.id] : collapsed.filter((id) => id !== s.id))}
+                              aria-expanded={open}
+                              className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
+                            >
+                              <span className={`text-[10px] text-[#8f8676] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden>
+                                ▶
+                              </span>
+                              <span className="min-w-0 truncate text-lg font-semibold text-[#1f1c17]">{s.title}</span>
+                              <span className="shrink-0 text-xs tabular-nums text-[#8f8676]">
+                                {c.done}/{c.total}
+                              </span>
+                              <StackedBar done={c.done} progress={c.progress} total={c.total} className="ml-auto hidden h-1.5 w-32 shrink-0 sm:flex" />
+                            </button>
+                            <button type="button" onClick={() => setRenaming(s.id)} aria-label={t("Rename: {name}", { name: s.title })} title={t("Rename")} className={`${smallBtn} shrink-0`}>
+                              ✎
+                            </button>
+                          </h2>
                         )}
-                      </div>
-                    ) : null}
-                  </section>
-                );
-              })}
-              {filtering ? null : (
-                <div className="max-w-xs">
-                  <AddInline placeholder={t("New area of life")} onAdd={addSection} />
+                        {open ? (
+                          <div className="border-t border-black/5">
+                            {s.groups.map((g) => {
+                              const items = visible.filter((r) => r.group.id === g.id);
+                              if (filtering && !items.length) return null;
+                              return (
+                                <div key={g.id} className="border-b border-black/5 last:border-b-0">
+                                  {renaming === g.id ? (
+                                    <div className="bg-[#faf8f2] px-4 py-2">
+                                      <RenameField
+                                        value={`${g.emoji ? `${g.emoji} ` : ""}${g.title}`}
+                                        label={t("Group name (an emoji first, if you like)")}
+                                        onSave={(v) => renameGroup(g.id, v)}
+                                        onCancel={() => setRenaming(null)}
+                                        onDelete={g.items.length ? undefined : () => deleteGroup(g.id)}
+                                      />
+                                    </div>
+                                  ) : (
+                                    <h3 className="group/g flex items-center gap-2 bg-[#faf8f2] px-4 py-2 text-sm font-semibold text-[#3b352d]">
+                                      <span aria-hidden>{g.emoji}</span>
+                                      <span className="min-w-0 truncate">{g.title}</span>
+                                      <span className="text-xs font-normal tabular-nums text-[#8f8676]">
+                                        {g.items.filter((i) => i.status === "done").length}/{g.items.length}
+                                      </span>
+                                      <button type="button" onClick={() => setRenaming(g.id)} aria-label={t("Rename: {name}", { name: g.title })} title={t("Rename")} className={smallBtn}>
+                                        ✎
+                                      </button>
+                                      {filtering ? null : (
+                                        <button type="button" onClick={() => newItem(s.id, g.id)} className={`${smallBtn} ml-auto`}>
+                                          + {t("Item")}
+                                        </button>
+                                      )}
+                                    </h3>
+                                  )}
+                                  {items.length ? <ul className="divide-y divide-black/5">{items.map(itemRow)}</ul> : <p className="px-4 py-2.5 text-xs text-[#b0a79a]">{t("No items yet.")}</p>}
+                                </div>
+                              );
+                            })}
+                            {filtering ? null : (
+                              <div className="max-w-sm px-4 py-3">
+                                <AddInline placeholder={t("New group, e.g. 🍎 Nutrition")} onAdd={(title) => addGroup(s.id, title)} />
+                              </div>
+                            )}
+                          </div>
+                        ) : null}
+                      </section>
+                    );
+                  })}
+                  {filtering ? null : (
+                    <div className="max-w-sm">
+                      <AddInline placeholder={t("New area of life")} onAdd={addSection} />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
+          </div>
         </>
       )}
 

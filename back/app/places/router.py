@@ -1,5 +1,8 @@
 """Life → Must visit: places and events, the ones you've been to and the ones you plan, with a picture for each.
 
+A visited place keeps only the year you were there: the list is about where to go, not a diary. Home is a Wikipedia
+article too, so its coordinates come the same way as the places' and the page can tell how far each one is.
+
 The page saves the whole list at once, as Collecting does: one JSON document per user. Until the first change the
 starting list (seed.py) is served without being stored. Pictures come from Wikipedia's article summaries, cached."""
 
@@ -46,6 +49,7 @@ class Place(BaseModel):
     location: str = Field(default="", max_length=200)
     group: str = Field(default="", max_length=100)  # a heading inside the category, such as "Festivals"
     visited: bool = False
+    visited_year: int | None = Field(default=None, ge=1900, le=2200)  # when you were there; the year is enough
     wiki: str = Field(default="", max_length=200)  # English Wikipedia article for the picture
     image: str = Field(default="", max_length=2000)  # your own picture, instead of Wikipedia's
     note: str = Field(default="", max_length=2000)
@@ -77,6 +81,8 @@ class Places(BaseModel):
     dismissed: list[Id] = Field(default_factory=list, max_length=500)  # ideas you said no to
     # Every country you've been to (ISO 3166 alpha-2), whether or not a place on the list is there.
     countries: list[Annotated[str, Field(pattern=r"^[A-Z]{2}$")]] = Field(default_factory=list, max_length=300)
+    # Where you live, as an English Wikipedia article ("Amsterdam"): its coordinates give each place's distance.
+    home: str = Field(default="", max_length=200)
 
 
 class Suggestion(BaseModel):

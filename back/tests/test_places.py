@@ -41,6 +41,16 @@ class Accepts(unittest.TestCase):
             Places(**self.place(image="javascript:alert(1)"))
         self.assertEqual(Places(**self.place(image="https://x.example/a.jpg")).categories[0].items[0].image, "https://x.example/a.jpg")
 
+    def test_an_old_list_has_no_visit_year_and_no_home(self):
+        data = Places(**self.place(visited=True))
+        self.assertEqual((data.categories[0].items[0].visited_year, data.home), (None, ""))
+
+    def test_a_visit_year_is_a_real_year(self):
+        self.assertEqual(Places(**self.place(visited=True, visited_year=2024)).categories[0].items[0].visited_year, 2024)
+        for bad in (24, 3000):
+            with self.assertRaises(ValidationError):
+                Places(**self.place(visited_year=bad))
+
 
 class FakeWiki:
     """Answers _query by what is asked: the English batch, the coordinates retry, the Ukrainian info and openings."""

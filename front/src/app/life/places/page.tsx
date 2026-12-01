@@ -6,7 +6,9 @@ import { ALL_CODES, WORLD_COUNTRIES, codesOfLocations, countryName } from "@/fea
 import { PlacesMap, type MapPlace } from "@/features/life/places/map";
 import {
   SORTS,
+  WEEKEND_KM,
   countriesOf,
+  distanceKm,
   emptyPlace,
   isWebLink,
   newId,
@@ -26,15 +28,19 @@ import { filterSearch, filterSelect } from "@/lib/filter-classes";
 import { useLang, useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
-const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black/25";
+// 16px on phones: iOS zooms into a smaller field.
+const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-base outline-none focus:border-black/25 sm:text-sm";
+const panel = "rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
 const chip = (on: boolean) =>
   `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"}`;
+const smallBtn = "rounded px-1.5 py-0.5 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17]";
 
 type Edit = (change: (p: Places) => Places) => void;
 type Row = { place: Place; category: PlaceCategory };
 type Editing = { place: Place; categoryId: string; isNew: boolean };
 
 const COLLAPSED_KEY = "olivia.places.collapsed.v1";
+const IDEAS_KEY = "olivia.places.ideas.open";
 
 /** Categories you folded, remembered in this browser (a convenience: everything works without it). */
 function readCollapsed(): string[] {
@@ -70,64 +76,186 @@ function Picture({ src, emoji, className = "" }: { src: string; emoji: string; c
   return <img src={src} alt="" loading="lazy" onError={() => setFailed(src)} className={`object-cover ${className}`} />;
 }
 
-function PlaceCard({ row, wiki, highlighted, onToggle, onEdit }: { row: Row; wiki: Record<string, WikiInfo>; highlighted: boolean; onToggle: () => void; onEdit: () => void }) {
+/** "≈ 480 km", rounded the way distances are spoken: to 10 km, to 50 km past a thousand. */
+function useKm() {
+  const t = useT();
+  const locale = useLocale();
+  return (km: number) => t("≈ {km} km", { km: (km < 1000 ? Math.round(km / 10) * 10 : Math.round(km / 50) * 50).toLocaleString(locale) });
+}
+
+/** A place: the picture is the card, tap it for details. Still to go to: the circle on it marks it visited (this
+ *  year). Been there: a green mark with the year instead, which opens the details to change the year or untick it. */
+function PlaceCard({ row, wiki, km, highlighted, onToggle, onOpen }: { row: Row; wiki: Record<string, WikiInfo>; km: number | null; highlighted: boolean; onToggle: () => void; onOpen: () => void }) {
   const t = useT();
   const [lang] = useLang();
+  const kmText = useKm();
   const { place, category } = row;
   const info = wiki[place.wiki];
-  // Wikipedia's one-liner and article in the page's language: the Ukrainian ones on the Ukrainian page.
+  // Wikipedia's one-liner in the page's language: the Ukrainian one on the Ukrainian page.
   const blurb = place.note || (lang === "uk" ? info?.uk_description : info?.description);
-  const article = lang === "uk" ? info?.uk_url || info?.url : info?.url;
+  const year = place.visited_year ? ` ${place.visited_year}` : "";
   return (
     <article
       id={`place-${place.id}`}
-      className={`group flex flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_8px_30px_rgba(18,16,13,0.06)] transition ${highlighted ? "border-amber-400 ring-4 ring-amber-300/60" : place.visited ? "border-emerald-200" : "border-black/5"}`}
+      className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_8px_30px_rgba(18,16,13,0.06)] transition motion-reduce:transition-none ${
+        highlighted ? "border-amber-400 ring-4 ring-amber-300/60" : place.visited ? "border-emerald-300" : "border-black/5 hover:border-black/15"
+      }`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden">
-        <Picture src={pictureOf(place, wiki)} emoji={category.emoji} className="h-full w-full transition duration-500 group-hover:scale-[1.04]" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-xs shadow-sm" title={category.title}>
-          {category.emoji}
-          {place.group ? <span className="ml-1 text-[11px] font-medium text-[#3b352d]">{place.group}</span> : null}
+      <button type="button" onClick={onOpen} className="flex flex-1 flex-col text-left" aria-label={place.name}>
+        <span className="relative block aspect-[4/3] w-full overflow-hidden">
+          <Picture src={pictureOf(place, wiki)} emoji={category.emoji} className="h-full w-full transition duration-500 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-xs shadow-sm" title={category.title}>
+            {category.emoji}
+            {place.group ? <span className="ml-1 text-[11px] font-medium text-[#3b352d]">{place.group}</span> : null}
+          </span>
+          <span className="absolute inset-x-0 bottom-0 block p-3 text-white">
+            {place.location ? <span className="block text-[11px] font-medium opacity-90">📍 {place.location}</span> : null}
+            <span className="mt-0.5 line-clamp-2 block text-[15px] font-semibold leading-snug [text-shadow:0_1px_8px_rgba(0,0,0,0.4)]">{place.name}</span>
+          </span>
         </span>
-        {place.visited ? (
-          <span className="absolute right-2.5 top-2.5 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">✓ {t("Visited")}</span>
+        {blurb || km != null ? (
+          <span className="block space-y-1 px-3 py-2.5">
+            {blurb ? <span className="line-clamp-2 block text-xs text-[#6f675b]">{blurb}</span> : null}
+            {km != null ? <span className="block text-[11px] font-medium text-[#8f8676]">🏠 {kmText(km)}</span> : null}
+          </span>
         ) : null}
-        <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-          {place.location ? <p className="text-[11px] font-medium opacity-90">📍 {place.location}</p> : null}
-          <h3 className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug [text-shadow:0_1px_8px_rgba(0,0,0,0.4)]">{place.name}</h3>
-        </div>
-      </div>
-      {blurb ? <p className="line-clamp-2 px-3 pt-2.5 text-xs text-[#6f675b]">{blurb}</p> : null}
-      <div className="mt-auto flex items-center gap-1.5 p-2.5">
+      </button>
+      {place.visited ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`${place.name}: ${t("Visited")}${year}`}
+          title={t("Year of the visit")}
+          className="absolute right-2.5 top-2.5 flex h-8 items-center gap-1 rounded-full bg-emerald-500 px-2.5 text-xs font-bold tabular-nums text-white shadow-sm hover:bg-emerald-600"
+        >
+          ✓{year}
+        </button>
+      ) : (
         <button
           type="button"
           onClick={onToggle}
-          aria-pressed={place.visited}
-          className={`rounded-full px-3 py-1 text-xs font-semibold transition ${place.visited ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "bg-[#f1ece2] text-[#3b352d] hover:bg-[#e7dfcf]"}`}
+          aria-pressed={false}
+          aria-label={t("Mark as visited: {name}", { name: place.name })}
+          title={t("Mark as visited")}
+          className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white/90 bg-black/25 text-sm font-bold text-white/0 shadow-sm backdrop-blur-sm transition hover:bg-emerald-500 hover:text-white focus-visible:text-white motion-reduce:transition-none"
         >
-          {place.visited ? `✓ ${t("Visited")}` : t("Mark as visited")}
+          ✓
         </button>
-        {article ? (
-          <a href={article} target="_blank" rel="noreferrer" className="ml-auto rounded px-1.5 py-0.5 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17]">
-            {t("Wikipedia")} ↗
-          </a>
-        ) : null}
-        <button type="button" onClick={onEdit} className={`${article ? "" : "ml-auto "}rounded px-1.5 py-0.5 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17]`}>
-          {t("Edit")}
-        </button>
-      </div>
+      )}
     </article>
+  );
+}
+
+/** Years to pick a visit from: this one back to 1990. */
+const visitYears = (now: number) => Array.from({ length: now - 1989 }, (_, i) => now - i);
+
+/** Everything about one place: the big picture, Wikipedia's words, how far it is, and whether (and when) you went. */
+function PlacePanel({
+  row,
+  wiki,
+  km,
+  onVisited,
+  onEdit,
+  onClose,
+}: {
+  row: Row;
+  wiki: Record<string, WikiInfo>;
+  km: number | null;
+  onVisited: (visited: boolean, year: number | null) => void;
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const [lang] = useLang();
+  const kmText = useKm();
+  const [thisYear] = useState(() => new Date().getFullYear());
+  const { place, category } = row;
+  const info = wiki[place.wiki];
+  const blurb = lang === "uk" ? info?.uk_description || info?.description : info?.description;
+  const article = lang === "uk" ? info?.uk_url || info?.url : info?.url;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={place.name} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
+        <div className="relative aspect-[16/9] overflow-hidden">
+          <Picture src={pictureOf(place, wiki)} emoji={category.emoji} className="h-full w-full" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-sm text-[#3b352d] shadow hover:bg-white">
+            ✕
+          </button>
+          <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+            <p className="text-xs opacity-90">
+              {category.emoji} {category.title}
+              {place.group ? ` · ${place.group}` : ""}
+            </p>
+            <h2 className="mt-0.5 text-xl font-semibold leading-snug [text-shadow:0_1px_8px_rgba(0,0,0,0.4)]">{place.name}</h2>
+          </div>
+        </div>
+        <div className="space-y-4 p-5">
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#6f675b]">
+            {place.location ? <span>📍 {place.location}</span> : null}
+            {km != null ? <span>🏠 {t("{km} from home", { km: kmText(km) })}</span> : null}
+          </p>
+          {blurb ? <p className="text-sm text-[#3b352d] first-letter:uppercase">{blurb}</p> : null}
+          {place.note ? <p className="rounded-lg bg-[#faf8f2] px-3 py-2 text-sm text-[#5f574b]">📝 {place.note}</p> : null}
+
+          <div className={`flex flex-wrap items-center gap-2 rounded-xl p-3 ${place.visited ? "bg-emerald-50" : "bg-[#faf8f2]"}`}>
+            <button
+              type="button"
+              onClick={() => onVisited(!place.visited, place.visited ? null : thisYear)}
+              aria-pressed={place.visited}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${place.visited ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-[#1f1c17] text-[#f8f4eb] hover:bg-black"}`}
+            >
+              {place.visited ? `✓ ${t("Visited")}` : t("Mark as visited")}
+            </button>
+            {place.visited ? (
+              <label className="ml-auto flex items-center gap-2 text-sm text-[#3b352d]">
+                {t("Year of the visit")}
+                <select value={place.visited_year ?? ""} onChange={(e) => onVisited(true, e.target.value ? Number(e.target.value) : null)} className={field}>
+                  <option value="">—</option>
+                  {visitYears(thisYear).map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {article ? (
+              <a href={article} target="_blank" rel="noreferrer" className="rounded-full border border-black/10 px-3 py-1.5 text-sm text-[#3b352d] hover:bg-[#faf8f2]">
+                {t("Wikipedia")} ↗
+              </a>
+            ) : null}
+            <button type="button" onClick={onEdit} className="ml-auto rounded-full px-3 py-1.5 text-sm text-[#6f675b] hover:bg-[#f3efe5] hover:text-[#1f1c17]">
+              ✎ {t("Edit")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
 type IdeasState = { fromAi: boolean; at: string | null; busy: boolean; error: string | null };
 
+/** Ideas to add, folded into one line until opened: they're for now and then, the list is what you come for. */
 function Suggestions({
   items,
   categories,
   wiki,
   ideas,
+  open,
+  onOpen,
   onAdd,
   onDismiss,
   onAskAi,
@@ -136,6 +264,8 @@ function Suggestions({
   categories: PlaceCategory[];
   wiki: Record<string, WikiInfo>;
   ideas: IdeasState;
+  open: boolean;
+  onOpen: (open: boolean) => void;
   onAdd: (s: Suggestion) => void;
   onDismiss: (s: Suggestion) => void;
   onAskAi: () => void;
@@ -145,60 +275,70 @@ function Suggestions({
   return (
     <section aria-label={t("Maybe add to the list")} className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="text-sm font-semibold text-[#1f1c17]">✨ {t("Maybe add to the list")}</h2>
-        {ideas.fromAi && ideas.at ? (
+        <button type="button" onClick={() => onOpen(!open)} aria-expanded={open} className="flex items-center gap-2 rounded-lg py-0.5 text-sm font-semibold text-[#1f1c17]">
+          <span className={`text-[10px] text-[#8f8676] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden>
+            ▶
+          </span>
+          ✨ {t("Maybe add to the list")}
+          <span className="rounded-full bg-black/5 px-2 py-px text-xs font-medium tabular-nums text-[#6f675b]">{items.length}</span>
+        </button>
+        {open && ideas.fromAi && ideas.at ? (
           <span className="text-xs text-[#8f8676]">
             {t("Picked by AI for your list · {date}", { date: new Date(ideas.at).toLocaleDateString(locale, { day: "numeric", month: "short" }) })}
           </span>
         ) : null}
-        <button
-          type="button"
-          onClick={onAskAi}
-          disabled={ideas.busy}
-          className="ml-auto rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2] disabled:opacity-60"
-        >
-          {ideas.busy ? t("AI is thinking…") : ideas.fromAi ? `✨ ${t("New ideas from AI")}` : `✨ ${t("Ideas from AI for my list")}`}
-        </button>
+        {open ? (
+          <button
+            type="button"
+            onClick={onAskAi}
+            disabled={ideas.busy}
+            className="ml-auto rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2] disabled:opacity-60"
+          >
+            {ideas.busy ? t("AI is thinking…") : ideas.fromAi ? `✨ ${t("New ideas from AI")}` : `✨ ${t("Ideas from AI for my list")}`}
+          </button>
+        ) : null}
       </div>
-      {ideas.error ? (
+      {open && ideas.error ? (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
           {t(ideas.error)}
         </p>
       ) : null}
-      {!items.length ? <p className="text-xs text-[#8f8676]">{t("No ideas left: ask AI for new ones.")}</p> : null}
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-        {items.map((s) => {
-          const emoji = categories.find((c) => c.id === s.category)?.emoji ?? "📍";
-          return (
-            <div key={s.id} className="relative w-48 shrink-0 snap-start overflow-hidden rounded-xl border border-dashed border-black/15 bg-white/80">
-              <Picture src={pictureOf(s, wiki)} emoji={emoji} className="h-24 w-full opacity-90" />
-              <button
-                type="button"
-                onClick={() => onDismiss(s)}
-                aria-label={t("Not interested: {name}", { name: s.name })}
-                title={t("Not interested")}
-                className="absolute right-1.5 top-1.5 rounded-full bg-white/90 px-1.5 text-xs text-[#6f675b] shadow-sm hover:text-[#1f1c17]"
-              >
-                ✕
-              </button>
-              <div className="space-y-1 p-2.5">
-                <p className="text-[11px] text-[#8f8676]">
-                  {emoji} {s.location}
-                </p>
-                <p className="line-clamp-2 min-h-[2.5em] text-xs font-semibold leading-snug text-[#1f1c17]">{s.name}</p>
-                {s.reason ? (
-                  <p className="line-clamp-3 text-[11px] leading-snug text-[#6f675b]" title={s.reason}>
-                    {s.reason}
-                  </p>
-                ) : null}
-                <button type="button" onClick={() => onAdd(s)} className="w-full rounded-full bg-[#1f1c17] py-1 text-xs font-medium text-[#f8f4eb] hover:bg-black">
-                  + {t("Add to plans")}
+      {open && !items.length ? <p className="text-xs text-[#8f8676]">{t("No ideas left: ask AI for new ones.")}</p> : null}
+      {open ? (
+        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+          {items.map((s) => {
+            const emoji = categories.find((c) => c.id === s.category)?.emoji ?? "📍";
+            return (
+              <div key={s.id} className="relative w-48 shrink-0 snap-start overflow-hidden rounded-xl border border-dashed border-black/15 bg-white/80">
+                <Picture src={pictureOf(s, wiki)} emoji={emoji} className="h-24 w-full opacity-90" />
+                <button
+                  type="button"
+                  onClick={() => onDismiss(s)}
+                  aria-label={t("Not interested: {name}", { name: s.name })}
+                  title={t("Not interested")}
+                  className="absolute right-1.5 top-1.5 rounded-full bg-white/90 px-1.5 text-xs text-[#6f675b] shadow-sm hover:text-[#1f1c17]"
+                >
+                  ✕
                 </button>
+                <div className="space-y-1 p-2.5">
+                  <p className="text-[11px] text-[#8f8676]">
+                    {emoji} {s.location}
+                  </p>
+                  <p className="line-clamp-2 min-h-[2.5em] text-xs font-semibold leading-snug text-[#1f1c17]">{s.name}</p>
+                  {s.reason ? (
+                    <p className="line-clamp-3 text-[11px] leading-snug text-[#6f675b]" title={s.reason}>
+                      {s.reason}
+                    </p>
+                  ) : null}
+                  <button type="button" onClick={() => onAdd(s)} className="w-full rounded-full bg-[#1f1c17] py-1 text-xs font-medium text-[#f8f4eb] hover:bg-black">
+                    + {t("Add to plans")}
+                  </button>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -206,6 +346,7 @@ function Suggestions({
 function Editor({ editing, categories, onSave, onDelete, onClose }: { editing: Editing; categories: PlaceCategory[]; onSave: (e: Editing) => void; onDelete: () => void; onClose: () => void }) {
   const t = useT();
   const [draft, setDraft] = useState(editing);
+  const [thisYear] = useState(() => new Date().getFullYear());
   const first = useRef<HTMLInputElement>(null);
   const set = (change: Partial<Place>) => setDraft((d) => ({ ...d, place: { ...d.place, ...change } }));
   const badImage = draft.place.image.trim() !== "" && !isWebLink(draft.place.image);
@@ -260,10 +401,25 @@ function Editor({ editing, categories, onSave, onDelete, onClose }: { editing: E
         )}
         {badImage ? <p className="text-xs text-rose-700">{t("A link must start with http:// or https://")}</p> : null}
         {label(t("Note"), <textarea maxLength={2000} rows={2} value={draft.place.note} onChange={(e) => set({ note: e.target.value })} className={`${field} w-full`} />)}
-        <label className="flex items-center gap-2 text-sm text-[#3b352d]">
-          <input type="checkbox" checked={draft.place.visited} onChange={(e) => set({ visited: e.target.checked })} />
-          {t("Visited")}
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm text-[#3b352d]">
+            <input type="checkbox" checked={draft.place.visited} onChange={(e) => set({ visited: e.target.checked, visited_year: e.target.checked ? (draft.place.visited_year ?? thisYear) : null })} />
+            {t("Visited")}
+          </label>
+          {draft.place.visited ? (
+            <label className="ml-auto flex items-center gap-2 text-sm text-[#3b352d]">
+              {t("Year of the visit")}
+              <select value={draft.place.visited_year ?? ""} onChange={(e) => set({ visited_year: e.target.value ? Number(e.target.value) : null })} className={field}>
+                <option value="">—</option>
+                {visitYears(thisYear).map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
         <div className="flex items-center gap-2 pt-1">
           {editing.isNew ? null : (
             <button type="button" onClick={onDelete} className="rounded-full px-3 py-1.5 text-sm text-rose-700 hover:bg-rose-50">
@@ -282,33 +438,72 @@ function Editor({ editing, categories, onSave, onDelete, onClose }: { editing: E
   );
 }
 
+/** Home, set in place: an English Wikipedia article for a city, whose coordinates give the distances. */
+function HomeField({ value, onSave, onClose }: { value: string; onSave: (v: string) => void; onClose: () => void }) {
+  const t = useT();
+  const [text, setText] = useState(value);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(text.trim());
+      }}
+      className="mt-1 flex gap-1.5"
+    >
+      <input
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && onClose()}
+        maxLength={200}
+        placeholder="Amsterdam"
+        aria-label={t("Home city, as its Wikipedia article in English")}
+        className={`${field} w-full`}
+      />
+      <button type="submit" className="shrink-0 rounded-full bg-[#1f1c17] px-3 text-xs font-medium text-[#f8f4eb]">
+        {t("Save")}
+      </button>
+    </form>
+  );
+}
+
 function PlacesPage() {
   const t = useT();
   const locale = useLocale();
   const { token } = useAuth();
   const [lang] = useLang();
-  const [data, setData] = useState<Places>({ categories: [], dismissed: [], countries: [] });
+  const kmText = useKm();
+  const [data, setData] = useState<Places>({ categories: [], dismissed: [], countries: [], home: "" });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [ideasState, setIdeasState] = useState<IdeasState>({ fromAi: false, at: null, busy: false, error: null });
+  const [ideasOpen, setIdeasOpen] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(IDEAS_KEY) === "1");
   const [view, setView] = useState<View>("cards");
   const [countriesOpen, setCountriesOpen] = useState(false);
+  const [editingHome, setEditingHome] = useState(false);
   const [wiki, setWiki] = useState<Record<string, WikiInfo>>({});
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [category, setCategory] = useState("all");
   const [country, setCountry] = useState("all");
+  const [weekend, setWeekend] = useState(false);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("category");
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   // Read lazily: this page renders only after login, in the browser.
   const [collapsed, setCollapsed] = useState<string[]>(() => (typeof window === "undefined" ? [] : readCollapsed()));
+  const [thisYear] = useState(() => new Date().getFullYear());
   const latest = useRef<Places>(data);
 
   const fold = (next: string[]) => {
     setCollapsed(next);
     writeCollapsed(next);
+  };
+  const openIdeas = (open: boolean) => {
+    setIdeasOpen(open);
+    window.localStorage.setItem(IDEAS_KEY, open ? "1" : "0");
   };
 
   useEffect(() => {
@@ -317,12 +512,12 @@ function PlacesPage() {
     apiFetch<PlacesResponse>("/life/places", { token })
       .then((d) => {
         if (!alive) return;
-        latest.current = { categories: d.categories, dismissed: d.dismissed, countries: d.countries ?? [] };
+        latest.current = { categories: d.categories, dismissed: d.dismissed, countries: d.countries ?? [], home: d.home ?? "" };
         setData(latest.current);
         setSuggestions(d.suggestions);
         setIdeasState((s) => ({ ...s, fromAi: d.ideas_from_ai, at: d.ideas_at }));
-        // Pictures come after the list, so the page doesn't wait for Wikipedia.
-        const titles = [...d.categories.flatMap((c) => c.items.map((p) => p.wiki)), ...d.suggestions.map((s) => s.wiki)].filter(Boolean);
+        // Pictures come after the list, so the page doesn't wait for Wikipedia. Home comes along for its coordinates.
+        const titles = [d.home ?? "", ...d.categories.flatMap((c) => c.items.map((p) => p.wiki)), ...d.suggestions.map((s) => s.wiki)].filter(Boolean);
         return apiFetch<Record<string, WikiInfo>>("/life/places/images", { token, method: "POST", body: JSON.stringify({ titles }) }).then((w) => alive && setWiki(w));
       })
       .catch(() => alive && setError("Could not load your places. Is the backend running?"))
@@ -378,6 +573,19 @@ function PlacesPage() {
   // Your own list of countries; until you make one, the ones the visited places are in.
   const fromPlaces = useMemo(() => codesOfLocations(rows.filter((r) => r.place.visited).map((r) => r.place.location)), [rows]);
   const myCountries = data.countries.length ? data.countries : fromPlaces;
+
+  // Distance from home, when both home and the place have coordinates on Wikipedia.
+  const homeAt = wiki[data.home];
+  const hasHome = homeAt?.lat != null && homeAt?.lon != null;
+  const kmOf = useCallback(
+    (p: Place): number | null => {
+      const at = wiki[p.wiki];
+      if (!hasHome || at?.lat == null || at?.lon == null) return null;
+      return distanceKm({ lat: homeAt.lat!, lon: homeAt.lon! }, { lat: at.lat, lon: at.lon });
+    },
+    [wiki, hasHome, homeAt],
+  );
+
   const editPlace = useCallback(
     (id: string) => {
       const r = rows.find((x) => x.place.id === id);
@@ -391,22 +599,22 @@ function PlacesPage() {
 
   const shown = useMemo(() => {
     const q = norm(query.trim());
-    const kept = rows.filter(
-      ({ place, category: c }) =>
+    const kept = rows.filter(({ place, category: c }) => {
+      const km = kmOf(place);
+      return (
         (status === "all" || (status === "visited") === place.visited) &&
         (category === "all" || c.id === category) &&
         (country === "all" || countriesOf(place.location).includes(country) || place.location.includes(country)) &&
-        (!q || norm(`${place.name} ${place.location} ${place.group} ${place.note}`).includes(q)),
-    );
+        (!weekend || (km != null && km <= WEEKEND_KM)) &&
+        (!q || norm(`${place.name} ${place.location} ${place.group} ${place.note}`).includes(q))
+      );
+    });
     const byName = (a: Row, b: Row) => a.place.name.localeCompare(b.place.name, locale);
     if (sort === "name") return [...kept].sort(byName);
     if (sort === "location") return [...kept].sort((a, b) => a.place.location.localeCompare(b.place.location, locale) || byName(a, b));
-    if (sort === "visited" || sort === "planned") {
-      const first = sort === "visited";
-      return [...kept].sort((a, b) => Number(b.place.visited === first) - Number(a.place.visited === first));
-    }
+    if (sort === "nearest") return [...kept].sort((a, b) => (kmOf(a.place) ?? Infinity) - (kmOf(b.place) ?? Infinity) || byName(a, b));
     return kept;
-  }, [rows, status, category, country, query, sort, locale]);
+  }, [rows, status, category, country, weekend, query, sort, locale, kmOf]);
 
   const groups = useMemo(
     () => (sort === "category" ? data.categories.map((c) => ({ category: c, rows: shown.filter((r) => r.category.id === c.id) })).filter((g) => g.rows.length) : null),
@@ -423,10 +631,10 @@ function PlacesPage() {
       }),
     [shown, wiki],
   );
-  const mapLabels = useMemo(() => ({ visited: t("Visited"), planned: t("Planned"), edit: t("Edit") }), [t]);
+  const mapLabels = useMemo(() => ({ visited: t("Visited"), planned: t("Planned"), edit: t("Open it") }), [t]);
 
-  const toggle = (id: string) =>
-    edit((p) => ({ ...p, categories: p.categories.map((c) => ({ ...c, items: c.items.map((x) => (x.id === id ? { ...x, visited: !x.visited } : x)) })) }));
+  const setVisited = (id: string, isVisited: boolean, year: number | null) =>
+    edit((p) => ({ ...p, categories: p.categories.map((c) => ({ ...c, items: c.items.map((x) => (x.id === id ? { ...x, visited: isVisited, visited_year: isVisited ? year : null } : x)) })) }));
 
   function save(e: Editing) {
     edit((p) => {
@@ -450,6 +658,7 @@ function PlacesPage() {
   function remove(id: string) {
     edit((p) => ({ ...p, categories: p.categories.map((c) => ({ ...c, items: c.items.filter((x) => x.id !== id) })) }));
     setEditing(null);
+    setOpened(null);
   }
 
   function addIdea(s: Suggestion) {
@@ -457,29 +666,40 @@ function PlacesPage() {
     edit((p) => ({ ...p, categories: p.categories.map((c) => (c.id === s.category ? { ...c, items: [...c.items, place] } : c)) }));
   }
 
-  /** Picks a planned place among those shown, and brings it into view. */
+  const saveHome = (home: string) => {
+    edit((p) => ({ ...p, home }));
+    loadPictures([home]);
+    setEditingHome(false);
+  };
+
+  /** Picks a place still to go to among those shown, and brings it into view. */
   function surprise() {
     const planned = shown.filter((r) => !r.place.visited);
     if (!planned.length) return;
     const chosen = planned[Math.floor(Math.random() * planned.length)];
     const pick = chosen.place.id;
+    if (view !== "cards") setView("cards");
     if (collapsed.includes(chosen.category.id)) fold(collapsed.filter((id) => id !== chosen.category.id));
     setHighlight(pick);
     requestAnimationFrame(() => document.getElementById(`place-${pick}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
 
   const percent = rows.length ? Math.round((visited.length / rows.length) * 100) : 0;
-  const filtering = status !== "all" || category !== "all" || country !== "all" || query.trim() !== "";
+  const filtering = status !== "all" || category !== "all" || country !== "all" || weekend || query.trim() !== "";
+  const openRow = opened ? rows.find((r) => r.place.id === opened) : undefined;
   const card = (r: Row) => (
     <PlaceCard
       key={r.place.id}
       row={r}
       wiki={wiki}
+      km={kmOf(r.place)}
       highlighted={highlight === r.place.id}
-      onToggle={() => toggle(r.place.id)}
-      onEdit={() => setEditing({ place: r.place, categoryId: r.category.id, isNew: false })}
+      onToggle={() => setVisited(r.place.id, true, thisYear)}
+      onOpen={() => setOpened(r.place.id)}
     />
   );
+  const cardGrid = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+  const weekendCount = hasHome ? rows.filter((r) => !r.place.visited && (kmOf(r.place) ?? Infinity) <= WEEKEND_KM).length : 0;
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -516,34 +736,57 @@ function PlacesPage() {
         <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>
       ) : !data.categories.length ? null : (
         <>
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
+          {/* One strip: how much of the list is done, the countries, and home (for distances). Each column alike. */}
+          <section className={`${panel} grid gap-4 p-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-black/5`} aria-label={t("Visited")}>
+            <div className="min-w-0 sm:pr-5">
               <p className="text-xs font-medium text-[#8f8676]">{t("Visited")}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17]">
-                {visited.length} <span className="text-base font-normal text-[#8f8676]">/ {rows.length}</span>
+              <p className="mt-1 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold tabular-nums text-[#1f1c17]">
+                  {visited.length}
+                  <span className="text-sm font-normal text-[#8f8676]"> / {rows.length}</span>
+                </span>
+                <span className="text-sm font-semibold tabular-nums text-emerald-700">{percent}%</span>
               </p>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#efe9dc]" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={t("Visited")}>
-                <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${percent}%` }} />
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#efe9dc]" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={t("Visited")}>
+                <div className="h-full rounded-full bg-emerald-500 transition-all motion-reduce:transition-none" style={{ width: `${percent}%` }} />
               </div>
             </div>
-            <div className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
-              <div className="flex items-baseline gap-2">
-                <p className="text-xs font-medium text-[#8f8676]">{data.countries.length ? t("My countries") : t("Countries on this list")}</p>
-                <button type="button" onClick={() => setCountriesOpen(true)} className="ml-auto rounded px-1.5 text-xs text-[#8f8676] underline-offset-2 hover:text-[#1f1c17] hover:underline">
+            <div className="min-w-0 max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:px-5">
+              <p className="flex items-baseline gap-2">
+                <span className="text-xs font-medium text-[#8f8676]">{data.countries.length ? t("My countries") : t("Countries on this list")}</span>
+                <button type="button" onClick={() => setCountriesOpen(true)} className={`${smallBtn} ml-auto`}>
                   {data.countries.length ? t("Edit") : t("Mark all my countries")}
                 </button>
-              </div>
+              </p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17]">
-                {myCountries.length} <span className="text-base font-normal text-[#8f8676]">/ {WORLD_COUNTRIES}</span>
+                {myCountries.length}
+                <span className="text-sm font-normal text-[#8f8676]"> / {WORLD_COUNTRIES}</span>
               </p>
               <p className="mt-1 truncate text-xs text-[#8f8676]" title={myCountries.map((c) => countryName(c, locale)).join(", ")}>
                 {myCountries.map((c) => countryName(c, locale)).join(", ")}
               </p>
             </div>
-            <div className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
-              <p className="text-xs font-medium text-[#8f8676]">{t("Planned")}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17]">{rows.length - visited.length}</p>
-              <p className="mt-1 text-xs text-[#8f8676]">{t("{n}% of the list done", { n: percent })}</p>
+            <div className="min-w-0 max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:pl-5">
+              <p className="flex items-baseline gap-2">
+                <span className="text-xs font-medium text-[#8f8676]">🏠 {t("Where I live")}</span>
+                {!editingHome ? (
+                  <button type="button" onClick={() => setEditingHome(true)} className={`${smallBtn} ml-auto`}>
+                    {data.home ? t("Edit") : t("Set home")}
+                  </button>
+                ) : null}
+              </p>
+              {editingHome ? (
+                <HomeField value={data.home} onSave={saveHome} onClose={() => setEditingHome(false)} />
+              ) : data.home ? (
+                <>
+                  <p className="mt-1 truncate text-2xl font-semibold text-[#1f1c17]">{data.home}</p>
+                  <p className="mt-1 text-xs text-[#8f8676]">
+                    {hasHome ? t("{n} places to go within {km}", { n: weekendCount, km: kmText(WEEKEND_KM) }) : wiki[data.home] ? t("Wikipedia has no coordinates for it.") : t("Loading…")}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-xs text-[#8f8676]">{t("Set where you live to see how far each place is and what's close enough for a weekend.")}</p>
+              )}
             </div>
           </section>
 
@@ -552,6 +795,8 @@ function PlacesPage() {
             categories={data.categories}
             wiki={wiki}
             ideas={ideasState}
+            open={ideasOpen}
+            onOpen={openIdeas}
             onAdd={addIdea}
             onDismiss={(s) => edit((p) => ({ ...p, dismissed: [...p.dismissed, s.id] }))}
             onAskAi={askAi}
@@ -563,8 +808,8 @@ function PlacesPage() {
                 {(
                   [
                     ["all", t("All"), rows.length],
-                    ["visited", t("Visited"), visited.length],
-                    ["planned", t("Planned"), rows.length - visited.length],
+                    ["planned", t("Where next"), rows.length - visited.length],
+                    ["visited", t("Been there"), visited.length],
                   ] as const
                 ).map(([value, label, n]) => (
                   <button
@@ -596,6 +841,11 @@ function PlacesPage() {
                   </button>
                 ))}
               </span>
+              {hasHome ? (
+                <button type="button" onClick={() => setWeekend((w) => !w)} aria-pressed={weekend} className={`${chip(weekend)} h-8`} title={t("Within {km} of home", { km: kmText(WEEKEND_KM) })}>
+                  🚗 {t("For a weekend")}
+                </button>
+              ) : null}
               <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t("Country")} className={`${filterSelect} flex-1 basis-36 sm:flex-none sm:basis-auto`}>
                 <option value="all">{t("All countries")}</option>
                 {countries.map((c) => (
@@ -605,19 +855,13 @@ function PlacesPage() {
                 ))}
               </select>
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("Sort")} className={filterSelect}>
-                {SORTS.map((s) => (
+                {SORTS.filter((s) => s.value !== "nearest" || hasHome).map((s) => (
                   <option key={s.value} value={s.value}>
                     {t(s.label)}
                   </option>
                 ))}
               </select>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("Search places…")}
-                aria-label={t("Search places…")}
-                className={filterSearch}
-              />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search places…")} aria-label={t("Search places…")} className={filterSearch} />
             </div>
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={t("Category")}>
               <button type="button" onClick={() => setCategory("all")} aria-pressed={category === "all"} className={chip(category === "all")}>
@@ -639,7 +883,7 @@ function PlacesPage() {
 
           {view === "map" ? (
             <div className="space-y-2">
-              <PlacesMap places={mapPlaces} countries={myCountries} labels={mapLabels} onEdit={editPlace} />
+              <PlacesMap places={mapPlaces} countries={myCountries} labels={mapLabels} onEdit={(id) => setOpened(id)} />
               <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6f675b]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden /> {t("Visited")}
@@ -657,54 +901,64 @@ function PlacesPage() {
             </div>
           ) : !shown.length ? (
             <p className="text-sm text-[#8f8676]">{filtering ? t("Nothing matches these filters.") : t("Nothing here yet.")}</p>
-          ) : groups ? (
-            <div className="space-y-6">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => fold(groups.every((g) => collapsed.includes(g.category.id)) ? [] : data.categories.map((c) => c.id))}
-                  className="rounded px-2 py-0.5 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17]"
-                >
-                  {groups.every((g) => collapsed.includes(g.category.id)) ? t("Expand all") : t("Collapse all")}
-                </button>
-              </div>
-              {groups.map(({ category: c, rows: rs }) => {
-                const done = c.items.filter((x) => x.visited).length;
-                const open = !collapsed.includes(c.id);
-                return (
-                  <section key={c.id} className="space-y-3">
-                    <h2>
-                      <button
-                        type="button"
-                        onClick={() => fold(open ? [...collapsed, c.id] : collapsed.filter((id) => id !== c.id))}
-                        aria-expanded={open}
-                        className="flex w-full items-center gap-3 rounded-xl py-1 text-left hover:bg-black/[0.02]"
-                      >
-                        <span className={`text-xs text-[#8f8676] transition-transform ${open ? "rotate-90" : ""}`} aria-hidden>
-                          ▶
-                        </span>
-                        <span className="text-lg font-semibold text-[#1f1c17]">
-                          {c.emoji} {c.title}
-                        </span>
-                        <span className="shrink-0 text-xs tabular-nums text-[#8f8676]">
-                          {done}/{c.items.length}
-                        </span>
-                        <span className="hidden h-1.5 max-w-40 flex-1 overflow-hidden rounded-full bg-[#efe9dc] sm:block" aria-hidden>
-                          <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${c.items.length ? (done / c.items.length) * 100 : 0}%` }} />
-                        </span>
-                      </button>
-                    </h2>
-                    {open ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{rs.map(card)}</div> : null}
-                  </section>
-                );
-              })}
-            </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{shown.map(card)}</div>
+            <div className="space-y-6">
+              {groups ? (
+                <>
+                  <div className="flex justify-end">
+                    <button type="button" onClick={() => fold(groups.every((g) => collapsed.includes(g.category.id)) ? [] : data.categories.map((c) => c.id))} className={smallBtn}>
+                      {groups.every((g) => collapsed.includes(g.category.id)) ? t("Expand all") : t("Collapse all")}
+                    </button>
+                  </div>
+                  {groups.map(({ category: c, rows: rs }) => {
+                    const done = c.items.filter((x) => x.visited).length;
+                    const open = !collapsed.includes(c.id);
+                    return (
+                      <section key={c.id} className="space-y-3">
+                        <h2>
+                          <button
+                            type="button"
+                            onClick={() => fold(open ? [...collapsed, c.id] : collapsed.filter((id) => id !== c.id))}
+                            aria-expanded={open}
+                            className="flex w-full items-center gap-3 rounded-xl py-1 text-left hover:bg-black/[0.02]"
+                          >
+                            <span className={`text-[10px] text-[#8f8676] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden>
+                              ▶
+                            </span>
+                            <span className="text-lg font-semibold text-[#1f1c17]">
+                              {c.emoji} {c.title}
+                            </span>
+                            <span className="shrink-0 text-xs tabular-nums text-[#8f8676]">
+                              {done}/{c.items.length}
+                            </span>
+                            <span className="hidden h-1.5 max-w-40 flex-1 overflow-hidden rounded-full bg-[#efe9dc] sm:block" aria-hidden>
+                              <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${c.items.length ? (done / c.items.length) * 100 : 0}%` }} />
+                            </span>
+                          </button>
+                        </h2>
+                        {open ? <div className={cardGrid}>{rs.map(card)}</div> : null}
+                      </section>
+                    );
+                  })}
+                </>
+              ) : (
+                <div className={cardGrid}>{shown.map(card)}</div>
+              )}
+            </div>
           )}
         </>
       )}
 
+      {openRow && !editing ? (
+        <PlacePanel
+          row={openRow}
+          wiki={wiki}
+          km={kmOf(openRow.place)}
+          onVisited={(v, y) => setVisited(openRow.place.id, v, y)}
+          onEdit={() => editPlace(openRow.place.id)}
+          onClose={() => setOpened(null)}
+        />
+      ) : null}
       {editing ? (
         <Editor editing={editing} categories={data.categories} onSave={save} onDelete={() => remove(editing.place.id)} onClose={() => setEditing(null)} />
       ) : null}

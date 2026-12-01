@@ -179,3 +179,93 @@ export function shiftLine(text: string, line: number, indent: boolean): string {
   lines[line] = indent ? `\t${bare}` : ` ${bare}`;
   return lines.join("\n");
 }
+
+// ---- Carrying over what wasn't done ----
+
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The unfinished part of a checklist, with new ids: goals not done, and under each only the sub-goals not done.
+ * A category ticked off while something under it is still open comes along unticked, with just the open part.
+ */
+export function unfinished(groups: readonly Group[]): Group[] {
+  return groups
+    .map((g) => ({
+      id: newId(),
+      title: g.title,
+      items: g.items
+        .map((i) => ({ ...i, children: i.children.filter((c) => !c.done) }))
+        .filter((i) => !i.done || i.children.length)
+        .map((i) => ({ id: newId(), text: i.text, done: false, children: i.children.map((c) => ({ id: newId(), text: c.text, done: false })) })),
+    }))
+    .filter((g) => g.items.length);
+}
+
+/** Adds goals into a checklist: into the group with the same title when there is one, skipping goals already in it. */
+export function mergeGroups(target: readonly Group[], incoming: readonly Group[]): { groups: Group[]; added: number } {
+  const groups = target.map((g) => ({ ...g, items: [...g.items] }));
+  let added = 0;
+  for (const g of incoming) {
+    const into = groups.find((x) => sameText(x.title, g.title));
+    if (!into) {
+      groups.push(g);
+      added += g.items.length;
+      continue;
+    }
+    for (const i of g.items) {
+      if (into.items.some((x) => sameText(x.text, i.text))) continue;
+      into.items.push(i);
+      added++;
+    }
+  }
+  return { groups, added };
+}
+
+/** Whether a month of a year is over, so what's left in it is overdue. */
+export const isPast = (year: number, month: number, now: Date) => year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth());
+
+/** Moves steps (all unfinished ones, or the given ones) from a month to the next; December's stay put. */
+export function moveToNextMonth(r: Roadmap, month: number, ids?: readonly string[]): Roadmap {
+  if (month >= 11) return r;
+  const moving = r.months[month].steps.filter((s) => !s.done && (!ids || ids.includes(s.id)));
+  if (!moving.length) return r;
+  const gone = new Set(moving.map((s) => s.id));
+  return {
+    ...r,
+    months: r.months.map((m, i) => (i === month ? { ...m, steps: m.steps.filter((s) => !gone.has(s.id)) } : i === month + 1 ? { ...m, steps: [...m.steps, ...moving] } : m)),
+  };
+}
+
+/** A goal is finished when it's ticked and nothing under it is still open. */
+export const isFinished = (i: Item) => i.done && i.children.every((c) => c.done);
+
+/** For matching a goal across years: case, spacing, apostrophes and trailing punctuation don't count. */
+const goalKey = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[ʼ’'`]/g, "'")
+    .replace(/\s+/g, " ")
+    .replace(/[\s.,;:!]+$/, "")
+    .trim();
+
+/**
+ * For each open goal of a year, how many years in a row before it the same goal was there and left open:
+ * 1 means it came from last year, 2 that this is its third year. Goals and sub-goals both count.
+ */
+export function carriedOver(years: readonly Year[], year: number): Map<string, number> {
+  const openIn = new Map<number, Map<string, boolean>>();
+  for (const y of years) {
+    const m = new Map<string, boolean>();
+    for (const g of y.groups) for (const i of g.items) for (const x of [i, ...i.children]) m.set(goalKey(x.text), (m.get(goalKey(x.text)) ?? false) || x.done);
+    openIn.set(y.year, m);
+  }
+  const out = new Map<string, number>();
+  for (const key of openIn.get(year)?.keys() ?? []) {
+    let n = 0;
+    while (openIn.get(year - n - 1)?.get(key) === false) n++;
+    if (n) out.set(key, n);
+  }
+  return out;
+}
+
+export const carriedKey = goalKey;
