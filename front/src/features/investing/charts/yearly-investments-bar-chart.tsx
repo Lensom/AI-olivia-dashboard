@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useMemo } from "react";
 
 export type YearlyInvestPoint = {
@@ -15,9 +15,12 @@ function niceYMax(max: number): number {
   return candidates.find((c) => c >= max) ?? 10 * step;
 }
 
+// Ticks are quarters of the axis max, so 2,500 must read "2.5k": rounding it to "3k" made the bars look
+// taller than what was actually invested.
 function formatYTick(v: number): string {
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-  if (v >= 1000) return `${Math.round(v / 1000)}k`;
+  const short = (n: number) => String(Math.round(n * 10) / 10);
+  if (v >= 1_000_000) return `${short(v / 1_000_000)}M`;
+  if (v >= 1000) return `${short(v / 1000)}k`;
   return `${Math.round(v)}`;
 }
 
@@ -40,6 +43,7 @@ export function YearlyInvestmentsBarChart({
   xAxisLabel?: string;
 }) {
   const tr = useT();
+  const locale = useLocale();
   const { bars, yMax, ticks, viewW, viewH } = useMemo(() => {
     const viewW = INNER_W + PAD_L + PAD_R;
     const viewH = INNER_H + PAD_T + PAD_B;
@@ -128,6 +132,17 @@ export function YearlyInvestmentsBarChart({
               stroke="#166534"
               strokeWidth={1}
             />
+            {b.value > 0 && (
+              <text
+                x={b.x + b.w / 2}
+                y={b.y - 6}
+                textAnchor="middle"
+                fill="#3b352d"
+                fontSize={10}
+              >
+                {Math.round(b.value).toLocaleString(locale)}
+              </text>
+            )}
             <text
               x={b.x + b.w / 2}
               y={PAD_T + INNER_H + 18}
