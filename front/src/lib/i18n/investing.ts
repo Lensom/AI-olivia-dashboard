@@ -777,6 +777,31 @@ export const INVESTING: Record<string, string | string[]> = {
   "to {month}": "до {month}",
 
   // Crypto
+  "Your buys, what the coins are worth now, and where the next deposit should go.":
+    "Ваші купівлі, скільки монети коштують зараз і куди піде наступний внесок.",
+  "Could not load crypto.": "Не вдалося завантажити крипту.",
+  "Worth now": "Вартість зараз",
+  "No buys yet. Add one below or import your Binance order history.":
+    "Купівель ще немає. Додайте вручну нижче або імпортуйте історію ордерів Binance.",
+  "BTC / ETH split": "Розподіл BTC / ETH",
+  "Target BTC, %": "Ціль BTC, %",
+  "Next deposit, $": "Наступний внесок, $",
+  "Imported: {added} new, {updated} updated, {already} already here, {skipped} skipped (sells, cancelled, coin-for-coin).":
+    "Імпортовано: нових {added}, оновлено {updated}, вже були {already}, пропущено {skipped} (продажі, скасовані, обмін монета на монету).",
+  "Could not import the file.": "Не вдалося імпортувати файл.",
+  "Import from Binance": "Імпорт з Binance",
+  "Add buy": "Додати купівлю",
+  "Binance: Orders → Spot Order → Order History → Export. Buys already here are matched, not added twice.":
+    "Binance: Orders → Spot Order → Order History → Export. Купівлі, які вже є, зіставляються, а не додаються вдруге.",
+  "Paid, $": "Сплачено, $",
+  "Price, $": "Ціна, $",
+  "You get {v} {coin}": "Ви отримаєте {v} {coin}",
+  "Coins are worked out from what you paid and the price.": "Кількість монет рахується з суми й ціни.",
+  "Delete this buy?": "Видалити цю купівлю?",
+  "{usd} from {uah} UAH, {rate} UAH/$": "{usd} з {uah} UAH, {rate} UAH/$",
+  "Not filled in": "Не заповнено",
+  "Funded − spent on coins: {v}.": "Поповнено − витрачено на монети: {v}.",
+  "Return on the dollars that arrived:": "Дохідність на долари, що надійшли:",
   "Refresh prices": "Оновити ціни",
   "Waiting for prices": "Очікую ціни",
   "on {v} funded": "на {v} поповнень",

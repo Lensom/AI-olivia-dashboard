@@ -21,6 +21,7 @@ from psycopg.types.json import Json
 from app.auth.router import Db, get_current_user, get_conn
 from app.auth.schemas import UserResponse
 from app.versioning import BaseVersion, check_base_version
+from app.investing import crypto as crypto_doc
 from app.investing.schemas import (
     InvestingActivitiesResponse,
     InvestingActivitiesUpdateRequest,
@@ -53,9 +54,10 @@ from app.investing.schemas import (
     InvestingRefillsResponse,
     InvestingRefillsUpdateRequest,
     CryptoHolding,
-    CryptoPurchaseRow,
     CryptoRefillRow,
     CryptoRules,
+    InvestingCryptoImportRequest,
+    InvestingCryptoImportResponse,
     InvestingCryptoResponse,
     InvestingCryptoUpdateRequest,
     InvestingRatesResponse,
@@ -1581,28 +1583,6 @@ _CRYPTO_DEFAULT_RULES: dict[str, str] = {
 }
 
 
-def _normalize_crypto_holding(raw: dict) -> dict:
-    rid = str(raw.get("id", "")).strip()
-    return {
-        "id": rid if rid else str(uuid.uuid4()),
-        "symbol": str(raw.get("symbol", "")).strip(),
-        "name": str(raw.get("name", "")).strip(),
-        "quantity": str(raw.get("quantity", "")).strip(),
-    }
-
-
-def _normalize_crypto_purchase(raw: dict) -> dict:
-    rid = str(raw.get("id", "")).strip()
-    return {
-        "id": rid if rid else str(uuid.uuid4()),
-        "date": str(raw.get("date", "")).strip(),
-        "btc_usd": str(raw.get("btc_usd", "")).strip(),
-        "btc_price": str(raw.get("btc_price", "")).strip(),
-        "eth_usd": str(raw.get("eth_usd", "")).strip(),
-        "eth_price": str(raw.get("eth_price", "")).strip(),
-    }
-
-
 def _normalize_crypto_refill(raw: dict) -> dict:
     rid = str(raw.get("id", "")).strip()
     return {
@@ -1622,33 +1602,44 @@ def _normalize_crypto_rules(raw: dict | None) -> dict[str, str]:
     return base
 
 
-def _sort_crypto_purchases(rows: list[dict]) -> list[dict]:
-    return sorted(rows, key=lambda r: _parse_date(str(r.get("date", ""))))
-
-
 def _sort_crypto_refills(rows: list[dict]) -> list[dict]:
     return sorted(rows, key=lambda r: _parse_date(str(r.get("date", ""))))
 
 
-def _crypto_from_db_row(data: dict | None) -> InvestingCryptoResponse:
-    d = data if isinstance(data, dict) else {}
-    holdings_raw = d.get("holdings") if isinstance(d.get("holdings"), list) else []
-    purchases_raw = d.get("purchase_rows") if isinstance(d.get("purchase_rows"), list) else []
-    refills_raw = d.get("refill_rows") if isinstance(d.get("refill_rows"), list) else []
-    rules_raw = d.get("rules")
-
-    holdings = [_normalize_crypto_holding(x) for x in holdings_raw if isinstance(x, dict)]
-    purchases = _sort_crypto_purchases([_normalize_crypto_purchase(x) for x in purchases_raw if isinstance(x, dict)])
+def _crypto_response(data: dict, updated_at: str | None) -> InvestingCryptoResponse:
+    trades = crypto_doc.trades_from_doc(data)
+    refills_raw = data.get("refill_rows") if isinstance(data.get("refill_rows"), list) else []
     refills = _sort_crypto_refills([_normalize_crypto_refill(x) for x in refills_raw if isinstance(x, dict)])
-    rules = _normalize_crypto_rules(rules_raw if isinstance(rules_raw, dict) else None)
-
+    rules = _normalize_crypto_rules(data.get("rules") if isinstance(data.get("rules"), dict) else None)
     return InvestingCryptoResponse(
-        holdings=[CryptoHolding(**h) for h in holdings],
-        purchase_rows=[CryptoPurchaseRow(**p) for p in purchases],
+        holdings=[CryptoHolding(**h) for h in crypto_doc.holdings_from_trades(trades)],
+        trades=trades,
         refill_rows=[CryptoRefillRow(**r) for r in refills],
         rules=CryptoRules(**rules),
-        updated_at=None,
+        updated_at=updated_at,
     )
+
+
+def _load_crypto(conn: Connection, user_id: int) -> tuple[dict, str | None]:
+    row = conn.execute("SELECT data, updated_at FROM investing_crypto WHERE user_id = %s", (user_id,)).fetchone()
+    if not row:
+        return {}, None
+    return (row[0] if isinstance(row[0], dict) else {}), str(row[1])
+
+
+def _save_crypto(conn: Connection, user_id: int, data: dict) -> str | None:
+    row = conn.execute(
+        """
+        INSERT INTO investing_crypto(user_id, data, updated_at)
+        VALUES (%s, %s, NOW())
+        ON CONFLICT (user_id)
+        DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
+        RETURNING updated_at
+        """,
+        (user_id, Json(data)),
+    ).fetchone()
+    conn.commit()
+    return str(row[0]) if row else None
 
 
 @router.get("/crypto", response_model=InvestingCryptoResponse)
@@ -1656,15 +1647,8 @@ def get_crypto(
     user: Annotated[UserResponse, Depends(get_current_user)],
     conn: Annotated[Connection, Depends(get_conn)],
 ):
-    row = conn.execute(
-        "SELECT data, updated_at FROM investing_crypto WHERE user_id = %s",
-        (user.id,),
-    ).fetchone()
-    if not row:
-        return _crypto_from_db_row({})
-    data = row[0] if isinstance(row[0], dict) else {}
-    payload = _crypto_from_db_row(data)
-    return InvestingCryptoResponse(**(payload.model_dump() | {"updated_at": str(row[1])}))
+    data, updated_at = _load_crypto(conn, user.id)
+    return _crypto_response(data, updated_at)
 
 
 @router.put("/crypto", response_model=InvestingCryptoResponse)
@@ -1675,37 +1659,33 @@ def update_crypto(
     base_version: BaseVersion = None,
 ):
     check_base_version(conn, "investing_crypto", user.id, base_version)
-    holdings = [_normalize_crypto_holding(h.model_dump()) for h in payload.holdings]
-    purchases = _sort_crypto_purchases([_normalize_crypto_purchase(p.model_dump()) for p in payload.purchase_rows])
-    refills = _sort_crypto_refills([_normalize_crypto_refill(r.model_dump()) for r in payload.refill_rows])
-    rules = _normalize_crypto_rules(payload.rules.model_dump())
-
-    data_obj = {
-        "holdings": holdings,
-        "purchase_rows": purchases,
-        "refill_rows": refills,
-        "rules": rules,
+    data, _ = _load_crypto(conn, user.id)
+    # Keys this endpoint doesn't write (the old purchase_rows / holdings) are kept as they were.
+    data = data | {
+        "trades": [t.model_dump() for t in crypto_doc.sort_trades([crypto_doc.normalize_trade(t) for t in payload.trades])],
+        "refill_rows": _sort_crypto_refills([_normalize_crypto_refill(r.model_dump()) for r in payload.refill_rows]),
+        "rules": _normalize_crypto_rules(payload.rules.model_dump()),
     }
-    row = conn.execute(
-        """
-        INSERT INTO investing_crypto(user_id, data, updated_at)
-        VALUES (%s, %s, NOW())
-        ON CONFLICT (user_id)
-        DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
-        RETURNING updated_at
-        """,
-        (user.id, Json(data_obj)),
-    ).fetchone()
-    conn.commit()
-    updated_at = str(row[0]) if row else None
-    return InvestingCryptoResponse(
-        holdings=[CryptoHolding(**h) for h in holdings],
-        purchase_rows=[CryptoPurchaseRow(**p) for p in purchases],
-        refill_rows=[CryptoRefillRow(**r) for r in refills],
-        rules=CryptoRules(**rules),
-        updated_at=updated_at,
-    )
+    updated_at = _save_crypto(conn, user.id, data)
+    return _crypto_response(data, updated_at)
 
+
+@router.post("/crypto/import", response_model=InvestingCryptoImportResponse)
+def import_crypto_orders(
+    payload: InvestingCryptoImportRequest,
+    user: Annotated[UserResponse, Depends(get_current_user)],
+    conn: Annotated[Connection, Depends(get_conn)],
+):
+    """Merges a Binance order history into the saved buys right away (see app/investing/crypto.py)."""
+    try:
+        imported, skipped = crypto_doc.parse_binance_orders(payload.csv)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    data, _ = _load_crypto(conn, user.id)
+    trades, counts = crypto_doc.merge_imported(crypto_doc.trades_from_doc(data), imported)
+    data = data | {"trades": [t.model_dump() for t in trades]}
+    updated_at = _save_crypto(conn, user.id, data)
+    return InvestingCryptoImportResponse(**_crypto_response(data, updated_at).model_dump(), **counts, skipped=skipped)
 
 
 # ---- Total: net worth across stocks, crypto, savings, cash and debts ----

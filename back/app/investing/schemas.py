@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
+from app.investing.crypto import CryptoTrade
+
 
 class InvestingMetricsResponse(BaseModel):
     div_yield_percent: str
@@ -279,6 +281,8 @@ class InvestingRefillsUpdateRequest(BaseModel):
 
 
 class CryptoHolding(BaseModel):
+    """Coins held: worked out from the buys, read by Total and the attention strip."""
+
     model_config = ConfigDict(extra="ignore")
 
     id: str
@@ -287,48 +291,47 @@ class CryptoHolding(BaseModel):
     quantity: str = ""
 
 
-class CryptoPurchaseRow(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    id: str
-    date: str = ""
-    btc_usd: str = ""
-    btc_price: str = ""
-    eth_usd: str = ""
-    eth_price: str = ""
-
-
 class CryptoRefillRow(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    id: str
-    date: str = ""
-    uah: str = ""
-    usd: str = ""
+    id: str = Field(max_length=64)
+    date: str = Field(default="", max_length=20)
+    uah: str = Field(default="", max_length=32)
+    usd: str = Field(default="", max_length=32)
 
 
 class CryptoRules(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    btc_percent: str = "70"
-    eth_percent: str = "30"
-    btc_note: str = ""
-    eth_note: str = ""
+    btc_percent: str = Field(default="70", max_length=16)
+    eth_percent: str = Field(default="30", max_length=16)
+    btc_note: str = Field(default="", max_length=500)
+    eth_note: str = Field(default="", max_length=500)
 
 
 class InvestingCryptoResponse(BaseModel):
     holdings: list[CryptoHolding]
-    purchase_rows: list[CryptoPurchaseRow]
+    trades: list[CryptoTrade]
     refill_rows: list[CryptoRefillRow]
     rules: CryptoRules
     updated_at: str | None = None
 
 
 class InvestingCryptoUpdateRequest(BaseModel):
-    holdings: list[CryptoHolding] = Field(default_factory=list)
-    purchase_rows: list[CryptoPurchaseRow] = Field(default_factory=list)
-    refill_rows: list[CryptoRefillRow] = Field(default_factory=list)
+    trades: list[CryptoTrade] = Field(default_factory=list, max_length=5000)
+    refill_rows: list[CryptoRefillRow] = Field(default_factory=list, max_length=2000)
     rules: CryptoRules = Field(default_factory=CryptoRules)
+
+
+class InvestingCryptoImportRequest(BaseModel):
+    csv: str = Field(min_length=1, max_length=2_000_000)
+
+
+class InvestingCryptoImportResponse(InvestingCryptoResponse):
+    added: int = 0
+    updated: int = 0
+    already: int = 0
+    skipped: int = 0
 
 
 # ---- Total (net worth across stocks, crypto, savings, cash and debts) ----

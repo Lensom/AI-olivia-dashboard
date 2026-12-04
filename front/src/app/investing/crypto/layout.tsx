@@ -1,25 +1,12 @@
 "use client";
 
-import { TabNav } from "@/components/layout/tab-nav";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { RequireAuth } from "@/components/auth/require-auth";
-import {
-  investingPageStack,
-  investingToolbarBtn,
-} from "@/features/investing/ui/investing-classes";
+import { investingPageStack, investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { useT } from "@/lib/i18n";
 import { CryptoProvider } from "@/state/crypto-store";
 
-const TABS = [
-  { href: "/investing/crypto", label: "Overview", exact: true },
-  { href: "/investing/crypto/holdings", label: "Portfolio" },
-  { href: "/investing/crypto/ledger", label: "Funding & buys" },
-  { href: "/investing/crypto/rules", label: "Allocation rules" },
-] as const;
-
 export default function CryptoLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const t = useT();
 
   return (
@@ -31,23 +18,13 @@ export default function CryptoLayout({ children }: { children: React.ReactNode }
               <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Investing")}</p>
               <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Crypto")}</h1>
               <p className="mt-1.5 max-w-2xl text-sm text-[#655d51]">
-                {t("Coins you hold, what they cost, UAH→USD funding and the BTC / ETH split for new deposits. Prices from Yahoo Finance, with CoinGecko as a fallback.")}
+                {t("Your buys, what the coins are worth now, and where the next deposit should go.")}
               </p>
             </div>
             <Link href="/investing" className={investingToolbarBtn}>
               {t("Back to Investing")}
             </Link>
           </div>
-
-          <TabNav
-            title={t("Crypto workspace")}
-            tabs={TABS.map((tab) => ({
-              href: tab.href,
-              label: t(tab.label),
-              active: "exact" in tab && tab.exact ? pathname === tab.href : pathname.startsWith(tab.href),
-            }))}
-          />
-
           {children}
         </div>
       </RequireAuth>

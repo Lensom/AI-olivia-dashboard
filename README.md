@@ -102,12 +102,15 @@ Net worth in one number, replacing a monthly spreadsheet:
 
 ### Crypto (`/investing/crypto`)
 
-| Tab | What it does |
-|---|---|
-| **Overview** | Value and today's change, total return on funding, money lost to fees/spread; per coin: average buy, P&L and price vs your average; BTC/ETH split vs your rule with where the next deposit should go. |
-| **Portfolio** | Coins with View/Edit modes: price, day change, value, weight, average buy and P&L. |
-| **Funding & buys** | UAH → USD funding (rate per row, spent vs received) and BTC/ETH purchases (coins bought per row, totals and average prices). |
-| **Allocation rules** | BTC/ETH target split, with a fixed split and a "toward the rule" split for the next deposit. |
+One page, top to bottom:
+
+- **Summary:** what the coins are worth now (and today's change), dollars spent on them, profit / loss.
+- **Coins:** amount, price, value, average buy and P&L per coin. The amount is the sum of your buys, so nothing is typed in by hand (fees Binance takes in the coin aren't subtracted).
+- **BTC / ETH split:** now vs your target, and how a deposit of any size should be split to get back to it.
+- **Buys:** date, coin, amount, price, paid. Add a buy by hand (paid + price, the amount is worked out) or **Import from Binance**: Orders → Spot Order → Order History → Export, then pick the CSV. Only filled buys for USDT / USDC / FDUSD count; sells, cancelled and coin-for-coin orders are skipped. Orders are matched by number, so importing the same file again adds nothing, and a buy typed earlier (same coin, same day, about the same dollars) is replaced with the exact numbers from the file. The import saves right away.
+- **Funding: UAH → USD** (folded): UAH paid, USD received, the rate, and the return on the dollars that arrived (exchange spread and fees count against it).
+
+Every change saves right away. Older data (one row per date with BTC and ETH columns, coins typed by hand) is read as buys and kept in the stored document as it was.
 
 ### Importing holdings from a spreadsheet
 
@@ -320,7 +323,7 @@ All endpoints are under the `/api` prefix (e.g. `/api/investing/holdings`); the 
 | Plans | `GET/PUT /life/plans` |
 | Jobs | `GET /life/jobs`, `POST /life/jobs/refresh`, `POST /life/jobs/score`, `POST/DELETE /life/jobs/cv`, `PATCH /life/jobs/{id}` |
 | Life | `GET/POST /pages`, `GET/PATCH/DELETE /pages/{id}` (PATCH moves too: `parent_id`, `sort_order`) |
-| Sections | `GET/PUT` on `/investing/holdings`, `/refills`, `/activities`, `/capital-entries`, `/picking`, `/notes`, `/crypto`, `/total`, `/broker` (cash, dividends, attention thresholds) |
+| Sections | `GET/PUT` on `/investing/holdings`, `/refills`, `/activities`, `/capital-entries`, `/picking`, `/notes`, `/crypto` (+ `POST /investing/crypto/import` for a Binance CSV), `/total`, `/broker` (cash, dividends, attention thresholds) |
 
 ## Market data notes
 

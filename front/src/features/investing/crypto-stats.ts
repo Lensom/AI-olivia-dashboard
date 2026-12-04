@@ -1,123 +1,91 @@
-import { parseCryptoAmount } from "@/features/investing/crypto-format";
-import type { CryptoHoldingRow, CryptoPurchaseRow, CryptoRefillRow, CryptoRules } from "@/state/crypto-store";
-
-/** The purchase history tracks BTC and ETH legs only. */
-export type TrackedCoin = "BTC" | "ETH";
-
-function trackedCoin(symbol: string): TrackedCoin | null {
-  const s = symbol.trim().toUpperCase().replace(/-USD$/, "");
-  return s === "BTC" || s === "ETH" ? s : null;
-}
-
-export type CoinHistory = { spent: number; coins: number; avgPrice: number | null; buys: number };
-
-/** USD spent, coins bought (usd / price) and average buy price for one coin, from rows with both values. */
-export function coinHistory(rows: CryptoPurchaseRow[], coin: TrackedCoin): CoinHistory {
-  const usdKey = coin === "BTC" ? "btc_usd" : "eth_usd";
-  const priceKey = coin === "BTC" ? "btc_price" : "eth_price";
-  let spent = 0;
-  let coins = 0;
-  let buys = 0;
-  for (const r of rows) {
-    const usd = parseCryptoAmount(r[usdKey]);
-    const price = parseCryptoAmount(r[priceKey]);
-    if (usd <= 0 || price <= 0) continue;
-    spent += usd;
-    coins += usd / price;
-    buys += 1;
-  }
-  return { spent, coins, avgPrice: coins > 0 ? spent / coins : null, buys };
-}
+import { parseCryptoAmount, yahooCryptoPair } from "@/features/investing/crypto-format";
+import { COIN_NAMES, coinsHeld, type CryptoRefillRow, type CryptoRules, type CryptoTrade } from "@/state/crypto-store";
 
 export type CoinPosition = {
-  id: string;
-  symbol: string;
+  coin: string;
   name: string;
-  quantity: number;
+  amount: number;
+  spent: number;
+  buys: number;
+  avgPrice: number | null;
   price: number | null;
-  value: number;
   dayPct: number | null;
+  value: number | null;
   dayUsd: number | null;
-  weight: number;
-  /** From purchase history; null for coins the history doesn't track. */
-  history: CoinHistory | null;
-  /** Cost of the coins held, at the historical average price. */
-  cost: number | null;
   pnl: number | null;
   pnlPct: number | null;
-  /** Current price vs average buy, %: negative means cheaper than you usually paid. */
-  priceVsAvgPct: number | null;
+  weight: number;
 };
 
-export function buildCoinPositions(holdings: CryptoHoldingRow[], purchases: CryptoPurchaseRow[]): CoinPosition[] {
-  const base = holdings
-    .filter((h) => h.symbol.trim())
-    .map((h) => {
-      const quantity = parseCryptoAmount(h.quantity);
-      const priceRaw = parseCryptoAmount(String(h.quoteUsd ?? ""));
-      const price = priceRaw > 0 ? priceRaw : null;
-      const value = price != null ? price * quantity : 0;
-      const dayRaw = Number.parseFloat(String(h.dayChangePct ?? "").replace("%", ""));
-      const dayPct = Number.isFinite(dayRaw) ? dayRaw : null;
-      const coin = trackedCoin(h.symbol);
-      const history = coin ? coinHistory(purchases, coin) : null;
-      const avg = history?.avgPrice ?? null;
-      const cost = avg != null ? avg * quantity : null;
-      const pnl = cost != null && price != null ? value - cost : null;
-      return {
-        id: h.id,
-        symbol: h.symbol.trim().toUpperCase(),
-        name: h.name,
-        quantity,
-        price,
-        value,
-        dayPct,
-        dayUsd: dayPct != null ? value - value / (1 + dayPct / 100) : null,
-        weight: 0,
-        history,
-        cost,
-        pnl,
-        pnlPct: pnl != null && cost ? (pnl / cost) * 100 : null,
-        priceVsAvgPct: avg != null && price != null ? (price / avg - 1) * 100 : null,
-      };
-    });
-  const total = base.reduce((a, p) => a + p.value, 0);
-  return base.map((p) => ({ ...p, weight: total > 0 ? (p.value / total) * 100 : 0 }));
+export function buildCoinPositions(
+  trades: CryptoTrade[],
+  prices: Record<string, number>,
+  dayPct: Record<string, number>,
+): CoinPosition[] {
+  const base = coinsHeld(trades).map((c) => {
+    const pair = yahooCryptoPair(c.coin);
+    const px = prices[pair];
+    const price = typeof px === "number" && Number.isFinite(px) && px > 0 ? px : null;
+    const d = dayPct[pair];
+    const day = typeof d === "number" && Number.isFinite(d) ? d : null;
+    const value = price != null ? price * c.amount : null;
+    const pnl = value != null ? value - c.spent : null;
+    return {
+      coin: c.coin,
+      name: COIN_NAMES[c.coin] ?? c.coin,
+      amount: c.amount,
+      spent: c.spent,
+      buys: c.buys,
+      avgPrice: c.amount > 0 ? c.spent / c.amount : null,
+      price,
+      dayPct: day,
+      value,
+      dayUsd: value != null && day != null ? value - value / (1 + day / 100) : null,
+      pnl,
+      pnlPct: pnl != null && c.spent > 0 ? (pnl / c.spent) * 100 : null,
+      weight: 0,
+    };
+  });
+  const total = base.reduce((a, p) => a + (p.value ?? 0), 0);
+  return base.map((p) => ({ ...p, weight: total > 0 && p.value != null ? (p.value / total) * 100 : 0 }));
 }
 
 export type CryptoTotals = {
   value: number;
   dayUsd: number;
-  dayPct: number;
-  /** USD that arrived from UAH funding. */
-  funded: number;
-  /** USD spent on BTC/ETH purchases. */
+  dayPct: number | null;
   spent: number;
-  /** Funded − spent: exchange spread/fees or cash not yet used. */
-  notSpent: number;
-  /** Value − funded: the honest return on money put in. */
-  pnl: number;
-  pnlPct: number;
+  /** Value − spent, over coins that have a price. */
+  pnl: number | null;
+  pnlPct: number | null;
+  /** USD that arrived from UAH funding, the UAH paid for it and the average rate. */
+  funded: number;
+  fundedUah: number;
+  rate: number | null;
+  /** Value − funded: the return counting exchange spread and fees against you. */
+  fundedReturn: number | null;
 };
 
-export function buildCryptoTotals(
-  positions: CoinPosition[],
-  refills: CryptoRefillRow[],
-  purchases: CryptoPurchaseRow[],
-): CryptoTotals {
-  const value = positions.reduce((a, p) => a + p.value, 0);
-  const dayUsd = positions.reduce((a, p) => a + (p.dayUsd ?? 0), 0);
+export function buildCryptoTotals(positions: CoinPosition[], refills: CryptoRefillRow[]): CryptoTotals {
+  const priced = positions.filter((p) => p.value != null);
+  const value = priced.reduce((a, p) => a + p.value!, 0);
+  const dayUsd = priced.reduce((a, p) => a + (p.dayUsd ?? 0), 0);
+  const spent = positions.reduce((a, p) => a + p.spent, 0);
+  const pricedSpent = priced.reduce((a, p) => a + p.spent, 0);
   const funded = refills.reduce((a, r) => a + parseCryptoAmount(r.usd), 0);
-  const spent = coinHistory(purchases, "BTC").spent + coinHistory(purchases, "ETH").spent;
+  const fundedUah = refills.reduce((a, r) => a + parseCryptoAmount(r.uah), 0);
+  const hasPrices = priced.length > 0;
   return {
     value,
     dayUsd,
-    dayPct: value - dayUsd > 0 ? (dayUsd / (value - dayUsd)) * 100 : 0,
-    funded,
+    dayPct: hasPrices && value - dayUsd > 0 ? (dayUsd / (value - dayUsd)) * 100 : null,
     spent,
-    notSpent: funded - spent,
-    pnl: value - funded,
-    pnlPct: funded > 0 ? ((value - funded) / funded) * 100 : 0,
+    pnl: hasPrices ? value - pricedSpent : null,
+    pnlPct: hasPrices && pricedSpent > 0 ? ((value - pricedSpent) / pricedSpent) * 100 : null,
+    funded,
+    fundedUah,
+    rate: funded > 0 && fundedUah > 0 ? fundedUah / funded : null,
+    fundedReturn: hasPrices && funded > 0 && priced.length === positions.length ? value - funded : null,
   };
 }
 

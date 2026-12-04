@@ -1,39 +1,19 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
-import { formatCryptoUsd, parseCryptoAmount, yahooCryptoPair } from "@/features/investing/crypto-format";
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { formatCryptoUsd, yahooCryptoPair } from "@/features/investing/crypto-format";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "./auth-store";
 
-export type CryptoHoldingRow = {
-  id: string;
-  symbol: string;
-  name: string;
-  quantity: string;
-  /** Filled from quotes; not saved */
-  quoteUsd?: string;
-  dayChangePct?: string;
-  valueUsd?: string;
-};
-
-/** Persisted holding row (no live quote fields). */
-export type CryptoHoldingCore = Omit<CryptoHoldingRow, "quoteUsd" | "dayChangePct" | "valueUsd">;
-
-export type CryptoPurchaseRow = {
+/** One buy: `usd` paid for `amount` coins at `price`. `ref` is the exchange order number of an imported buy. */
+export type CryptoTrade = {
   id: string;
   date: string;
-  btc_usd: string;
-  btc_price: string;
-  eth_usd: string;
-  eth_price: string;
+  coin: string;
+  amount: number;
+  price: number;
+  usd: number;
+  ref: string;
 };
 
 export type CryptoRefillRow = {
@@ -50,317 +30,191 @@ export type CryptoRules = {
   eth_note: string;
 };
 
-type CryptoApiRow = {
-  holdings: Omit<CryptoHoldingRow, "quoteUsd" | "dayChangePct" | "valueUsd">[];
-  purchase_rows: CryptoPurchaseRow[];
-  refill_rows: CryptoRefillRow[];
-  rules: CryptoRules;
-  updated_at: string | null;
+/** Coins held with live quote fields, in the shape Total reads. */
+export type CryptoHoldingRow = {
+  id: string;
+  symbol: string;
+  name: string;
+  quantity: string;
+  quoteUsd?: string;
+  dayChangePct?: string;
+  valueUsd?: string;
 };
 
-function stripQuoteFields(h: CryptoHoldingRow | CryptoHoldingCore): CryptoHoldingCore {
-  return { id: h.id, symbol: h.symbol, name: h.name, quantity: h.quantity };
+export type CryptoDoc = { trades: CryptoTrade[]; refill_rows: CryptoRefillRow[]; rules: CryptoRules };
+type CryptoApi = CryptoDoc & { updated_at: string | null };
+export type ImportCounts = { added: number; updated: number; already: number; skipped: number };
+
+export const COIN_NAMES: Record<string, string> = {
+  BTC: "Bitcoin",
+  ETH: "Ethereum",
+  SOL: "Solana",
+  BNB: "BNB",
+  XRP: "XRP",
+  ADA: "Cardano",
+  DOGE: "Dogecoin",
+  DOT: "Polkadot",
+  AVAX: "Avalanche",
+  LINK: "Chainlink",
+  TON: "Toncoin",
+};
+
+const EMPTY: CryptoDoc = {
+  trades: [],
+  refill_rows: [],
+  rules: { btc_percent: "70", eth_percent: "30", btc_note: "", eth_note: "" },
+};
+
+/** Coins held = everything bought (the same sum the server makes), biggest spend first. */
+export function coinsHeld(trades: CryptoTrade[]): { coin: string; amount: number; spent: number; buys: number }[] {
+  const m = new Map<string, { coin: string; amount: number; spent: number; buys: number }>();
+  for (const t of trades) {
+    if (!t.coin || t.amount <= 0) continue;
+    const c = m.get(t.coin) ?? { coin: t.coin, amount: 0, spent: 0, buys: 0 };
+    c.amount += t.amount;
+    c.spent += t.usd;
+    c.buys += 1;
+    m.set(t.coin, c);
+  }
+  return [...m.values()].sort((a, b) => b.spent - a.spent);
 }
 
-function applyQuotesToHoldings(
-  rows: CryptoHoldingCore[],
-  prices: Record<string, number>,
-  dayPct: Record<string, number>,
-): CryptoHoldingRow[] {
-  return rows.map((row) => {
-    const pair = yahooCryptoPair(row.symbol);
-    if (!pair) return { ...row, quoteUsd: undefined, dayChangePct: undefined, valueUsd: undefined };
-    const px = prices[pair];
-    const qty = parseCryptoAmount(row.quantity);
-    const d = dayPct[pair];
-    const quoteUsd = typeof px === "number" && Number.isFinite(px) ? formatCryptoUsd(px) : undefined;
-    const dayChangePct =
-      typeof d === "number" && Number.isFinite(d) ? `${d > 0 ? "+" : ""}${d.toFixed(2)}%` : undefined;
-    const valueUsd =
-      typeof px === "number" && Number.isFinite(px) && qty > 0 ? formatCryptoUsd(px * qty) : undefined;
-    return { ...row, quoteUsd, dayChangePct, valueUsd };
-  });
-}
+type Quotes = { prices: Record<string, number>; dayPct: Record<string, number> };
 
 type CryptoStore = {
+  doc: CryptoDoc;
   holdings: CryptoHoldingRow[];
-  purchaseRows: CryptoPurchaseRow[];
-  refillRows: CryptoRefillRow[];
-  rules: CryptoRules;
-  cryptoMeta: { updatedAt: string | null };
+  quotes: Quotes;
+  updatedAt: string | null;
   isCryptoLoading: boolean;
-  isCryptoSaving: boolean;
-  isCryptoDirty: boolean;
-  updateHolding: (id: string, patch: Partial<CryptoHoldingRow>) => void;
-  addHolding: () => void;
-  deleteHolding: (id: string) => void;
-  updatePurchase: (id: string, patch: Partial<CryptoPurchaseRow>) => void;
-  addPurchase: () => void;
-  deletePurchase: (id: string) => void;
-  updateRefill: (id: string, patch: Partial<CryptoRefillRow>) => void;
-  addRefill: () => void;
-  deleteRefill: (id: string) => void;
-  setRules: (patch: Partial<CryptoRules>) => void;
+  error: string | null;
+  /** Applies a change right away and saves it; puts the document back if saving fails. */
+  edit: (change: (d: CryptoDoc) => CryptoDoc) => void;
+  importBinance: (csv: string) => Promise<ImportCounts>;
   refreshCrypto: () => Promise<void>;
-  saveCrypto: () => Promise<void>;
 };
 
 const CryptoContext = createContext<CryptoStore | null>(null);
 
-function newId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`;
-}
-
-function mapApiToState(res: CryptoApiRow): {
-  holdingsCore: CryptoHoldingCore[];
-  purchaseRows: CryptoPurchaseRow[];
-  refillRows: CryptoRefillRow[];
-  rules: CryptoRules;
-} {
-  return {
-    holdingsCore: res.holdings.map((h) => ({ ...h })),
-    purchaseRows: res.purchase_rows.map((r) => ({ ...r })),
-    refillRows: res.refill_rows.map((r) => ({ ...r })),
-    rules: { ...res.rules },
-  };
+function toDoc(res: CryptoApi): CryptoDoc {
+  return { trades: res.trades, refill_rows: res.refill_rows, rules: res.rules };
 }
 
 export function CryptoProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth();
-  const [holdingsCore, setHoldingsCore] = useState<CryptoHoldingCore[]>([]);
-  const [quotePrices, setQuotePrices] = useState<Record<string, number>>({});
-  const [quoteDayPct, setQuoteDayPct] = useState<Record<string, number>>({});
-  const [purchaseRows, setPurchaseRows] = useState<CryptoPurchaseRow[]>([]);
-  const [refillRows, setRefillRows] = useState<CryptoRefillRow[]>([]);
-  const [rules, setRulesState] = useState<CryptoRules>({
-    btc_percent: "70",
-    eth_percent: "30",
-    btc_note: "",
-    eth_note: "",
-  });
-  const [cryptoMeta, setCryptoMeta] = useState<{ updatedAt: string | null }>({ updatedAt: null });
-  const [isCryptoLoading, setCryptoLoading] = useState(false);
-  const [isCryptoSaving, setCryptoSaving] = useState(false);
-  const [isCryptoDirty, setCryptoDirty] = useState(false);
+  const [doc, setDoc] = useState<CryptoDoc>(EMPTY);
+  const latest = useRef<CryptoDoc>(EMPTY);
+  const [quotes, setQuotes] = useState<Quotes>({ prices: {}, dayPct: {} });
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [isCryptoLoading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const quoteFetchKey = useMemo(() => {
-    const pairs = holdingsCore
-      .map((h) => yahooCryptoPair(h.symbol))
-      .filter((p) => p.length > 0);
-    return Array.from(new Set(pairs)).sort().join(",");
-  }, [holdingsCore]);
+  const apply = useCallback((res: CryptoApi) => {
+    const next = toDoc(res);
+    latest.current = next;
+    setDoc(next);
+    setUpdatedAt(res.updated_at ?? null);
+  }, []);
 
-  useEffect(() => {
-    if (!token) {
-      setQuotePrices({});
-      setQuoteDayPct({});
-      return;
-    }
-    if (!quoteFetchKey) {
-      setQuotePrices({});
-      setQuoteDayPct({});
-      return;
-    }
-    let cancelled = false;
-    const tid = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const quoteRes = await apiFetch<{
-            prices: Record<string, number>;
-            day_change_percent?: Record<string, number>;
-          }>(`/investing/quotes?tickers=${encodeURIComponent(quoteFetchKey)}`, { token });
-          if (cancelled) return;
-          setQuotePrices(quoteRes.prices ?? {});
-          setQuoteDayPct(quoteRes.day_change_percent ?? {});
-        } catch {
-          if (cancelled) return;
-        }
-      })();
-    }, 350);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(tid);
-    };
-  }, [token, quoteFetchKey]);
-
-  const holdings = useMemo(
-    () => applyQuotesToHoldings(holdingsCore, quotePrices, quoteDayPct),
-    [holdingsCore, quotePrices, quoteDayPct],
+  const pairs = useMemo(
+    () => [...new Set(doc.trades.map((t) => yahooCryptoPair(t.coin)).filter(Boolean))].sort().join(","),
+    [doc.trades],
   );
 
-  const refreshCrypto = useCallback(async () => {
-    if (!token) {
-      setHoldingsCore([]);
-      setQuotePrices({});
-      setQuoteDayPct({});
-      setPurchaseRows([]);
-      setRefillRows([]);
-      setRulesState({ btc_percent: "70", eth_percent: "30", btc_note: "", eth_note: "" });
-      setCryptoMeta({ updatedAt: null });
-      setCryptoDirty(false);
-      return;
-    }
-    setCryptoLoading(true);
+  const loadQuotes = useCallback(async () => {
+    if (!token || !pairs) return;
     try {
-      const res = await apiFetch<CryptoApiRow>("/investing/crypto", { token });
-      const mapped = mapApiToState(res);
-      setPurchaseRows(mapped.purchaseRows);
-      setRefillRows(mapped.refillRows);
-      setRulesState(mapped.rules);
-      setCryptoMeta({ updatedAt: res.updated_at ?? null });
-      setCryptoDirty(false);
-
-      // Fetch quotes before committing holdings so we never paint a frame with rows but empty prices
-      // (React may flush setHoldingsCore alone across an await boundary).
-      const pairs = Array.from(
-        new Set(mapped.holdingsCore.map((h) => yahooCryptoPair(h.symbol)).filter((p) => p.length > 0)),
+      const q = await apiFetch<{ prices: Record<string, number>; day_change_percent?: Record<string, number> }>(
+        `/investing/quotes?tickers=${encodeURIComponent(pairs)}`,
+        { token },
       );
-      let nextPrices: Record<string, number> = {};
-      let nextDay: Record<string, number> = {};
-      if (pairs.length > 0) {
-        try {
-          const quoteRes = await apiFetch<{
-            prices: Record<string, number>;
-            day_change_percent?: Record<string, number>;
-          }>(`/investing/quotes?tickers=${encodeURIComponent(pairs.join(","))}`, { token });
-          nextPrices = quoteRes.prices ?? {};
-          nextDay = quoteRes.day_change_percent ?? {};
-        } catch {
-          /* debounced effect may retry */
-        }
-      }
-      setHoldingsCore(mapped.holdingsCore);
-      setQuotePrices(nextPrices);
-      setQuoteDayPct(nextDay);
-    } finally {
-      setCryptoLoading(false);
+      setQuotes({ prices: q.prices ?? {}, dayPct: q.day_change_percent ?? {} });
+    } catch {
+      /* prices stay "—"; the buys are still shown */
     }
-  }, [token]);
+  }, [token, pairs]);
+
+  useEffect(() => {
+    const tid = window.setTimeout(() => void loadQuotes(), 200);
+    return () => window.clearTimeout(tid);
+  }, [loadQuotes]);
+
+  const refreshCrypto = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      apply(await apiFetch<CryptoApi>("/investing/crypto", { token }));
+      setError(null);
+    } catch {
+      setError("Could not load crypto.");
+    } finally {
+      setLoading(false);
+    }
+  }, [token, apply]);
 
   useEffect(() => {
     void refreshCrypto();
   }, [refreshCrypto]);
 
-  const saveCrypto = useCallback(async () => {
-    if (!token || !isCryptoDirty) return;
-    setCryptoSaving(true);
-    try {
-      const payload = {
-        holdings: holdingsCore,
-        purchase_rows: purchaseRows,
-        refill_rows: refillRows,
-        rules,
-      };
-      const res = await apiFetch<CryptoApiRow>("/investing/crypto", {
-        token,
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
-      const mapped = mapApiToState(res);
-      setRulesState(mapped.rules);
-      setPurchaseRows(mapped.purchaseRows);
-      setRefillRows(mapped.refillRows);
-      setCryptoMeta({ updatedAt: res.updated_at ?? null });
-      setCryptoDirty(false);
+  const edit = useCallback(
+    (change: (d: CryptoDoc) => CryptoDoc) => {
+      const prev = latest.current;
+      const next = change(prev);
+      latest.current = next;
+      setDoc(next);
+      apiFetch<CryptoApi>("/investing/crypto", { token: token ?? undefined, method: "PUT", body: JSON.stringify(next) })
+        .then((res) => {
+          setUpdatedAt(res.updated_at ?? null);
+          setError(null);
+        })
+        .catch(() => {
+          if (latest.current === next) {
+            latest.current = prev;
+            setDoc(prev);
+          }
+          setError("Could not save — the change was undone.");
+        });
+    },
+    [token],
+  );
 
-      const pairs = Array.from(
-        new Set(mapped.holdingsCore.map((h) => yahooCryptoPair(h.symbol)).filter((p) => p.length > 0)),
-      );
-      let nextPrices: Record<string, number> = {};
-      let nextDay: Record<string, number> = {};
-      if (pairs.length > 0) {
-        try {
-          const quoteRes = await apiFetch<{
-            prices: Record<string, number>;
-            day_change_percent?: Record<string, number>;
-          }>(`/investing/quotes?tickers=${encodeURIComponent(pairs.join(","))}`, { token });
-          nextPrices = quoteRes.prices ?? {};
-          nextDay = quoteRes.day_change_percent ?? {};
-        } catch {
-          /* debounced effect may retry */
-        }
-      }
-      setHoldingsCore(mapped.holdingsCore);
-      setQuotePrices(nextPrices);
-      setQuoteDayPct(nextDay);
-    } finally {
-      setCryptoSaving(false);
-    }
-  }, [token, isCryptoDirty, holdingsCore, purchaseRows, refillRows, rules]);
+  const importBinance = useCallback(
+    async (csv: string) => {
+      const res = await apiFetch<CryptoApi & ImportCounts>("/investing/crypto/import", {
+        token: token ?? undefined,
+        method: "POST",
+        body: JSON.stringify({ csv }),
+      });
+      // The import saved on the server; reading the document again also picks up its new version for later saves.
+      await refreshCrypto();
+      return { added: res.added, updated: res.updated, already: res.already, skipped: res.skipped };
+    },
+    [token, refreshCrypto],
+  );
+
+  const holdings = useMemo<CryptoHoldingRow[]>(
+    () =>
+      coinsHeld(doc.trades).map((c) => {
+        const pair = yahooCryptoPair(c.coin);
+        const px = quotes.prices[pair];
+        const d = quotes.dayPct[pair];
+        const priced = typeof px === "number" && Number.isFinite(px);
+        return {
+          id: c.coin,
+          symbol: c.coin,
+          name: COIN_NAMES[c.coin] ?? c.coin,
+          quantity: String(c.amount),
+          quoteUsd: priced ? formatCryptoUsd(px) : undefined,
+          dayChangePct: typeof d === "number" && Number.isFinite(d) ? `${d > 0 ? "+" : ""}${d.toFixed(2)}%` : undefined,
+          valueUsd: priced ? formatCryptoUsd(px * c.amount) : undefined,
+        };
+      }),
+    [doc.trades, quotes],
+  );
 
   const store = useMemo<CryptoStore>(
-    () => ({
-      holdings,
-      purchaseRows,
-      refillRows,
-      rules,
-      cryptoMeta,
-      isCryptoLoading,
-      isCryptoSaving,
-      isCryptoDirty,
-      updateHolding: (id, patch) => {
-        setCryptoDirty(true);
-        setHoldingsCore((prev) =>
-          prev.map((h) => (h.id === id ? stripQuoteFields({ ...h, ...patch } as CryptoHoldingRow) : h)),
-        );
-      },
-      addHolding: () => {
-        setCryptoDirty(true);
-        setHoldingsCore((prev) => [
-          ...prev,
-          { id: newId(), symbol: "", name: "", quantity: "" },
-        ]);
-      },
-      deleteHolding: (id) => {
-        setCryptoDirty(true);
-        setHoldingsCore((prev) => prev.filter((h) => h.id !== id));
-      },
-      updatePurchase: (id, patch) => {
-        setCryptoDirty(true);
-        setPurchaseRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-      },
-      addPurchase: () => {
-        setCryptoDirty(true);
-        setPurchaseRows((prev) => [
-          ...prev,
-          { id: newId(), date: "", btc_usd: "", btc_price: "", eth_usd: "", eth_price: "" },
-        ]);
-      },
-      deletePurchase: (id) => {
-        setCryptoDirty(true);
-        setPurchaseRows((prev) => prev.filter((r) => r.id !== id));
-      },
-      updateRefill: (id, patch) => {
-        setCryptoDirty(true);
-        setRefillRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-      },
-      addRefill: () => {
-        setCryptoDirty(true);
-        setRefillRows((prev) => [...prev, { id: newId(), date: "", uah: "", usd: "" }]);
-      },
-      deleteRefill: (id) => {
-        setCryptoDirty(true);
-        setRefillRows((prev) => prev.filter((r) => r.id !== id));
-      },
-      setRules: (patch) => {
-        setCryptoDirty(true);
-        setRulesState((prev) => ({ ...prev, ...patch }));
-      },
-      refreshCrypto,
-      saveCrypto,
-    }),
-    [
-      holdings,
-      purchaseRows,
-      refillRows,
-      rules,
-      cryptoMeta,
-      isCryptoLoading,
-      isCryptoSaving,
-      isCryptoDirty,
-      refreshCrypto,
-      saveCrypto,
-    ],
+    () => ({ doc, holdings, quotes, updatedAt, isCryptoLoading, error, edit, importBinance, refreshCrypto }),
+    [doc, holdings, quotes, updatedAt, isCryptoLoading, error, edit, importBinance, refreshCrypto],
   );
 
   return <CryptoContext.Provider value={store}>{children}</CryptoContext.Provider>;
