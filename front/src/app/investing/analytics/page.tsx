@@ -22,12 +22,12 @@ import { useInvesting } from "@/state/investing-store";
 const BENCHMARK = "SPY";
 const BENCHMARK_LABEL = "S&P 500 (SPY)";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 const th = "px-3 py-2 font-medium";
 const td = "px-3 py-2 tabular-nums";
 
 function toneClass(n: number | null | undefined): string {
-  if (n == null || n === 0) return "text-[#6f675b]";
+  if (n == null || n === 0) return "text-muted";
   return n > 0 ? "text-emerald-700" : "text-rose-700";
 }
 
@@ -236,9 +236,9 @@ export default function InvestingAnalyticsPage() {
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-[#655d51]">
+      <p className="text-sm text-muted">
         {tr("How the portfolio has performed over the years against the market, where its risk and income come from, and what trading has cost. Current allocation and today’s moves are on")}{" "}
-        <Link href="/investing/dashboard" className="font-medium text-[#3b352d] underline decoration-black/15 underline-offset-2">
+        <Link href="/investing/dashboard" className="font-medium text-ink-2 underline decoration-black/15 underline-offset-2">
           {tr("Overview")}
         </Link>
         .
@@ -247,36 +247,36 @@ export default function InvestingAnalyticsPage() {
       {/* Headline performance */}
       <section className="grid grid-cols-2 gap-3 [&>*]:min-w-0 sm:gap-4 xl:grid-cols-4">
         <article className={card}>
-          <p className="text-xs text-[#7f7668]">{tr("Average annual return")}</p>
+          <p className="text-xs text-subtle">{tr("Average annual return")}</p>
           <p className={`mt-1.5 text-lg font-semibold tabular-nums sm:text-xl ${toneClass(kpis.you)}`}>{signedPct(kpis.you)}</p>
-          <p className="mt-1 text-xs text-[#6f675b]">
+          <p className="mt-1 text-xs text-muted">
             {tr("{bench} {v} over the same years ({span})", { bench: BENCHMARK_LABEL, v: bench == null ? "…" : signedPct(kpis.them), span: kpis.span })}
           </p>
         </article>
         <article className={card}>
-          <p className="text-xs text-[#7f7668]">{tr("vs {bench}", { bench: BENCHMARK_LABEL })}</p>
+          <p className="text-xs text-subtle">{tr("vs {bench}", { bench: BENCHMARK_LABEL })}</p>
           <p className={`mt-1.5 text-lg font-semibold tabular-nums sm:text-xl ${toneClass(kpis.you != null && kpis.them != null ? kpis.you - kpis.them : null)}`}>
             {kpis.you != null && kpis.them != null ? `${signedPct(kpis.you - kpis.them)} / ${tr("yr")}` : "—"}
           </p>
-          <p className="mt-1 text-xs text-[#6f675b]">
+          <p className="mt-1 text-xs text-muted">
             {tr("Beat the index in {beat} of {n} years", { beat: kpis.beat, n: kpis.years })}
           </p>
         </article>
         <article className={card}>
-          <p className="text-xs text-[#7f7668]">{tr("Best year")}</p>
+          <p className="text-xs text-subtle">{tr("Best year")}</p>
           <p className={`mt-1.5 text-lg font-semibold tabular-nums sm:text-xl ${toneClass(kpis.best?.ret)}`}>
             {kpis.best ? signedPct(kpis.best.ret) : "—"}
           </p>
-          <p className="mt-1 text-xs text-[#6f675b]">
+          <p className="mt-1 text-xs text-muted">
             {kpis.best ? `${kpis.best.year} · ${tr("index {v}", { v: signedPct(kpis.best.bench) })}` : tr("No history yet")}
           </p>
         </article>
         <article className={card}>
-          <p className="text-xs text-[#7f7668]">{tr("Worst year")}</p>
+          <p className="text-xs text-subtle">{tr("Worst year")}</p>
           <p className={`mt-1.5 text-lg font-semibold tabular-nums sm:text-xl ${toneClass(kpis.worst?.ret)}`}>
             {kpis.worst ? signedPct(kpis.worst.ret) : "—"}
           </p>
-          <p className="mt-1 text-xs text-[#6f675b]">
+          <p className="mt-1 text-xs text-muted">
             {kpis.worst ? `${kpis.worst.year} · ${tr("index {v}", { v: signedPct(kpis.worst.bench) })}` : tr("No history yet")}
           </p>
         </article>
@@ -308,7 +308,7 @@ export default function InvestingAnalyticsPage() {
           <CollapsibleCard id="analytics-years" title="Year by year">
             <div className={`${investingTableScrollWrap} mt-3`}>
               <table className="stack-table w-full min-w-[680px] border-collapse text-left text-sm">
-                <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+                <thead className="bg-sunken text-xs text-subtle">
                   <tr>
                     <th className={th}>{tr("Year")}</th>
                     <th className={`${th} text-right`}>{tr("Deposited")}</th>
@@ -324,10 +324,10 @@ export default function InvestingAnalyticsPage() {
                     const diff = r.ret != null && r.bench != null ? r.ret - r.bench : null;
                     return (
                       <tr key={r.label} className="border-t border-black/5">
-                        <td className="px-3 py-2 font-medium text-[#1f1c17]">{r.label}</td>
-                        <td className={`${td} text-right text-[#3b352d]`}>{fmt0(r.deposit)}</td>
-                        <td className={`${td} text-right text-[#3b352d]`}>{fmt0(r.invested)}</td>
-                        <td className={`${td} text-right text-[#3b352d]`}>{fmt0(r.endValue)}</td>
+                        <td className="px-3 py-2 font-medium text-ink">{r.label}</td>
+                        <td className={`${td} text-right text-ink-2`}>{fmt0(r.deposit)}</td>
+                        <td className={`${td} text-right text-ink-2`}>{fmt0(r.invested)}</td>
+                        <td className={`${td} text-right text-ink-2`}>{fmt0(r.endValue)}</td>
                         <td className={`${td} text-right font-medium ${toneClass(r.ret)}`}>{signedPct(r.ret)}</td>
                         <td className={`${td} text-right ${toneClass(r.bench)}`}>{bench == null ? "…" : signedPct(r.bench)}</td>
                         <td className={`${td} text-right font-medium ${toneClass(diff)}`}>
@@ -339,7 +339,7 @@ export default function InvestingAnalyticsPage() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-[#8f8676]">
+            <p className="mt-2 text-[11px] leading-relaxed text-subtle">
               {tr("Your return per year treats that year’s deposits as made on Jan 1 (same as the 1Y column in Capital entries on Overview).")}{" "}
               {firstYearPartial ? tr("{year} is a partial year (you started mid-year), so the cards above leave it out.", { year: firstYearPartial }) + " " : ""}
               * {tr("Year to date uses current holdings plus broker cash (enter it on Finance).")}
@@ -347,7 +347,7 @@ export default function InvestingAnalyticsPage() {
           </CollapsibleCard>
         </>
       ) : (
-        <article className={`${card} text-sm text-[#655d51]`}>
+        <article className={`${card} text-sm text-muted`}>
           {tr("Add year-end rows in Capital entries on Overview to see performance over time.")}{" "}
           <Link href="/investing/dashboard" className="underline">
             {tr("Overview")} →
@@ -362,26 +362,26 @@ export default function InvestingAnalyticsPage() {
         hint="Beta: how much a holding moves with the market (1.0 = same as the market). Contribution = weight × beta, and the contributions add up to the portfolio’s beta."
       >
         <div className="mt-2">
-          <p className="text-xs text-[#6f675b]">
+          <p className="text-xs text-muted">
             {tr("Portfolio beta")}{" "}
-            <span className="font-semibold text-[#1f1c17]">
+            <span className="font-semibold text-ink">
               {riskRows.portfolioBeta == null ? "…" : riskRows.portfolioBeta.toFixed(2)}
             </span>
             {" · "}
             {tr("Expected dividends")}{" "}
-            <span className="font-semibold text-[#1f1c17]">
+            <span className="font-semibold text-ink">
               {fundamentals == null ? "…" : `${formatUsd(riskRows.income)}/${tr("yr")} (${riskRows.yieldPct.toFixed(2)}%)`}
             </span>
             {" · "}
             {tr("Received, last 12 months")}{" "}
-            <span className="font-semibold text-[#1f1c17]">
+            <span className="font-semibold text-ink">
               {dividends.length ? formatUsd(dividendsLast12mUsd(dividends, nowMs)) : tr("not recorded")}
             </span>
           </p>
         </div>
         <div className={`${investingTableScrollWrap} mt-3`}>
           <table className="stack-table w-full min-w-[720px] border-collapse text-left text-sm">
-            <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+            <thead className="bg-sunken text-xs text-subtle">
               <tr>
                 <th className={th}>{tr("Holding")}</th>
                 <th className={`${th} text-right`}>{tr("Weight")}</th>
@@ -396,24 +396,24 @@ export default function InvestingAnalyticsPage() {
               {riskRows.rows.map((r) => (
                 <tr key={r.ticker} className="border-t border-black/5">
                   <td className="px-3 py-2">
-                    <span className="font-semibold text-[#1f1c17]">{r.ticker}</span>{" "}
-                    <span className="text-xs text-[#8f8676]">{r.name !== r.ticker ? r.name : ""}</span>
+                    <span className="font-semibold text-ink">{r.ticker}</span>{" "}
+                    <span className="text-xs text-subtle">{r.name !== r.ticker ? r.name : ""}</span>
                   </td>
-                  <td className={`${td} text-right text-[#3b352d]`}>{r.weight.toFixed(1)}%</td>
+                  <td className={`${td} text-right text-ink-2`}>{r.weight.toFixed(1)}%</td>
                   <td
-                    className={`${td} text-right ${r.beta != null && r.beta >= 1.5 ? "font-semibold text-amber-700" : "text-[#3b352d]"}`}
+                    className={`${td} text-right ${r.beta != null && r.beta >= 1.5 ? "font-semibold text-amber-700" : "text-ink-2"}`}
                     title={r.beta != null && r.beta >= 1.5 ? tr("High beta: swings ~1.5× the market or more") : undefined}
                   >
                     {fundamentals == null ? "…" : r.beta == null ? "—" : r.beta.toFixed(2)}
                   </td>
-                  <td className={`${td} text-right text-[#3b352d]`}>
+                  <td className={`${td} text-right text-ink-2`}>
                     {r.betaContribution == null ? "—" : r.betaContribution.toFixed(3)}
                   </td>
-                  <td className={`${td} text-right text-[#3b352d]`}>
+                  <td className={`${td} text-right text-ink-2`}>
                     {fundamentals == null ? "…" : r.yieldPct == null ? "—" : `${r.yieldPct.toFixed(2)}%`}
                   </td>
-                  <td className={`${td} text-right text-[#3b352d]`}>{r.income == null ? "—" : formatUsd(r.income)}</td>
-                  <td className={`${td} text-right text-[#3b352d]`}>
+                  <td className={`${td} text-right text-ink-2`}>{r.income == null ? "—" : formatUsd(r.income)}</td>
+                  <td className={`${td} text-right text-ink-2`}>
                     {r.income == null || riskRows.income <= 0 ? "—" : `${((r.income / riskRows.income) * 100).toFixed(0)}%`}
                   </td>
                 </tr>
@@ -421,7 +421,7 @@ export default function InvestingAnalyticsPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[11px] text-[#8f8676]">
+        <p className="mt-2 text-[11px] text-subtle">
           {tr("Beta and trailing 12-month yield from Finviz. Income is an estimate: value × yield. Beta ≥ 1.5 is highlighted.")}
         </p>
       </CollapsibleCard>
@@ -443,7 +443,7 @@ export default function InvestingAnalyticsPage() {
         >
           <div className={`${investingTableScrollWrap} mt-3`}>
             <table className="stack-table w-full min-w-[480px] border-collapse text-left text-sm">
-              <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+              <thead className="bg-sunken text-xs text-subtle">
                 <tr>
                   <th className={th}>{tr("Year")}</th>
                   <th className={`${th} text-right`}>{tr("Bought")}</th>
@@ -456,20 +456,20 @@ export default function InvestingAnalyticsPage() {
               <tbody>
                 {tradingRows.map((r) => (
                   <tr key={r.year} className="border-t border-black/5">
-                    <td className="px-3 py-2 font-medium text-[#1f1c17]">{r.year}</td>
-                    <td className={`${td} text-right text-[#3b352d]`}>{fmt0(r.bought)}</td>
-                    <td className={`${td} text-right text-[#3b352d]`}>{fmt0(r.sold)}</td>
+                    <td className="px-3 py-2 font-medium text-ink">{r.year}</td>
+                    <td className={`${td} text-right text-ink-2`}>{fmt0(r.bought)}</td>
+                    <td className={`${td} text-right text-ink-2`}>{fmt0(r.sold)}</td>
                     <td className={`${td} text-right font-medium ${toneClass(r.realized)}`}>
                       {r.realized > 0 ? "+" : ""}
                       {formatUsd(r.realized)}
                     </td>
-                    <td className={`${td} text-right text-[#3b352d]`}>{formatUsd(r.fees)}</td>
-                    <td className={`${td} text-right text-[#3b352d]`}>{r.feePct.toFixed(2)}%</td>
+                    <td className={`${td} text-right text-ink-2`}>{formatUsd(r.fees)}</td>
+                    <td className={`${td} text-right text-ink-2`}>{r.feePct.toFixed(2)}%</td>
                   </tr>
                 ))}
                 {tradingRows.length > 0 ? (
-                  <tr className="border-t-2 border-black/15 bg-[#f6f3ea] font-semibold">
-                    <td className="px-3 py-2 text-[#1f1c17]">{tr("Total")}</td>
+                  <tr className="border-t-2 border-black/15 bg-background font-semibold">
+                    <td className="px-3 py-2 text-ink">{tr("Total")}</td>
                     <td className={`${td} text-right`}>{fmt0(tradingTotals.bought)}</td>
                     <td className={`${td} text-right`}>{fmt0(tradingTotals.sold)}</td>
                     <td className={`${td} text-right ${toneClass(tradingTotals.realized)}`}>

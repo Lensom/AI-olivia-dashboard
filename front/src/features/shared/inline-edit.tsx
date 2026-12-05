@@ -9,7 +9,7 @@ const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 
 
 /** The ⋯ of a row: shown on hover with a mouse, always on a phone. */
 export const rowMenuBtn =
-  "flex h-7 w-7 items-center justify-center rounded-md text-base leading-none text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17] aria-expanded:bg-[#f3efe5] aria-expanded:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 [@media(hover:none)]:opacity-100";
+  "flex h-7 w-7 items-center justify-center rounded-md text-base leading-none text-subtle hover:bg-sunken hover:text-ink aria-expanded:bg-sunken aria-expanded:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 [@media(hover:none)]:opacity-100";
 
 /** A text turned into a field in place: Enter or leaving the field saves, Esc cancels. Empty text isn't saved,
  *  unless `allowEmpty`; an unchanged one isn't either, unless `fresh` (a new year offered with a suggested number). */
@@ -94,7 +94,7 @@ export function Menu({ items, label, buttonClass = rowMenuBtn }: { items: MenuIt
         ⋯
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-52 overflow-hidden rounded-xl border border-black/10 bg-white py-1 text-left shadow-[0_12px_32px_rgba(18,16,13,0.14)]">
+        <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-52 overflow-hidden rounded-xl border border-black/10 bg-white py-1 text-left shadow-overlay">
           {shown.map((i) => (
             <button
               key={i.label}
@@ -104,7 +104,7 @@ export function Menu({ items, label, buttonClass = rowMenuBtn }: { items: MenuIt
                 setOpen(false);
                 i.onClick();
               }}
-              className={`block w-full px-3.5 py-2 text-left text-sm ${i.danger ? "text-rose-700 hover:bg-rose-50" : "text-[#3b352d] hover:bg-[#faf8f2]"}`}
+              className={`block w-full px-3.5 py-2 text-left text-sm ${i.danger ? "text-rose-700 hover:bg-rose-50" : "text-ink-2 hover:bg-surface"}`}
             >
               {i.label}
             </button>

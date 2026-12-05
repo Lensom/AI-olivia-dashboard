@@ -15,13 +15,13 @@ import { useInvesting } from "@/state/investing-store";
 import { CollapsibleCard } from "@/features/investing/dashboard/widgets";
 
 const AUTOSAVE_MS = 1500;
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 /** **bold** inside a line; everything else stays plain text (no HTML injection). */
 function inline(text: string): ReactNode {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") ? (
-      <strong key={i} className="font-semibold text-[#1f1c17]">
+      <strong key={i} className="font-semibold text-ink">
         {part.slice(2, -2)}
       </strong>
     ) : (
@@ -41,7 +41,7 @@ function NotesPreview({ text }: { text: string }) {
     blocks.push(
       <Tag
         key={`l${blocks.length}`}
-        className={`${list.ordered ? "list-decimal" : "list-disc"} space-y-1 pl-5 marker:text-[#b0a79a]`}
+        className={`${list.ordered ? "list-decimal" : "list-disc"} space-y-1 pl-5 marker:text-subtle`}
       >
         {list.items.map((it, i) => (
           <li key={i}>{inline(it)}</li>
@@ -66,7 +66,7 @@ function NotesPreview({ text }: { text: string }) {
     const heading = line.match(/^#{1,3}\s+(.*)$/);
     if (heading || /[:?]$/.test(line.trim())) {
       blocks.push(
-        <h3 key={`h${blocks.length}`} className="pt-2 text-sm font-semibold text-[#1f1c17]">
+        <h3 key={`h${blocks.length}`} className="pt-2 text-sm font-semibold text-ink">
           {inline(heading ? heading[1]! : line.trim())}
         </h3>,
       );
@@ -76,19 +76,19 @@ function NotesPreview({ text }: { text: string }) {
   }
   flush();
   return blocks.length ? (
-    <div className="space-y-2 text-sm leading-6 text-[#2f2922]">{blocks}</div>
+    <div className="space-y-2 text-sm leading-6 text-ink-soft">{blocks}</div>
   ) : (
-    <p className="text-sm text-[#8f8676]">{t("Nothing to preview yet.")}</p>
+    <p className="text-sm text-subtle">{t("Nothing to preview yet.")}</p>
   );
 }
 
 function Fact({ label, value, hint, href }: { label: string; value: string; hint?: string; href: string }) {
   const t = useT();
   return (
-    <Link href={href} className="block rounded-xl bg-[#faf8f2] px-3 py-2.5 transition hover:bg-[#f4efe4]">
-      <p className="text-[11px] text-[#8f8676]">{t(label)}</p>
-      <p className="text-base font-semibold tabular-nums text-[#1f1c17]">{value}</p>
-      {hint ? <p className="text-[11px] text-[#8f8676]">{t(hint)}</p> : null}
+    <Link href={href} className="block rounded-xl bg-surface px-3 py-2.5 transition hover:bg-sunken">
+      <p className="text-[11px] text-subtle">{t(label)}</p>
+      <p className="text-base font-semibold tabular-nums text-ink">{value}</p>
+      {hint ? <p className="text-[11px] text-subtle">{t(hint)}</p> : null}
     </Link>
   );
 }
@@ -177,16 +177,16 @@ export default function InvestingNotesPage() {
   const status = saveError
     ? { text: tr("Couldn’t save — check connection"), cls: "text-rose-700" }
     : isNotesSaving
-      ? { text: tr("Saving…"), cls: "text-[#8f8676]" }
+      ? { text: tr("Saving…"), cls: "text-subtle" }
       : isNotesDirty
         ? { text: tr("Unsaved changes"), cls: "text-amber-700" }
         : notesMeta.updatedAt
-          ? { text: tr("Saved {when}", { when: new Date(notesMeta.updatedAt).toLocaleString(locale) }), cls: "text-[#8f8676]" }
-          : { text: tr("Not saved yet"), cls: "text-[#8f8676]" };
+          ? { text: tr("Saved {when}", { when: new Date(notesMeta.updatedAt).toLocaleString(locale) }), cls: "text-subtle" }
+          : { text: tr("Not saved yet"), cls: "text-subtle" };
 
   return (
     <div className={investingPageStack}>
-      <p className="text-sm text-[#655d51]">
+      <p className="text-sm text-muted">
         {tr("Your investing rules and plans. Changes save automatically; the panel on the right shows your current numbers to check the rules against.")}
       </p>
 
@@ -201,7 +201,7 @@ export default function InvestingNotesPage() {
                   onClick={() => setMode(m)}
                   className={[
                     "rounded-full px-3 py-1.5 text-xs font-medium capitalize transition",
-                    mode === m ? "bg-[#f3efe5] text-[#1f1c17]" : "text-[#6f675b] hover:bg-[#faf8f2]",
+                    mode === m ? "bg-sunken text-ink" : "text-muted hover:bg-surface",
                   ].join(" ")}
                 >
                   {m === "write" ? tr("Write") : tr("Preview")}
@@ -235,15 +235,15 @@ export default function InvestingNotesPage() {
               onChange={(e) => setNotes(e.target.value)}
               placeholder={tr("Write your investing rules…\n\n* Bullets start with * or -\nSection titles end with :")}
               aria-label={tr("Investing notes")}
-              className="min-h-[420px] w-full resize-y rounded-xl border border-black/10 bg-[#faf8f2] p-4 font-mono text-[13px] leading-6 text-[#2f2922] outline-none focus:border-black/20"
+              className="min-h-[420px] w-full resize-y rounded-xl border border-black/10 bg-surface p-4 font-mono text-[13px] leading-6 text-ink-soft outline-none focus:border-black/20"
             />
           ) : (
-            <div className="min-h-[420px] rounded-xl border border-black/5 bg-[#faf8f2] p-5">
+            <div className="min-h-[420px] rounded-xl border border-black/5 bg-surface p-5">
               <NotesPreview text={notes} />
             </div>
           )}
 
-          <p className="mt-2 text-[11px] text-[#8f8676]">
+          <p className="mt-2 text-[11px] text-subtle">
             {tr("{n} words", { n: words })} · {tr("Use * or - for bullets, # for headings, **bold** for emphasis. Ctrl/⌘ + S saves immediately.")}
           </p>
         </article>

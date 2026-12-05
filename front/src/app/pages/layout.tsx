@@ -13,10 +13,10 @@ export default function LifeLayout({ children }: { children: React.ReactNode }) 
     <RequireAuth>
       <PagesProvider>
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="h-fit rounded-2xl border border-black/5 bg-white/70 p-3 shadow-[0_8px_30px_rgba(18,16,13,0.05)] lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+          <aside className="h-fit rounded-2xl border border-black/5 bg-white/70 p-3 shadow-card lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
             <PageTree />
           </aside>
-          <main className="min-w-0 rounded-2xl border border-black/5 bg-white px-5 py-8 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:px-16">
+          <main className="min-w-0 rounded-2xl border border-black/5 bg-white px-5 py-8 shadow-card sm:px-16">
             {children}
           </main>
         </div>

@@ -138,5 +138,5 @@ export function PlacesMap({ places, countries, labels, onEdit }: { places: MapPl
   useEffect(drawDots, [places, labels, onEdit]);
   useEffect(paintCountries, [countries]);
 
-  return <div ref={box} className="relative z-0 h-[65vh] min-h-[380px] w-full overflow-hidden rounded-2xl border border-black/5 bg-[#e9e4d8]" />;
+  return <div ref={box} className="relative z-0 h-[65vh] min-h-[380px] w-full overflow-hidden rounded-2xl border border-black/5 bg-well-2" />;
 }

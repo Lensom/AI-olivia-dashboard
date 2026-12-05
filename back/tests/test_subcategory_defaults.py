@@ -60,7 +60,7 @@ class Defaults(unittest.TestCase):
 
     def test_a_new_section_gets_its_whole_menu(self):
         conn, _ = run("life", [])
-        self.assertEqual([r[3] for r in conn.inserted], ["tasks", "games", "career", "collection", "places", "improvements", "purchases", "plans"])
+        self.assertEqual([r[3] for r in conn.inserted], ["tasks", "plans", "improvements", "career", "purchases", "collection", "places", "games"])
 
     def test_the_old_jobs_entry_goes(self):
         conn, changed = run("life", [*rows_for("life"), (99, 7, "Jobs", "jobs", 50)])
@@ -75,10 +75,30 @@ class Defaults(unittest.TestCase):
         self.assertIn("SET name = 'Series', slug = 'series'", conn.sql[0])
         self.assertEqual([r[3] for r in conn.inserted], ["tv-shows"])
 
+    def test_the_cinema_menu_matches_the_tabs(self):
+        # Must match front/src/features/cinema/nav.ts: the kinds, then the extra pages.
+        self.assertEqual(
+            [s for _, s in _DEFAULTS["cinematography"]],
+            ["films", "series", "cartoons", "animated-series", "anime", "tv-shows", "upcoming", "stats", "people", "achievements", "tops"],
+        )
+
+    def test_an_existing_cinema_menu_gets_stats_at_the_end(self):
+        rows = [r for r in rows_for("cinematography") if r[3] != "stats"]
+        conn, changed = run("cinematography", rows)
+        self.assertTrue(changed)
+        self.assertEqual([(r[3], r[4]) for r in conn.inserted], [("stats", max(r[4] for r in rows) + 10)])
+
+    def test_year_in_film_and_franchises_leave_the_cinema_menu(self):
+        rows = [*rows_for("cinematography"), (98, 7, "Year in film", "year", 200), (99, 7, "Franchises", "franchises", 210)]
+        conn, changed = run("cinematography", rows)
+        self.assertTrue(changed)
+        self.assertEqual(conn.sql, ["DELETE FROM subcategories WHERE id = %s"] * 2)
+        self.assertEqual(conn.inserted, [])
+
     def test_old_investing_names_are_renamed_but_yours_are_kept(self):
-        rows = [(r[0], r[1], {"dashboard": "Dashboard", "table": "My money"}.get(r[3], r[2]), r[3], r[4]) for r in rows_for("investing")]
+        rows = [(r[0], r[1], {"dashboard": "Dashboard", "table": "My money", "total": "Total"}.get(r[3], r[2]), r[3], r[4]) for r in rows_for("investing")]
         conn, _ = run("investing", rows)
-        self.assertEqual(len(conn.sql), 1)  # Dashboard -> Overview; "My money" stays
+        self.assertEqual(len(conn.sql), 2)  # Dashboard -> Overview, Total -> Net worth; "My money" stays
 
     def test_rows_without_an_order_get_one(self):
         conn, changed = run("life", rows_for("life", order=0))
@@ -103,7 +123,7 @@ class WholeMenu(unittest.TestCase):
 
         menu = list_all_subcategories(SimpleNamespace(id=1), SimpleNamespace(execute=execute))
         self.assertEqual(len(queries), 2)
-        self.assertEqual([s.slug for s in menu[3]], ["tasks", "games", "career", "collection", "places", "improvements", "purchases", "plans"])
+        self.assertEqual([s.slug for s in menu[3]], ["tasks", "plans", "improvements", "career", "purchases", "collection", "places", "games"])
         self.assertEqual(menu[5], [])
 
 

@@ -22,8 +22,8 @@ import { investingPageStack, investingToolbarBtn } from "@/features/investing/ui
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
-const cardTitle = "text-sm font-semibold text-[#1f1c17]";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
+const cardTitle = "text-sm font-semibold text-ink";
 
 function Segmented<V extends string>({ options, value, onChange, label }: { options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; label: string }) {
   return (
@@ -34,7 +34,7 @@ function Segmented<V extends string>({ options, value, onChange, label }: { opti
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${o.value === value ? "bg-[#1f1c17] text-white" : "text-[#6f675b] hover:bg-[#faf8f2]"}`}
+          className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${o.value === value ? "bg-ink text-white" : "text-muted hover:bg-surface"}`}
         >
           {o.label}
         </button>
@@ -54,23 +54,23 @@ function Header({ d }: { d: StockDetail }) {
   const t = useT();
   const dayText = useDayText();
   const pct = d.change_pct;
-  const tone = pct == null ? "bg-[#f4efe4] text-[#6f675b]" : pct >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700";
+  const tone = pct == null ? "bg-sunken text-muted" : pct >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700";
   return (
     <section className={`${card} flex flex-wrap items-center justify-between gap-4`}>
       <div className="flex min-w-0 items-center gap-4">
         <TickerLogo ticker={d.ticker} size={56} />
         <div className="min-w-0">
-          <h2 className="truncate text-xl font-semibold text-[#1f1c17]" title={d.name || d.ticker}>{d.name || d.ticker}</h2>
-          <p className="truncate text-xs text-[#8f8676]">{[d.ticker, d.exchange, d.profile.sector].filter(Boolean).join(" · ")}</p>
-          <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-[#6f675b]">
-            <a href={`https://finviz.com/quote.ashx?t=${encodeURIComponent(d.ticker)}`} target="_blank" rel="noreferrer" className="font-medium text-[#2a78d6] hover:underline">Finviz ↗</a>
-            <a href={`https://finance.yahoo.com/quote/${encodeURIComponent(d.ticker)}`} target="_blank" rel="noreferrer" className="font-medium text-[#2a78d6] hover:underline">Yahoo ↗</a>
+          <h2 className="truncate text-xl font-semibold text-ink" title={d.name || d.ticker}>{d.name || d.ticker}</h2>
+          <p className="truncate text-xs text-subtle">{[d.ticker, d.exchange, d.profile.sector].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-muted">
+            <a href={`https://finviz.com/quote.ashx?t=${encodeURIComponent(d.ticker)}`} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">Finviz ↗</a>
+            <a href={`https://finance.yahoo.com/quote/${encodeURIComponent(d.ticker)}`} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">Yahoo ↗</a>
           </p>
         </div>
       </div>
       <div className="text-right max-sm:text-left">
         <p className="flex flex-wrap items-center gap-2 sm:justify-end">
-          <span className="text-3xl font-semibold tabular-nums text-[#1f1c17]">{priceText(d.price, d.currency)}</span>
+          <span className="text-3xl font-semibold tabular-nums text-ink">{priceText(d.price, d.currency)}</span>
           {pct != null ? (
             <span className={`rounded-md px-2 py-1 text-xs font-semibold tabular-nums ${tone}`}>
               {d.change != null ? `${d.change > 0 ? "+" : ""}${d.change.toFixed(2)} · ` : ""}
@@ -78,17 +78,17 @@ function Header({ d }: { d: StockDetail }) {
             </span>
           ) : null}
         </p>
-        <p className="mt-1.5 text-xs text-[#6f675b]">
+        <p className="mt-1.5 text-xs text-muted">
           {d.earnings_date ? (
             <span>
-              {t("Earnings")}: <span className="font-medium text-[#1f1c17]">{dayText(d.earnings_date)}</span>
+              {t("Earnings")}: <span className="font-medium text-ink">{dayText(d.earnings_date)}</span>
               {d.earnings_date_estimated ? ` (${t("estimate")})` : ""}
             </span>
           ) : null}
           {d.earnings_date && d.ex_dividend_date ? " · " : ""}
           {d.ex_dividend_date ? (
             <span>
-              {t("Ex-dividend")}: <span className="font-medium text-[#1f1c17]">{dayText(d.ex_dividend_date)}</span>
+              {t("Ex-dividend")}: <span className="font-medium text-ink">{dayText(d.ex_dividend_date)}</span>
             </span>
           ) : null}
         </p>
@@ -106,8 +106,8 @@ function StatGroup({ title, rows }: { title: string; rows: [string, string | nul
       <dl className="mt-2">
         {present.map(([name, value]) => (
           <div key={name} className="flex items-baseline justify-between gap-3 border-t border-black/5 py-1.5">
-            <dt className="text-xs text-[#6f675b]">{name}</dt>
-            <dd className="text-xs font-semibold tabular-nums text-[#1f1c17]">{value}</dd>
+            <dt className="text-xs text-muted">{name}</dt>
+            <dd className="text-xs font-semibold tabular-nums text-ink">{value}</dd>
           </div>
         ))}
       </dl>
@@ -199,7 +199,7 @@ function PriceSection({ d, token, strong, may }: { d: StockDetail; token: string
         <PriceChart points={points} levels={levels} loading={loading} format={(v) => priceText(v, d.currency)} />
       </div>
       {d.stats.low_52w != null && d.stats.high_52w != null ? (
-        <p className="mt-2 text-[11px] tabular-nums text-[#8f8676]">
+        <p className="mt-2 text-[11px] tabular-nums text-subtle">
           {t("52-week range")}: {priceText(d.stats.low_52w, d.currency)} – {priceText(d.stats.high_52w, d.currency)}
           {d.stats.ma_200 != null ? ` · ${t("200-day average")} ${priceText(d.stats.ma_200, d.currency)}` : ""}
         </p>
@@ -254,12 +254,12 @@ function FinancialsSection({ d }: { d: StockDetail }) {
       <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
         {charts.map((c) => (
           <div key={c.title}>
-            <h3 className="mb-2 text-xs font-semibold text-[#3b352d]">{c.title}</h3>
+            <h3 className="mb-2 text-xs font-semibold text-ink-2">{c.title}</h3>
             <BarChart series={c.series} format={c.format} axisFormat={c.axis} periodLabel={periodLabel} />
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[11px] text-[#8f8676]">{t("As reported, from Yahoo Finance: about the last 5 quarters or 4 fiscal years. The newest quarter can take a few days to appear after earnings.")}</p>
+      <p className="mt-4 text-[11px] text-subtle">{t("As reported, from Yahoo Finance: about the last 5 quarters or 4 fiscal years. The newest quarter can take a few days to appear after earnings.")}</p>
     </section>
   );
 }
@@ -283,9 +283,9 @@ function Overview({ d }: { d: StockDetail }) {
       <h2 className={cardTitle}>{d.is_fund ? t("About the fund") : t("About the company")}</h2>
       {p.summary ? (
         <>
-          <p className="mt-2 text-xs leading-relaxed text-[#3b352d]">{long && !open ? `${p.summary.slice(0, 420).trimEnd()}…` : p.summary}</p>
+          <p className="mt-2 text-xs leading-relaxed text-ink-2">{long && !open ? `${p.summary.slice(0, 420).trimEnd()}…` : p.summary}</p>
           {long ? (
-            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 text-[11px] font-medium text-[#2a78d6] hover:underline">
+            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 text-[11px] font-medium text-accent hover:underline">
               {open ? t("Show less") : t("Show more")}
             </button>
           ) : null}
@@ -294,15 +294,15 @@ function Overview({ d }: { d: StockDetail }) {
       <dl className="mt-3">
         {present.map(([name, value]) => (
           <div key={name} className="flex items-baseline justify-between gap-3 border-t border-black/5 py-1.5">
-            <dt className="text-xs text-[#6f675b]">{name}</dt>
-            <dd className="text-right text-xs font-medium text-[#1f1c17]">{value}</dd>
+            <dt className="text-xs text-muted">{name}</dt>
+            <dd className="text-right text-xs font-medium text-ink">{value}</dd>
           </div>
         ))}
         {p.website ? (
           <div className="flex items-baseline justify-between gap-3 border-t border-black/5 py-1.5">
-            <dt className="text-xs text-[#6f675b]">{t("Website")}</dt>
+            <dt className="text-xs text-muted">{t("Website")}</dt>
             <dd className="truncate text-xs font-medium">
-              <a href={p.website} target="_blank" rel="noreferrer" className="text-[#2a78d6] hover:underline">
+              <a href={p.website} target="_blank" rel="noreferrer" className="text-accent hover:underline">
                 {p.website.replace(/^https?:\/\/(www\.)?/, "")} ↗
               </a>
             </dd>
@@ -323,13 +323,13 @@ const PERIOD_NAMES: Record<Estimate["period"], string> = {
 function EstimateCard({ name, value, low, high, analysts }: { name: string; value: string; low: string; high: string; analysts: number | null }) {
   const t = useT();
   return (
-    <div className="min-w-0 rounded-xl border border-black/5 bg-[#faf8f2] px-3 py-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8f8676]">{name}</p>
-      <p className="mt-0.5 text-base font-semibold tabular-nums text-[#1f1c17]">{value}</p>
-      <p className="text-[11px] leading-snug tabular-nums text-[#6f675b]">
+    <div className="min-w-0 rounded-xl border border-black/5 bg-surface px-3 py-2.5">
+      <p className="text-[10px] font-semibold text-subtle">{name}</p>
+      <p className="mt-0.5 text-base font-semibold tabular-nums text-ink">{value}</p>
+      <p className="text-[11px] leading-snug tabular-nums text-muted">
         {low} – {high}
       </p>
-      {analysts != null ? <p className="text-[11px] text-[#8f8676]">{t("{n} analysts", { n: analysts })}</p> : null}
+      {analysts != null ? <p className="text-[11px] text-subtle">{t("{n} analysts", { n: analysts })}</p> : null}
     </div>
   );
 }
@@ -347,17 +347,17 @@ function Estimates({ d }: { d: StockDetail }) {
       <dl className="mt-2">
         {s.recommendation != null ? (
           <div className="flex items-baseline justify-between gap-3 border-t border-black/5 py-1.5">
-            <dt className="text-xs text-[#6f675b]">{t("Analyst consensus")}</dt>
-            <dd className="text-xs font-semibold tabular-nums text-[#1f1c17]">{t(consensusLabel(s.recommendation), { v: s.recommendation.toFixed(1) })}</dd>
+            <dt className="text-xs text-muted">{t("Analyst consensus")}</dt>
+            <dd className="text-xs font-semibold tabular-nums text-ink">{t(consensusLabel(s.recommendation), { v: s.recommendation.toFixed(1) })}</dd>
           </div>
         ) : null}
         {s.target_mean != null ? (
           <div className="flex items-baseline justify-between gap-3 border-t border-black/5 py-1.5">
-            <dt className="text-xs text-[#6f675b]">{t("Analyst target")}</dt>
-            <dd className="text-right text-xs font-semibold tabular-nums text-[#1f1c17]">
+            <dt className="text-xs text-muted">{t("Analyst target")}</dt>
+            <dd className="text-right text-xs font-semibold tabular-nums text-ink">
               {priceText(s.target_mean, d.currency)} ({signedPct(upside, 1)})
               {s.target_low != null && s.target_high != null ? (
-                <span className="block text-[11px] font-normal text-[#8f8676]">
+                <span className="block text-[11px] font-normal text-subtle">
                   {priceText(s.target_low, d.currency)} – {priceText(s.target_high, d.currency)}
                 </span>
               ) : null}
@@ -367,7 +367,7 @@ function Estimates({ d }: { d: StockDetail }) {
       </dl>
       {picks.some((e) => e.eps_avg != null) ? (
         <>
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-[#8f8676]">EPS</p>
+          <p className="mt-3 text-[11px] font-semibold text-subtle">EPS</p>
           <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {picks.filter((e) => e.eps_avg != null).map((e) => (
               <EstimateCard key={e.period} name={t(PERIOD_NAMES[e.period])} value={priceText(e.eps_avg, cur)} low={priceText(e.eps_low, cur)} high={priceText(e.eps_high, cur)} analysts={e.eps_analysts} />
@@ -377,7 +377,7 @@ function Estimates({ d }: { d: StockDetail }) {
       ) : null}
       {picks.some((e) => e.revenue_avg != null) ? (
         <>
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-[#8f8676]">{t("Revenue")}</p>
+          <p className="mt-3 text-[11px] font-semibold text-subtle">{t("Revenue")}</p>
           <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {picks.filter((e) => e.revenue_avg != null).map((e) => (
               <EstimateCard key={e.period} name={t(PERIOD_NAMES[e.period])} value={compactMoney(e.revenue_avg, cur)} low={compactMoney(e.revenue_low, cur)} high={compactMoney(e.revenue_high, cur)} analysts={e.revenue_analysts} />
@@ -404,23 +404,23 @@ function Insiders({ d, token }: { d: StockDetail; token: string | null }) {
   return (
     <section className={card}>
       <h2 className={cardTitle}>{t("Insider activity")}</h2>
-      <p className="mt-0.5 text-xs text-[#6f675b]">{t("Purchases and sales over the last 12 months, against the daily price")}</p>
+      <p className="mt-0.5 text-xs text-muted">{t("Purchases and sales over the last 12 months, against the daily price")}</p>
       <div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-2">
         <div>
-          <p className="flex items-center gap-1.5 text-[11px] text-[#6f675b]">
-            <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden />
+          <p className="flex items-center gap-1.5 text-[11px] text-muted">
+            <span className="h-2 w-2 rounded-full bg-up" aria-hidden />
             {t("Reported buys")}
           </p>
-          <p className="text-xl font-semibold tabular-nums text-[#1f1c17]">{compactMoney(bought)}</p>
+          <p className="text-xl font-semibold tabular-nums text-ink">{compactMoney(bought)}</p>
         </div>
         <div>
-          <p className="flex items-center gap-1.5 text-[11px] text-[#6f675b]">
-            <span className="h-2 w-2 rounded-full bg-[#e11d48]" aria-hidden />
+          <p className="flex items-center gap-1.5 text-[11px] text-muted">
+            <span className="h-2 w-2 rounded-full bg-down" aria-hidden />
             {t("Reported sells")}
           </p>
-          <p className="text-xl font-semibold tabular-nums text-[#1f1c17]">{compactMoney(sold)}</p>
+          <p className="text-xl font-semibold tabular-nums text-ink">{compactMoney(sold)}</p>
         </div>
-        <p className="ml-auto text-[11px] text-[#8f8676]">{t("Larger dots = larger trades")}</p>
+        <p className="ml-auto text-[11px] text-subtle">{t("Larger dots = larger trades")}</p>
       </div>
       <div className="mt-3">
         <PriceChart points={points} marks={marks} loading={loading} format={(v) => priceText(v, d.currency)} markFormat={(v) => compactMoney(v)} height="h-48" />
@@ -429,7 +429,7 @@ function Insiders({ d, token }: { d: StockDetail; token: string | null }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="mt-3 flex w-full items-center justify-between border-t border-black/5 pt-3 text-xs font-semibold text-[#1f1c17]"
+        className="mt-3 flex w-full items-center justify-between border-t border-black/5 pt-3 text-xs font-semibold text-ink"
       >
         {t("View trades ({n})", { n: d.insiders.length })}
         <span aria-hidden>{open ? "▴" : "▾"}</span>
@@ -437,7 +437,7 @@ function Insiders({ d, token }: { d: StockDetail; token: string | null }) {
       {open ? (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[520px] border-collapse text-left text-xs">
-            <thead className="text-[11px] uppercase tracking-wide text-[#8f8676]">
+            <thead className="text-[11px] text-subtle">
               <tr>
                 <th className="py-1.5 pr-3 font-medium">{t("Date")}</th>
                 <th className="py-1.5 pr-3 font-medium">{t("Insider")}</th>
@@ -449,14 +449,14 @@ function Insiders({ d, token }: { d: StockDetail; token: string | null }) {
             <tbody>
               {d.insiders.map((i, n) => (
                 <tr key={`${i.date}-${i.name}-${n}`} className="border-t border-black/5">
-                  <td className="whitespace-nowrap py-1.5 pr-3 tabular-nums text-[#6f675b]">{dayText(i.date)}</td>
-                  <td className="py-1.5 pr-3 text-[#1f1c17]">
+                  <td className="whitespace-nowrap py-1.5 pr-3 tabular-nums text-muted">{dayText(i.date)}</td>
+                  <td className="py-1.5 pr-3 text-ink">
                     {i.name}
-                    {i.relation ? <span className="block text-[11px] text-[#8f8676]">{i.relation}</span> : null}
+                    {i.relation ? <span className="block text-[11px] text-subtle">{i.relation}</span> : null}
                   </td>
-                  <td className="py-1.5 pr-3 font-medium text-[#3b352d]">{i.kind === "buy" ? t("Buy") : t("Sell")}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums text-[#3b352d]">{compactCount(i.shares)}</td>
-                  <td className="py-1.5 text-right tabular-nums text-[#1f1c17]">{compactMoney(i.value)}</td>
+                  <td className="py-1.5 pr-3 font-medium text-ink-2">{i.kind === "buy" ? t("Buy") : t("Sell")}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums text-ink-2">{compactCount(i.shares)}</td>
+                  <td className="py-1.5 text-right tabular-nums text-ink">{compactMoney(i.value)}</td>
                 </tr>
               ))}
             </tbody>
@@ -504,11 +504,11 @@ export default function StockPage({ params }: { params: Promise<{ ticker: string
       </div>
 
       {loading ? (
-        <p className={`${card} text-center text-sm text-[#8f8676]`} role="status">
+        <p className={`${card} text-center text-sm text-subtle`} role="status">
           {t("Loading {ticker}…", { ticker })}
         </p>
       ) : !detail ? (
-        <p className={`${card} text-center text-sm text-[#6f675b]`} role="alert">
+        <p className={`${card} text-center text-sm text-muted`} role="alert">
           {error || t("No market data found for {ticker}", { ticker })}
         </p>
       ) : (

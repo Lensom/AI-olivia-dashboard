@@ -20,13 +20,10 @@ export default function CategoryPage() {
     <RequireAuth>
       <div className="space-y-5">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">
-            {t("Category")}
-          </p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">
+          <h1 className="text-3xl font-semibold text-ink">
             {category ? t(category.name) : slug}
           </h1>
-          <p className="mt-1.5 text-sm text-[#655d51]">
+          <p className="mt-1.5 text-sm text-muted">
             {t("Subcategories are saved per user and category.")}
           </p>
         </div>
@@ -35,7 +32,7 @@ export default function CategoryPage() {
 
         <Link
           href="/"
-          className="inline-flex rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]"
+          className="inline-flex rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface"
         >
           {t("Back to categories")}
         </Link>

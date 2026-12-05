@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ChevronIcon } from "@/components/layout/icons";
 import { AddToWatchlist } from "@/features/cinema/add-to-watchlist";
 import { isSeries, type CinemaPerson, type CinemaTitle } from "@/features/cinema/types";
 import { Poster, ScoreBadge } from "@/features/cinema/ui";
@@ -9,8 +10,9 @@ import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { useCinema } from "@/state/cinema-store";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
-const SHOWN = 12;
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
+/** How many people show at first and per "Show more"; each batch is looked up on TMDB in one call. */
+const PAGE = 12;
 
 type Role = "director" | "actor";
 type Fav = { name: string; titles: CinemaTitle[]; avg: number | null };
@@ -32,11 +34,10 @@ function favourites(items: CinemaTitle[], role: Role): Fav[] {
       const scored = titles.filter((t) => t.score != null);
       return { name, titles: [...titles].sort((a, b) => (b.score ?? -1) - (a.score ?? -1)), avg: scored.length ? scored.reduce((s, t) => s + (t.score ?? 0), 0) / scored.length : null };
     })
-    .sort((a, b) => (b.avg ?? 0) - (a.avg ?? 0) || b.titles.length - a.titles.length)
-    .slice(0, SHOWN);
+    .sort((a, b) => (b.avg ?? 0) - (a.avg ?? 0) || b.titles.length - a.titles.length);
 }
 
-function PersonCard({ fav, person, loading, role }: { fav: Fav; person: CinemaPerson | undefined; loading: boolean; role: Role }) {
+function PersonCard({ rank, fav, person, loading, role }: { rank: number; fav: Fav; person: CinemaPerson | undefined; loading: boolean; role: Role }) {
   const t = useT();
   const { items } = useCinema();
   const [open, setOpen] = useState(false);
@@ -47,24 +48,25 @@ function PersonCard({ fav, person, loading, role }: { fav: Fav; person: CinemaPe
   return (
     <li className={card}>
       <div className="flex items-start gap-3">
+        <span className="w-6 shrink-0 pt-1 text-sm font-semibold tabular-nums text-subtle">{rank}</span>
         {person?.profile ? (
           // eslint-disable-next-line @next/next/no-img-element -- TMDB images, as the posters elsewhere
-          <img src={person.profile} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+          <img src={person.profile} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover" />
         ) : (
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#f1ece2] text-lg font-semibold text-[#8f8676]">{fav.name.slice(0, 1)}</span>
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-sunken text-lg font-semibold text-subtle">{fav.name.slice(0, 1)}</span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-[#1f1c17]">{fav.name}</p>
-          <p className="text-xs text-[#6f675b]">
+          <p className="truncate font-semibold text-ink">{fav.name}</p>
+          <p className="text-xs text-muted">
             {t("{n} titles", { n: fav.titles.length })}
             {fav.avg != null ? ` · ${t("avg {v}", { v: fav.avg.toFixed(1) })}` : ""}
           </p>
         </div>
       </div>
-      <ul className="mt-3 flex gap-1.5">
+      <ul className="mt-3 flex gap-2 overflow-hidden">
         {fav.titles.slice(0, 5).map((x) => (
-          <li key={x.id} className="relative w-12 shrink-0" title={x.title}>
-            <Poster src={x.poster} title={x.title} className="aspect-[2/3] w-12 text-[9px]" />
+          <li key={x.id} className="relative w-16 shrink-0" title={x.title}>
+            <Poster src={x.poster} title={x.title} className="aspect-[2/3] w-16 text-[10px]" />
             <span className="absolute -right-1 -top-1">
               <ScoreBadge score={x.score} />
             </span>
@@ -73,15 +75,16 @@ function PersonCard({ fav, person, loading, role }: { fav: Fav; person: CinemaPe
       </ul>
       <div className="mt-3 border-t border-black/5 pt-2">
         {loading ? (
-          <p className="text-xs text-[#8f8676]">{t("Looking up their films…")}</p>
+          <p className="text-xs text-subtle">{t("Looking up their films…")}</p>
         ) : !person ? (
-          <p className="text-xs text-[#8f8676]">{t("Not found on TMDB.")}</p>
+          <p className="text-xs text-subtle">{t("Not found on TMDB.")}</p>
         ) : !unseen.length ? (
           <p className="text-xs font-medium text-emerald-700">{role === "director" ? t("You've seen all their films.") : t("You've seen all their notable films.")}</p>
         ) : (
           <>
-            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-xs font-semibold text-[#2a78d6] hover:underline">
-              {t("{n} films you haven't seen", { n: unseen.length })} {open ? "▴" : "▾"}
+            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-xs font-semibold text-accent hover:underline">
+              {t("{n} films you haven't seen", { n: unseen.length })}
+              <ChevronIcon className={`ml-1 inline-block h-3 w-3 align-[-1px] transition-transform motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`} />
             </button>
             {open ? (
               <ul className="mt-2 space-y-1.5">
@@ -89,8 +92,8 @@ function PersonCard({ fav, person, loading, role }: { fav: Fav; person: CinemaPe
                   <li key={f.tmdb_id} className="flex items-center gap-2">
                     <Poster src={f.poster} title={f.title} className="aspect-[2/3] w-8 shrink-0 text-[8px]" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs text-[#1f1c17]">{f.title}</span>
-                      <span className="block text-[11px] text-[#8f8676]">{[f.year, f.vote_average ? `TMDB ${f.vote_average.toFixed(1)}` : ""].filter(Boolean).join(" · ")}</span>
+                      <span className="block truncate text-xs text-ink">{f.title}</span>
+                      <span className="block text-[11px] text-subtle">{[f.year, f.vote_average ? `TMDB ${f.vote_average.toFixed(1)}` : ""].filter(Boolean).join(" · ")}</span>
                     </span>
                     <AddToWatchlist tmdbId={f.tmdb_id} animation={f.animation} />
                   </li>
@@ -109,7 +112,9 @@ export default function CinemaPeoplePage() {
   const { token } = useAuth();
   const { items, isLoaded, loadError, tmdbEnabled } = useCinema();
   const [role, setRole] = useState<Role>("director");
-  const favs = useMemo(() => favourites(items, role), [items, role]);
+  const all = useMemo(() => favourites(items, role), [items, role]);
+  const [shown, setShown] = useState(PAGE);
+  const favs = useMemo(() => all.slice(0, shown), [all, shown]);
   const namesKey = favs.map((f) => f.name).join("\n");
   const [loaded, setLoaded] = useState<{ key: string; people: CinemaPerson[] } | null>(null);
   const key = `${role}|${namesKey}`;
@@ -126,14 +131,18 @@ export default function CinemaPeoplePage() {
   }, [token, namesKey, role, key, tmdbEnabled]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
-  if (!isLoaded) return <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>;
+  if (!isLoaded) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
 
-  const loading = tmdbEnabled && loaded?.key !== key;
-  const byName = new Map((loaded?.key === key ? loaded.people : []).map((p) => [p.name, p]));
+  // While "Show more" looks up the next batch, the people already found stay as they are (same role only: a
+  // director's films and an actor's are different lists).
+  const fresh = loaded?.key === key;
+  const sameRole = loaded?.key.startsWith(`${role}|`) ?? false;
+  const byName = new Map((sameRole ? loaded!.people : []).map((p) => [p.name, p]));
+  const loadingFor = (name: string) => tmdbEnabled && !fresh && !byName.has(name);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-[#655d51]">
+        <p className="max-w-2xl text-sm text-muted">
           {t("The people behind what you watch, ranked by your own scores (two titles or more), and what of theirs you haven't seen yet.")}
         </p>
         <span className="inline-flex rounded-full border border-black/10 bg-white p-0.5">
@@ -141,9 +150,12 @@ export default function CinemaPeoplePage() {
             <button
               key={r}
               type="button"
-              onClick={() => setRole(r)}
+              onClick={() => {
+                setRole(r);
+                setShown(PAGE);
+              }}
               aria-pressed={role === r}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${role === r ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#6f675b] hover:text-[#1f1c17]"}`}
+              className={`rounded-full px-3 py-1 text-xs font-medium ${role === r ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
             >
               {t(r === "director" ? "Directors" : "Actors")}
             </button>
@@ -151,14 +163,21 @@ export default function CinemaPeoplePage() {
         </span>
       </div>
       {!favs.length ? (
-        <p className={`${card} text-center text-sm text-[#8f8676]`}>{t("Once you've watched two titles by the same person, they show up here.")}</p>
+        <p className={`${card} text-center text-sm text-subtle`}>{t("Once you've watched two titles by the same person, they show up here.")}</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {favs.map((f) => (
-            <PersonCard key={`${role}-${f.name}`} fav={f} person={byName.get(f.name)} loading={loading} role={role} />
+          {favs.map((f, i) => (
+            <PersonCard key={`${role}-${f.name}`} rank={i + 1} fav={f} person={byName.get(f.name)} loading={loadingFor(f.name)} role={role} />
           ))}
         </ul>
       )}
+      {all.length > shown ? (
+        <div className="flex justify-center">
+          <button type="button" onClick={() => setShown(shown + PAGE)} className="rounded-full border border-black/10 bg-white px-4 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface">
+            {t("Show more")}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -23,7 +23,7 @@ function niceStep(range: number, ticks = 4): number {
 function Legend({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) {
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center gap-4 text-xs text-[#6f675b]">
+    <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
       {items.map((it) => (
         <span key={it.label} className="inline-flex items-center gap-1.5">
           <span
@@ -115,12 +115,12 @@ export function AnnualReturnsChart({ data, benchmarkLabel }: { data: AnnualRetur
             className="pointer-events-none absolute top-1 z-10 rounded-lg border border-black/10 bg-white px-3 py-2 text-xs shadow-md"
             style={{ left: `${((PAD.l + band * hover + band / 2) / W) * 100}%`, transform: "translateX(-50%)" }}
           >
-            <p className="font-semibold text-[#1f1c17]">{hovered.label}</p>
-            <p className="tabular-nums text-[#3b352d]">
+            <p className="font-semibold text-ink">{hovered.label}</p>
+            <p className="tabular-nums text-ink-2">
               <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: SERIES_YOU }} />
               {t("You")} {hovered.you == null ? "—" : `${hovered.you > 0 ? "+" : ""}${hovered.you.toFixed(1)}%`}
             </p>
-            <p className="tabular-nums text-[#3b352d]">
+            <p className="tabular-nums text-ink-2">
               <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: SERIES_OTHER }} />
               {benchmarkLabel}{" "}
               {hovered.benchmark == null ? "—" : `${hovered.benchmark > 0 ? "+" : ""}${hovered.benchmark.toFixed(1)}%`}
@@ -207,9 +207,9 @@ export function ValueVsInvestedChart({ data }: { data: ValueInvestedPoint[] }) {
               transform: hover > data.length / 2 ? "translateX(-105%)" : "translateX(5%)",
             }}
           >
-            <p className="font-semibold text-[#1f1c17]">{hovered.label}</p>
-            <p className="tabular-nums text-[#3b352d]">{t("Value")} {formatUsd(hovered.value)}</p>
-            <p className="tabular-nums text-[#3b352d]">{t("Invested")} {formatUsd(hovered.invested)}</p>
+            <p className="font-semibold text-ink">{hovered.label}</p>
+            <p className="tabular-nums text-ink-2">{t("Value")} {formatUsd(hovered.value)}</p>
+            <p className="tabular-nums text-ink-2">{t("Invested")} {formatUsd(hovered.invested)}</p>
             <p className={`tabular-nums ${hovered.value >= hovered.invested ? "text-emerald-700" : "text-rose-700"}`}>
               {t("Gain")} {hovered.value - hovered.invested >= 0 ? "+" : ""}
               {formatUsd(hovered.value - hovered.invested)}

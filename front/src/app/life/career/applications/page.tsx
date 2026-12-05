@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2 py-1 text-xs outline-none focus:border-black/25";
 const today = () => new Date().toISOString().slice(0, 10);
 const isWeb = (s: string) => /^https?:\/\/[^\s"'<>]+$/i.test(s.trim());
@@ -84,8 +84,8 @@ function Row({ a, sponsor }: { a: Application; sponsor: Sponsor | undefined }) {
   return (
     <li className={`space-y-2 py-3 ${closed ? "opacity-60" : ""}`}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-semibold text-[#1f1c17]">{a.company}</span>
-        {a.wave ? <span className="rounded bg-[#f1ece2] px-1.5 text-[11px] font-semibold text-[#5f574b]">{a.wave}</span> : null}
+        <span className="font-semibold text-ink">{a.company}</span>
+        {a.wave ? <span className="rounded bg-sunken px-1.5 text-[11px] font-semibold text-muted">{a.wave}</span> : null}
         {sponsor?.ind ? (
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800" title={sponsor.ind}>
             ✓ IND
@@ -95,13 +95,13 @@ function Row({ a, sponsor }: { a: Application; sponsor: Sponsor | undefined }) {
             {t("Not in IND register")}
           </span>
         ) : null}
-        {a.role ? <span className="text-sm text-[#6f675b]">{a.role}</span> : null}
+        {a.role ? <span className="text-sm text-muted">{a.role}</span> : null}
         {a.url ? (
-          <a href={a.url} target="_blank" rel="noreferrer" className="text-sm text-[#2a78d6]" aria-label={t("Open vacancy")}>
+          <a href={a.url} target="_blank" rel="noreferrer" className="text-sm text-accent" aria-label={t("Open vacancy")}>
             ↗
           </a>
         ) : null}
-        <span className="ml-auto text-xs tabular-nums text-[#8f8676]">
+        <span className="ml-auto text-xs tabular-nums text-subtle">
           {new Date(`${a.applied}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" })} · {t(CHANNELS.find((c) => c.value === a.channel)?.label ?? "")}
         </span>
       </div>
@@ -137,7 +137,7 @@ function Row({ a, sponsor }: { a: Application; sponsor: Sponsor | undefined }) {
           onClick={() => {
             if (window.confirm(t("Delete “{title}”?", { title: a.company }))) update(["applications"], (d) => ({ applications: d.applications.filter((x) => x.id !== a.id) }));
           }}
-          className="ml-auto rounded px-1.5 text-xs text-[#8f8676] hover:bg-rose-50 hover:text-rose-700"
+          className="ml-auto rounded px-1.5 text-xs text-subtle hover:bg-rose-50 hover:text-rose-700"
           aria-label={t("Delete “{title}”", { title: a.company })}
         >
           ✕
@@ -191,16 +191,16 @@ export default function CareerApplicationsPage() {
     <div className="space-y-5">
       <section className={card} aria-labelledby="funnel-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="funnel-title" className="text-sm font-semibold text-[#1f1c17]">
+          <h2 id="funnel-title" className="text-sm font-semibold text-ink">
             {t("Funnel")}
           </h2>
-          <span className="text-xs text-[#8f8676]">{t("Healthy rates are the guide's estimates, not statistics.")}</span>
+          <span className="text-xs text-subtle">{t("Healthy rates are the guide's estimates, not statistics.")}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {STAGES.map((s) => (
-            <div key={s.value} className="rounded-xl bg-[#faf8f2] px-3 py-2">
-              <p className="text-[11px] text-[#8f8676]">{t(s.label)}</p>
-              <p className="text-xl font-semibold tabular-nums text-[#1f1c17]">{reached(s.value)}</p>
+            <div key={s.value} className="rounded-xl bg-surface px-3 py-2">
+              <p className="text-[11px] text-subtle">{t(s.label)}</p>
+              <p className="text-xl font-semibold tabular-nums text-ink">{reached(s.value)}</p>
             </div>
           ))}
         </div>
@@ -214,19 +214,19 @@ export default function CareerApplicationsPage() {
             return (
               <li key={step.from} className="py-2">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className={`h-2 w-2 rounded-full ${!judged ? "bg-[#ddd5c6]" : low ? "bg-rose-500" : "bg-emerald-500"}`} aria-hidden />
-                  <span className="flex-1 text-[#1f1c17]">{t(step.label)}</span>
-                  <span className="tabular-nums text-[#1f1c17]">{pct != null ? `${pct}%` : "—"}</span>
-                  <span className="w-44 text-right text-xs text-[#8f8676]">{t("healthy: {v}", { v: t(step.healthyText) })}</span>
+                  <span className={`h-2 w-2 rounded-full ${!judged ? "bg-line-strong" : low ? "bg-rose-500" : "bg-emerald-500"}`} aria-hidden />
+                  <span className="flex-1 text-ink">{t(step.label)}</span>
+                  <span className="tabular-nums text-ink">{pct != null ? `${pct}%` : "—"}</span>
+                  <span className="w-44 text-right text-xs text-subtle">{t("healthy: {v}", { v: t(step.healthyText) })}</span>
                 </div>
                 {low ? <p className="ml-4 mt-0.5 text-xs text-rose-800">{step.fix}</p> : null}
-                {!judged && from > 0 ? <p className="ml-4 mt-0.5 text-xs text-[#8f8676]">{t("Too few yet to judge ({n} of {min}).", { n: from, min: MIN_FOR_VERDICT })}</p> : null}
+                {!judged && from > 0 ? <p className="ml-4 mt-0.5 text-xs text-subtle">{t("Too few yet to judge ({n} of {min}).", { n: from, min: MIN_FOR_VERDICT })}</p> : null}
               </li>
             );
           })}
         </ul>
         {byChannel.length ? (
-          <p className="mt-2 text-xs text-[#6f675b]">
+          <p className="mt-2 text-xs text-muted">
             {t("By channel:")} {byChannel.map((c) => `${t(c.label)} ${c.n} → ${t("{n} calls", { n: c.calls })}`).join(" · ")}
           </p>
         ) : null}
@@ -234,8 +234,8 @@ export default function CareerApplicationsPage() {
 
       <section className={card} aria-labelledby="apps-title">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="apps-title" className="mr-auto text-sm font-semibold text-[#1f1c17]">
-            {t("Applications")} <span className="font-normal text-[#8f8676]">· {apps.length}</span>
+          <h2 id="apps-title" className="mr-auto text-sm font-semibold text-ink">
+            {t("Applications")} <span className="font-normal text-subtle">· {apps.length}</span>
           </h2>
           <select value={show} onChange={(e) => setShow(e.target.value as "open" | "all")} aria-label={t("Show")} className={field}>
             <option value="open">{t("In progress")}</option>
@@ -258,7 +258,7 @@ export default function CareerApplicationsPage() {
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-sm text-[#8f8676]">{apps.length ? t("Nothing open with these filters.") : t("No applications yet. Add the first one above, or mark a vacancy “Applied” on the Jobs page.")}</p>
+          <p className="mt-3 text-sm text-subtle">{apps.length ? t("Nothing open with these filters.") : t("No applications yet. Add the first one above, or mark a vacancy “Applied” on the Jobs page.")}</p>
         )}
       </section>
     </div>

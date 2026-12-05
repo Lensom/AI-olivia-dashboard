@@ -106,22 +106,22 @@ export function UpcomingRow({ u, today, compact = false }: { u: Upcoming; today:
   const season = u.kind === "season" ? seasonOpening(u.detail) : null;
   const what =
     u.kind === "season" ? t("Season {n}", { n: season ?? "" }) : u.kind === "episode" ? u.detail : u.kind === "franchise" ? u.detail : t("On your watchlist");
-  const href = u.mine ? `/cinematography/${cinemaKindMeta(u.mine.kind).slug}` : "/cinematography/franchises";
+  const href = u.mine ? `/cinematography/${cinemaKindMeta(u.mine.kind).slug}` : "/cinematography/achievements#franchises";
 
   return (
     <li className="flex items-center gap-3 py-2">
       <div className="w-14 shrink-0 text-center">
-        <p className="text-xs font-semibold text-[#1f1c17]">{day}</p>
-        <p className={`text-[11px] ${days >= 0 && days <= 7 ? "font-semibold text-emerald-700" : "text-[#8f8676]"}`}>{when}</p>
+        <p className="text-xs font-semibold text-ink">{day}</p>
+        <p className={`text-[11px] ${days >= 0 && days <= 7 ? "font-semibold text-emerald-700" : "text-subtle"}`}>{when}</p>
       </div>
       <Link href={href} className="shrink-0">
         <Poster src={u.poster} title={u.title} className="aspect-[2/3] w-9 text-[10px]" />
       </Link>
       <div className="min-w-0 flex-1">
-        <Link href={href} className="block truncate text-sm font-medium text-[#1f1c17] hover:underline">
+        <Link href={href} className="block truncate text-sm font-medium text-ink hover:underline">
           {u.title}
         </Link>
-        <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#6f675b]">
+        <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
           <span className={`rounded-full px-1.5 py-px font-semibold ${KIND_TONE[u.kind]}`}>{t(KIND_LABEL[u.kind])}</span>
           <span className="truncate">{what}</span>
         </p>
@@ -131,7 +131,7 @@ export function UpcomingRow({ u, today, compact = false }: { u: Upcoming; today:
   );
 }
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 /** The overview's short version: the next few releases, with a link to the whole list. */
 export function UpcomingCard() {
@@ -141,10 +141,10 @@ export function UpcomingCard() {
   return (
     <section className={card} aria-labelledby="upcoming-card-title">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="upcoming-card-title" className="text-sm font-semibold text-[#1f1c17]">
+        <h2 id="upcoming-card-title" className="text-sm font-semibold text-ink">
           {t("Coming up")}
         </h2>
-        <Link href="/cinematography/upcoming" className="text-xs text-[#6f675b] hover:text-[#1f1c17]">
+        <Link href="/cinematography/upcoming" className="text-xs text-muted hover:text-ink">
           {t("All {n} →", { n: soon.length })}
         </Link>
       </div>

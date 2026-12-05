@@ -1,3 +1,6 @@
+/* Hallmark · checked: 2026-12-05 · genre: modern-minimal (inferred) · scope: app
+ * floor: see below · fixed: 48, 30a, 54, 67, 10a, 26a, 34, 33 · structural: 0 printed
+ * built: the project · redesign: polish · v2.0.0 */
 @import "tailwindcss";
 
 :root {
@@ -13,6 +16,75 @@
 }
 
 /*
+ * The palette. Every colour in the app comes from here, so a shade is changed once and stays consistent.
+ * Text greys, darkest first: ink (titles), ink-2 (body), muted (secondary), subtle (hints, captions).
+ * subtle is the lightest grey that still reads as text (4.5:1 on sunken panels); faint and line-strong are
+ * for placeholders, disabled controls, dots and rules, never for text someone has to read.
+ */
+@theme {
+  --color-ink: #1f1c17;
+  --color-ink-soft: #2c2923;
+  --color-ink-2: #3b352d;
+  --color-muted: #655d51;
+  --color-subtle: #746b5e;
+  --color-faint: #a39a89;
+  --color-line-strong: #cfc6b6;
+  --color-line: #e2dccf;
+  --color-well-2: #e7e1d4;
+  --color-well: #efe9dc;
+  --color-sunken: #f3efe5;
+  --color-surface: #faf8f2;
+  --color-paper: #f8f4eb;
+
+  /* Links, selection and focus. Darker than it used to be so link text passes 4.5:1. */
+  --color-accent: #226cc6;
+  --color-accent-soft: #eef4fc;
+  --color-accent-deep: #1f3b52;
+  --color-accent-light: #9cc3f0;
+
+  --color-danger: #9a3b2e;
+  --color-positive: #3f5e4d;
+  --color-positive-soft: #edf7f1;
+  --color-warning-soft: #fbf4e4;
+  --color-gold: #eda100;
+  --color-up: #059669;
+  --color-down: #e11d48;
+  --color-chart-alt: #6250d6;
+  /* The monthly plan's scoreboard: bright on ink. */
+  --color-signal-go: #57d07f;
+  --color-signal-wait: #ffe600;
+  --color-imdb: #f5c518;
+
+  /* Cinema tag pills: a background and its text colour. */
+  --color-tag-amber: #f5e9d6;
+  --color-tag-amber-ink: #7a4f12;
+  --color-tag-blue: #e3eefb;
+  --color-tag-blue-ink: #1f4f8a;
+  --color-tag-pink: #f8e4ec;
+  --color-tag-pink-ink: #8a2550;
+  --color-tag-green: #e2f3ea;
+  --color-tag-green-ink: #1d6b45;
+  --color-tag-violet: #ece6fa;
+  --color-tag-violet-ink: #4b3596;
+  --color-tag-rust: #fbe7df;
+  --color-tag-rust-ink: #8f3a1b;
+  --color-tag-grey: #eeeeec;
+  --color-tag-grey-ink: #4a4741;
+
+  /* Shadows, smallest first. All tinted with the ink colour rather than pure black. */
+  --shadow-hairline: 0 1px 2px rgb(18 16 13 / 0.06);
+  --shadow-lift: 0 4px 14px rgb(18 16 13 / 0.06);
+  --shadow-card: 0 8px 30px rgb(18 16 13 / 0.05);
+  --shadow-pop: 0 6px 20px rgb(18 16 13 / 0.12);
+  --shadow-overlay: 0 20px 60px rgb(18 16 13 / 0.18);
+  --shadow-float: 0 12px 40px rgb(18 16 13 / 0.3);
+  --shadow-side: -12px 0 40px rgb(18 16 13 / 0.14);
+  --shadow-sheet: 0 -12px 40px rgb(18 16 13 / 0.18);
+  /* Text set over a photograph. */
+  --text-shadow-photo: 0 1px 8px rgb(0 0 0 / 0.4);
+}
+
+/*
  * Always show the page's scrollbar track, so the width never changes and content doesn't jump sideways
  * when a page grows long enough to scroll. (Phones overlay their scrollbar, so nothing changes there.)
  * The gutter also stays when a bottom sheet locks scrolling (it sets overflow: hidden on <html>).
@@ -22,11 +94,19 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* A wide table or chart scrolls inside its own box; the page itself never scrolls sideways. clip, unlike
+   hidden, does not create a scroll container, so position: sticky keeps working. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   letter-spacing: -0.01em;
+  caret-color: var(--color-accent);
 }
 
 /*
@@ -89,13 +169,13 @@ body {
   table.stack-table tr {
     display: flex;
     flex-direction: column;
-    border: 1px solid rgb(0 0 0 / 0.05);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 6%, transparent);
     border-radius: 0.75rem;
-    background: #faf8f2;
+    background: var(--color-surface);
     padding: 0.5rem 0.75rem;
   }
   table.stack-table tfoot tr {
-    background: #f3efe5;
+    background: var(--color-sunken);
   }
   table.stack-table td,
   table.stack-table th {
@@ -117,7 +197,7 @@ body {
     text-align: left;
     font-size: 11px;
     font-weight: 400;
-    color: #8f8676;
+    color: var(--color-subtle);
   }
   table.stack-table td:not([data-label])::before,
   table.stack-table td[data-label=""]::before {
@@ -248,18 +328,26 @@ body {
 
 /* Values that come from the broker are shown in inputs but can't be changed: make that visible. */
 input[readonly] {
-  background-color: #f6f3ea;
-  color: #6f675b;
+  background-color: var(--color-background);
+  color: var(--color-muted);
   cursor: default;
+}
+
+/* A pressed button moves down a pixel, so a click is felt before the result arrives. In the base layer, so a
+   button with its own active: style keeps it. */
+@layer base {
+  :where(button, [role="button"]):not(:disabled):active {
+    transform: translateY(1px);
+  }
 }
 
 /* Visible keyboard focus everywhere; mouse clicks don't show it. */
 :where(a, button, select, summary, [tabindex]):focus-visible {
-  outline: 2px solid #2a78d6;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: #1f1c17;
-  color: #f8f4eb;
+  background: var(--color-ink);
+  color: var(--color-paper);
 }

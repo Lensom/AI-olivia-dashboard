@@ -8,8 +8,8 @@ import { ROADMAP, TRACKS } from "@/features/life/career/roadmap";
 import { newId, stageIndex, useCareer, type Application, type WeekCounts } from "@/features/life/career/store";
 import { useLocale, useT } from "@/lib/i18n";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
-const label = "text-[11px] font-semibold uppercase tracking-wide text-[#8f8676]";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
+const label = "text-[11px] font-semibold text-subtle";
 const today = () => new Date().toISOString().slice(0, 10);
 const EMPTY_COUNTS: WeekCounts = { messages: 0, mock: 0, post: 0, funnel: false };
 
@@ -17,11 +17,11 @@ function Counter({ value, onChange, label: name }: { value: number; onChange: (n
   const t = useT();
   return (
     <span className="inline-flex items-center gap-1">
-      <button type="button" onClick={() => onChange(Math.max(0, value - 1))} disabled={!value} aria-label={t("One less: {what}", { what: name })} className="h-7 w-7 rounded-full border border-black/10 bg-white text-sm text-[#3b352d] hover:bg-[#faf8f2] disabled:opacity-30">
+      <button type="button" onClick={() => onChange(Math.max(0, value - 1))} disabled={!value} aria-label={t("One less: {what}", { what: name })} className="h-7 w-7 rounded-full border border-black/10 bg-white text-sm text-ink-2 hover:bg-surface disabled:opacity-30">
         −
       </button>
-      <span className="w-6 text-center text-sm font-semibold tabular-nums text-[#1f1c17]">{value}</span>
-      <button type="button" onClick={() => onChange(value + 1)} aria-label={t("One more: {what}", { what: name })} className="h-7 w-7 rounded-full border border-black/10 bg-white text-sm text-[#3b352d] hover:bg-[#faf8f2]">
+      <span className="w-6 text-center text-sm font-semibold tabular-nums text-ink">{value}</span>
+      <button type="button" onClick={() => onChange(value + 1)} aria-label={t("One more: {what}", { what: name })} className="h-7 w-7 rounded-full border border-black/10 bg-white text-sm text-ink-2 hover:bg-surface">
         +
       </button>
     </span>
@@ -30,7 +30,7 @@ function Counter({ value, onChange, label: name }: { value: number; onChange: (n
 
 /** Done, on track or not yet, against a target like 8–10. */
 function Tone({ n, min }: { n: number; min: number }) {
-  return <span className={`h-2 w-2 shrink-0 rounded-full ${n >= min ? "bg-emerald-500" : n > 0 ? "bg-amber-400" : "bg-[#ddd5c6]"}`} aria-hidden />;
+  return <span className={`h-2 w-2 shrink-0 rounded-full ${n >= min ? "bg-emerald-500" : n > 0 ? "bg-amber-400" : "bg-line-strong"}`} aria-hidden />;
 }
 
 function QuickApply({ day }: { day: string }) {
@@ -83,8 +83,8 @@ function Checkpoint({ week, apps }: { week: PlanWeek; apps: Application[] }) {
   const ok = by.length >= cp.applications[0] && (!cp.calls || calls >= cp.calls[0]);
   return (
     <section className={`rounded-2xl border p-4 ${ok ? "border-emerald-200 bg-emerald-50" : "border-sky-200 bg-sky-50"}`}>
-      <p className="text-sm text-[#1f3b52]">{cp.text}</p>
-      <p className="mt-2 text-sm font-semibold tabular-nums text-[#1f1c17]">
+      <p className="text-sm text-accent-deep">{cp.text}</p>
+      <p className="mt-2 text-sm font-semibold tabular-nums text-ink">
         {t("You: {n} applications", { n: by.length })}
         {cp.calls ? ` · ${t("{n} recruiter calls", { n: calls })}` : ""}
       </p>
@@ -132,16 +132,16 @@ export default function CareerThisWeekPage() {
           </button>
           <div className="min-w-0 flex-1">
             <p className={label}>{PHASES[week.phase].title}</p>
-            <h2 className="text-xl font-semibold text-[#1f1c17]">
-              {week.label} <span className="whitespace-nowrap text-sm font-normal text-[#8f8676]">{fmt(week.from)} – {fmt(week.to)}</span>
+            <h2 className="text-xl font-semibold text-ink">
+              {week.label} <span className="whitespace-nowrap text-sm font-normal text-subtle">{fmt(week.from)} – {fmt(week.to)}</span>
             </h2>
             <div className="mt-1">
               {viewingCurrent ? (
-                <span className="inline-block rounded-full bg-[#1f1c17] px-2.5 py-0.5 text-[11px] font-semibold text-[#f8f4eb]">
+                <span className="inline-block rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-paper">
                   {current.state === "before" ? (daysToStart === 1 ? t("Starts tomorrow") : t("Starts in {n} days", { n: daysToStart })) : current.state === "after" ? t("The plan is over") : t("Now")}
                 </span>
               ) : (
-                <button type="button" onClick={() => setIndex(PLAN.indexOf(current.week))} className="text-xs text-[#2a78d6] hover:underline">
+                <button type="button" onClick={() => setIndex(PLAN.indexOf(current.week))} className="text-xs text-accent hover:underline">
                   {t("Back to this week")}
                 </button>
               )}
@@ -151,8 +151,8 @@ export default function CareerThisWeekPage() {
             →
           </button>
         </div>
-        <p className="mt-3 text-sm font-semibold text-[#9a3b2e]">{t("Goal: {goal}", { goal: week.goal })}</p>
-        <p className="mt-1 text-xs tabular-nums text-[#8f8676]">{t("{d} of {n} done", { d: ticked, n: items.length })}</p>
+        <p className="mt-3 text-sm font-semibold text-danger">{t("Goal: {goal}", { goal: week.goal })}</p>
+        <p className="mt-1 text-xs tabular-nums text-subtle">{t("{d} of {n} done", { d: ticked, n: items.length })}</p>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {week.groups.map((g) => (
             <div key={g.title}>
@@ -160,9 +160,9 @@ export default function CareerThisWeekPage() {
               <ul className="mt-1.5 space-y-1">
                 {g.items.map((i) => (
                   <li key={i.id}>
-                    <label className="flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-[#faf8f2]">
+                    <label className="flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-surface">
                       <input type="checkbox" checked={!!data.checks[i.id]} onChange={() => toggle(i.id)} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" />
-                      <span className={data.checks[i.id] ? "text-[#8f8676] line-through decoration-emerald-600/50" : "text-[#1f1c17]"}>{i.text}</span>
+                      <span className={data.checks[i.id] ? "text-subtle line-through decoration-emerald-600/50" : "text-ink"}>{i.text}</span>
                     </label>
                   </li>
                 ))}
@@ -176,10 +176,10 @@ export default function CareerThisWeekPage() {
 
       <section className={card} aria-labelledby="rhythm-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="rhythm-title" className="text-sm font-semibold text-[#1f1c17]">
+          <h2 id="rhythm-title" className="text-sm font-semibold text-ink">
             {week.light ? t("The week's rhythm (holidays: light)") : t("The week's rhythm")}
           </h2>
-          <span className="text-xs text-[#8f8676]">
+          <span className="text-xs text-subtle">
             {fmt(monday)} – {fmt(sunday)}
           </span>
         </div>
@@ -187,13 +187,13 @@ export default function CareerThisWeekPage() {
           <li className="space-y-2 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <Tone n={appsThisWeek.length} min={week.applications[0]} />
-              <span className="flex-1 text-sm font-medium text-[#1f1c17]">{base("applications").what}</span>
-              <span className="text-sm tabular-nums text-[#3b352d]">
+              <span className="flex-1 text-sm font-medium text-ink">{base("applications").what}</span>
+              <span className="text-sm tabular-nums text-ink-2">
                 <b>{appsThisWeek.length}</b> / {week.applications[0] === week.applications[1] ? week.applications[0] : `${week.applications[0]}–${week.applications[1]}`}
               </span>
             </div>
-            <p className="text-xs text-[#8f8676]">{base("applications").how}</p>
-            {appsThisWeek.length ? <p className="text-xs text-[#6f675b]">{appsThisWeek.map((a) => a.company).join(", ")}</p> : null}
+            <p className="text-xs text-subtle">{base("applications").how}</p>
+            {appsThisWeek.length ? <p className="text-xs text-muted">{appsThisWeek.map((a) => a.company).join(", ")}</p> : null}
             <QuickApply day={day >= monday && day <= sunday ? day : monday} />
           </li>
           {(
@@ -206,23 +206,23 @@ export default function CareerThisWeekPage() {
             <li key={key} className="flex flex-wrap items-center gap-2 py-2.5">
               <Tone n={counts[key]} min={target || 1} />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-[#1f1c17]">{base(key).what}</span>
-                <span className="block text-xs text-[#8f8676]">{base(key).how}</span>
+                <span className="block text-sm font-medium text-ink">{base(key).what}</span>
+                <span className="block text-xs text-subtle">{base(key).how}</span>
               </span>
               <Counter value={counts[key]} onChange={(n) => setCounts({ [key]: n })} label={base(key).what} />
-              <span className="w-8 text-right text-xs tabular-nums text-[#8f8676]">{target ? `/ ${target}` : "—"}</span>
+              <span className="w-8 text-right text-xs tabular-nums text-subtle">{target ? `/ ${target}` : "—"}</span>
             </li>
           ))}
           <li className="flex flex-wrap items-center gap-2 py-2.5">
             <Tone n={counts.funnel ? 1 : 0} min={1} />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-[#1f1c17]">{base("funnel").what}</span>
-              <span className="block text-xs text-[#8f8676]">{base("funnel").how}</span>
+              <span className="block text-sm font-medium text-ink">{base("funnel").what}</span>
+              <span className="block text-xs text-subtle">{base("funnel").how}</span>
             </span>
-            <Link href="/life/career/applications" className="text-xs text-[#2a78d6] hover:underline">
+            <Link href="/life/career/applications" className="text-xs text-accent hover:underline">
               {t("Funnel →")}
             </Link>
-            <label className="flex items-center gap-1.5 text-xs text-[#3b352d]">
+            <label className="flex items-center gap-1.5 text-xs text-ink-2">
               <input type="checkbox" checked={counts.funnel} onChange={(e) => setCounts({ funnel: e.target.checked })} className="h-4 w-4 accent-emerald-600" />
               {t("Done")}
             </label>
@@ -233,10 +233,10 @@ export default function CareerThisWeekPage() {
       {topics.length ? (
         <section className={card} aria-labelledby="learn-title">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="learn-title" className="text-sm font-semibold text-[#1f1c17]">
-              {t("Learning this week")} <span className="font-normal text-[#8f8676]">· {base("learning").target}</span>
+            <h2 id="learn-title" className="text-sm font-semibold text-ink">
+              {t("Learning this week")} <span className="font-normal text-subtle">· {base("learning").target}</span>
             </h2>
-            <Link href="/life/career/learning" className="text-xs text-[#2a78d6] hover:underline">
+            <Link href="/life/career/learning" className="text-xs text-accent hover:underline">
               {t("All of the roadmap →")}
             </Link>
           </div>
@@ -246,12 +246,12 @@ export default function CareerThisWeekPage() {
               const doing = tp.items.filter((i) => data.progress[i.id] === 1).length;
               return (
                 <li key={tp.title} className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${TRACKS[tp.track].tag}`}>{TRACKS[tp.track].label}</span>
-                  <span className="min-w-0 flex-1 text-sm text-[#1f1c17]">{tp.title}</span>
-                  <span className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-[#ece6da] sm:block" aria-hidden>
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${TRACKS[tp.track].tag}`}>{TRACKS[tp.track].label}</span>
+                  <span className="min-w-0 flex-1 text-sm text-ink">{tp.title}</span>
+                  <span className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-well sm:block" aria-hidden>
                     <span className="block h-full bg-emerald-600" style={{ width: `${(done / tp.items.length) * 100}%` }} />
                   </span>
-                  <span className="w-20 text-right text-xs tabular-nums text-[#6f675b]">
+                  <span className="w-20 text-right text-xs tabular-nums text-muted">
                     {done}/{tp.items.length}
                     {doing ? ` · ${doing}…` : ""}
                   </span>

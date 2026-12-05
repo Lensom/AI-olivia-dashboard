@@ -32,10 +32,10 @@ const BUCKETS = [
 type BucketKey = (typeof BUCKETS)[number]["key"];
 const BUCKET_TITLE: Record<string, string> = Object.fromEntries(BUCKETS.map((b) => [b.key, b.title]));
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 function inputBaseClasses() {
-  return "w-full min-w-[4.5rem] rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-[#2f2922] outline-none placeholder:text-[#b0a79a] focus:border-black/20 focus:bg-white";
+  return "w-full min-w-[4.5rem] rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20 focus:bg-white";
 }
 
 /** Editable columns only (market fields come from quotes). */
@@ -220,7 +220,7 @@ export default function InvestingPickingPage() {
 
   return (
     <div className={investingPageStack}>
-      <p className="text-sm text-[#655d51]">
+      <p className="text-sm text-muted">
         {tr("Stocks you follow, with your buy zones. The Dip Finder shows what fell the most, each stock shows whether today’s price is in your strong-buy or may-buy zone, and each bucket shows how your portfolio compares with its target.")}
       </p>
 
@@ -257,7 +257,7 @@ export default function InvestingPickingPage() {
                 onClick={() => setMode(m)}
                 className={[
                   "rounded-full px-3 py-1.5 text-xs font-medium capitalize transition",
-                  mode === m ? "bg-[#f3efe5] text-[#1f1c17]" : "text-[#6f675b] hover:bg-[#faf8f2]",
+                  mode === m ? "bg-sunken text-ink" : "text-muted hover:bg-surface",
                 ].join(" ")}
               >
                 {m === "view" ? tr("View") : tr("Edit")}
@@ -304,7 +304,7 @@ export default function InvestingPickingPage() {
         </div>
       ) : null}
       {autofillMsg ? (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-black/10 bg-[#faf8f2] px-4 py-3 text-sm text-[#3b352d]">
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-black/10 bg-surface px-4 py-3 text-sm text-ink-2">
           <p>{autofillMsg}</p>
           <button type="button" onClick={() => setAutofillMsg(null)} className="text-xs opacity-70 hover:opacity-100">
             {tr("Dismiss")}
@@ -320,28 +320,28 @@ export default function InvestingPickingPage() {
           const gap = actual.pct - b.target;
           const status =
             count > b.max
-              ? { text: `⚠ ${tr("{n} over the {max}-position limit", { n: count - b.max, max: b.max })}`, cls: "text-amber-800" }
+              ? { text: tr("{n} over the {max}-position limit", { n: count - b.max, max: b.max }), cls: "text-amber-800" }
               : Math.abs(gap) > 5
                 ? {
                     text: `${gap > 0 ? "▲" : "▼"} ${tr(gap > 0 ? "{v} pp above target" : "{v} pp below target", { v: Math.abs(gap).toFixed(1) })}`,
-                    cls: "text-[#6f675b]",
+                    cls: "text-muted",
                   }
                 : { text: `✓ ${tr("Close to target")}`, cls: "text-emerald-800" };
           return (
             <article key={b.key} className={card}>
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#1f1c17]">{tr(b.title)}</h2>
-                <span className="text-xs text-[#8f8676]">
+                <h2 className="text-sm font-semibold text-ink">{tr(b.title)}</h2>
+                <span className="text-xs text-subtle">
                   {tr("target {t}% · max {max}", { t: b.target, max: b.max })}
                 </span>
               </div>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-[#1f1c17]">{actual.pct.toFixed(1)}%</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-ink">{actual.pct.toFixed(1)}%</p>
               <div className="relative mt-2 h-2 rounded-full bg-black/5" aria-hidden>
-                <div className="h-2 rounded-full bg-[#2a78d6]" style={{ width: `${Math.min(100, actual.pct)}%` }} />
-                <div className="absolute -top-1 h-4 w-0.5 bg-[#1f1c17]" style={{ left: `${b.target}%` }} title={tr("Target {v}%", { v: b.target })} />
+                <div className="h-2 rounded-full bg-accent" style={{ width: `${Math.min(100, actual.pct)}%` }} />
+                <div className="absolute -top-1 h-4 w-0.5 bg-ink" style={{ left: `${b.target}%` }} title={tr("Target {v}%", { v: b.target })} />
               </div>
               <p className={`mt-2 text-xs font-medium ${status.cls}`}>{status.text}</p>
-              <p className="mt-1 text-xs text-[#6f675b]">
+              <p className="mt-1 text-xs text-muted">
                 {tr("{n} of {max} positions", { n: count, max: b.max })}
                 {count ? `: ${actual.tickers.join(", ")}` : ""}
               </p>
@@ -350,16 +350,16 @@ export default function InvestingPickingPage() {
         })}
         <article className={card}>
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[#1f1c17]">{tr("Not in a bucket")}</h2>
-            <span className="text-xs text-[#8f8676]">{tr("stocks you hold")}</span>
+            <h2 className="text-sm font-semibold text-ink">{tr("Not in a bucket")}</h2>
+            <span className="text-xs text-subtle">{tr("stocks you hold")}</span>
           </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-[#1f1c17]">{(unassigned?.pct ?? 0).toFixed(1)}%</p>
-          <p className="mt-2 text-xs text-[#6f675b]">
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-ink">{(unassigned?.pct ?? 0).toFixed(1)}%</p>
+          <p className="mt-2 text-xs text-muted">
             {unassigned?.tickers.length
               ? tr("{list} — add them as rows in Edit to assign a bucket.", { list: unassigned.tickers.join(", ") })
               : tr("Every holding belongs to a bucket.")}
           </p>
-          <p className="mt-1 text-[11px] text-[#8f8676]">{tr("Funds (industry “ETF …”) count as ETF / REIT / Fund automatically.")}</p>
+          <p className="mt-1 text-[11px] text-subtle">{tr("Funds (industry “ETF …”) count as ETF / REIT / Fund automatically.")}</p>
         </article>
       </section>
 
@@ -373,7 +373,7 @@ export default function InvestingPickingPage() {
       ) : null}
 
       {mode === "view" && pickingRows.length === 0 ? (
-        <p className={`${card} text-center text-sm text-[#8f8676]`}>
+        <p className={`${card} text-center text-sm text-subtle`}>
           {tr("No stocks yet — switch to Edit, add a row with a ticker and your buy prices, then Autofill.")}
         </p>
       ) : mode === "view" ? (
@@ -387,15 +387,15 @@ export default function InvestingPickingPage() {
               onSelect={setSelected}
               loading={snapshotsLoading}
             />
-            <section className="overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)] max-sm:pb-3 [&_.stack-table]:max-sm:px-3">
+            <section className="overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card max-sm:pb-3 [&_.stack-table]:max-sm:px-3">
               <div className="flex flex-wrap items-baseline gap-2 px-4 py-4 sm:px-5">
-                <h2 className="text-sm font-semibold text-[#1f1c17]">{tr("Stocks")}</h2>
-                <span className="rounded-full bg-[#f4efe4] px-2 py-0.5 text-[11px] font-medium text-[#6f675b]">{pickingRows.length}</span>
-                <span className="ml-auto text-[11px] text-[#8f8676]">{tr("best opportunities first")}</span>
+                <h2 className="text-sm font-semibold text-ink">{tr("Stocks")}</h2>
+                <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-muted">{pickingRows.length}</span>
+                <span className="ml-auto text-[11px] text-subtle">{tr("best opportunities first")}</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="stack-table w-full min-w-[600px] border-collapse text-left text-sm">
-                  <thead className="text-[11px] uppercase tracking-wide text-[#8f8676]">
+                  <thead className="text-[11px] text-subtle">
                     <tr className="border-t border-black/5">
                       <th className="px-5 py-2 font-medium">{tr("Stock")}</th>
                       <th className="px-3 py-2 text-right font-medium">{tr("Price")}</th>
@@ -408,9 +408,9 @@ export default function InvestingPickingPage() {
                     {grouped.map(({ bucket, items }) =>
                       items.length === 0 ? null : (
                         <Fragment key={bucket.key}>
-                          <tr className="stack-group border-t border-black/10 bg-[#f4efe4]/70">
-                            <td colSpan={5} className="px-5 py-1.5 text-xs font-semibold text-[#1f1c17]">
-                              {tr(bucket.title)} <span className="font-normal text-[#6f675b]">· {tr("{n} on the list", { n: items.length })}</span>
+                          <tr className="stack-group border-t border-black/10 bg-sunken/70">
+                            <td colSpan={5} className="px-5 py-1.5 text-xs font-semibold text-ink">
+                              {tr(bucket.title)} <span className="font-normal text-muted">· {tr("{n} on the list", { n: items.length })}</span>
                             </td>
                           </tr>
                           {items.map(({ row, signal }) => {
@@ -426,28 +426,28 @@ export default function InvestingPickingPage() {
                                 onClick={() => {
                                   if (t) router.push(stockHref(t));
                                 }}
-                                className={`cursor-pointer border-t border-black/5 ${active ? "bg-[#eef4fc]" : "hover:bg-[#faf8f2]"}`}
+                                className={`cursor-pointer border-t border-black/5 ${active ? "bg-accent-soft" : "hover:bg-surface"}`}
                               >
                                 <td className="px-5 py-2.5">
                                   <Link href={stockHref(t)} onClick={(e) => e.stopPropagation()} className="flex items-center gap-3 text-left">
                                     <TickerLogo ticker={t} size={32} />
                                     <span className="min-w-0">
-                                      <span className="block font-semibold text-[#1f1c17]">{row.ticker || "—"}</span>
-                                      <span className="block max-w-[180px] truncate text-[11px] text-[#8f8676]">{(row.name.trim().toUpperCase() !== t && row.name.trim()) || snap?.name || row.industry || "—"}</span>
+                                      <span className="block font-semibold text-ink">{row.ticker || "—"}</span>
+                                      <span className="block max-w-[180px] truncate text-[11px] text-subtle">{(row.name.trim().toUpperCase() !== t && row.name.trim()) || snap?.name || row.industry || "—"}</span>
                                     </span>
                                   </Link>
                                 </td>
-                                <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[#1f1c17]">
+                                <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-ink">
                                   {Number.isFinite(px) ? formatUsd(px) : "—"}
                                   {own != null ? (
-                                    <span className="block text-[11px] font-normal text-[#8f8676]">
+                                    <span className="block text-[11px] font-normal text-subtle">
                                       {tr("You own")} {own.toFixed(1)}%
                                     </span>
                                   ) : null}
                                 </td>
                                 <td className="px-3 py-2.5 text-right">
                                   <span
-                                    className={`inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${day > 0 ? "bg-emerald-50 text-emerald-700" : day < 0 ? "bg-rose-50 text-rose-700" : "text-[#8f8676]"}`}
+                                    className={`inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${day > 0 ? "bg-emerald-50 text-emerald-700" : day < 0 ? "bg-rose-50 text-rose-700" : "text-subtle"}`}
                                   >
                                     {Number.isFinite(day) ? signedPct(day, 1) : "—"}
                                   </span>
@@ -455,7 +455,7 @@ export default function InvestingPickingPage() {
                                 <td className="px-3 py-2.5">
                                   <SignalPill signal={signal} />
                                   {/* How far from the zone; hints like "add buy prices" live in the details panel. */}
-                                  {signal.rank <= 3 ? <span className="block whitespace-nowrap pt-0.5 text-[11px] text-[#8f8676]">{signal.detail}</span> : null}
+                                  {signal.rank <= 3 ? <span className="block whitespace-nowrap pt-0.5 text-[11px] text-subtle">{signal.detail}</span> : null}
                                 </td>
                                 <td className="stack-block px-5 py-2.5">
                                   <RangeBar low={snap?.low_52w} high={snap?.high_52w} price={px} strong={num(row.strong_buy_until)} may={num(row.may_buy_until)} />
@@ -469,7 +469,7 @@ export default function InvestingPickingPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="border-t border-black/5 px-5 py-2 text-[11px] text-[#8f8676]">
+              <p className="border-t border-black/5 px-5 py-2 text-[11px] text-subtle">
                 {tr("52-week bar: green = your strong-buy zone, amber = may-buy zone, dot = today’s price.")}
               </p>
             </section>
@@ -490,7 +490,7 @@ export default function InvestingPickingPage() {
       ) : (
         <div className={investingTableScrollWrap}>
           <table className="stack-table w-full min-w-[1700px] border-collapse text-left text-sm">
-            <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+            <thead className="bg-sunken text-xs text-subtle">
               <tr>
                 <th className="px-2 py-2 font-medium">{tr("Bucket")}</th>
                 <th className="px-2 py-2 font-medium">{tr("Name")}</th>
@@ -581,7 +581,7 @@ export default function InvestingPickingPage() {
               ))}
               {pickingRows.length === 0 ? (
                 <tr>
-                  <td colSpan={15} className="px-3 py-4 text-center text-xs text-[#8f8676]">
+                  <td colSpan={15} className="px-3 py-4 text-center text-xs text-subtle">
                     {tr("No rows yet — Add row.")}
                   </td>
                 </tr>
@@ -591,7 +591,7 @@ export default function InvestingPickingPage() {
         </div>
       )}
       {mode === "edit" ? (
-        <p className="-mt-2 text-[11px] text-[#8f8676]">
+        <p className="-mt-2 text-[11px] text-subtle">
           {tr("Signal is automatic: price ≤ strong-buy → Strong buy, ≤ may-buy → May buy, otherwise Wait. Type in Signal override only to replace it with your own note. Autofill only fills empty fields.")}
         </p>
       ) : null}

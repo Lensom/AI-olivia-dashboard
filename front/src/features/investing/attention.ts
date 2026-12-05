@@ -18,7 +18,7 @@ export type AttentionInput = {
   feesPct: number | null;
   /** Money-weighted annual return, % (null when not computable). */
   xirrPct: number | null;
-  /** Total page: null when it hasn't been saved yet. */
+  /** Net worth page: null when it hasn't been saved yet. */
   total: {
     goals: Record<string, number>;
     /** Share of assets per group, %, from live values. */
@@ -168,9 +168,9 @@ export function attentionItems(x: AttentionInput, t: T): AttentionItem[] {
   }
 
   if (x.total == null) {
-    out.push({ id: "total-setup", kind: "todo", title: t("Save your Total page to start tracking net worth"), href: "/investing/total" });
+    out.push({ id: "total-setup", kind: "todo", title: t("Save your Net worth page to start tracking it"), href: "/investing/total" });
   } else if (!x.total.monthRecorded) {
-    out.push({ id: "total-month", kind: "todo", title: t("Record {month} on Total", { month: x.total.monthLabel }), href: "/investing/total" });
+    out.push({ id: "total-month", kind: "todo", title: t("Record {month} on Net worth", { month: x.total.monthLabel }), href: "/investing/total" });
   }
   if (!x.hasCashEntry) {
     out.push({

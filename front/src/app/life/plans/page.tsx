@@ -1,5 +1,6 @@
 "use client";
 
+import { PencilIcon } from "@/components/layout/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import {
@@ -35,12 +36,12 @@ import { apiFetch } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
+const card = "rounded-2xl border border-black/5 bg-white/90 shadow-card";
 const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-base outline-none focus:border-black/25 sm:text-sm";
-const btn = "rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm font-medium text-[#3b352d] hover:bg-[#faf8f2]";
-const primary = "rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-sm font-medium text-[#f8f4eb] hover:bg-black disabled:opacity-40";
+const btn = "rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface";
+const primary = "rounded-full bg-ink px-3.5 py-1.5 text-sm font-medium text-paper hover:bg-black disabled:opacity-40";
 const chip = (on: boolean) =>
-  `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"}`;
+  `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"}`;
 const YEAR_KEY = "olivia.plans.year";
 const VIEW_KEY = "olivia.plans.view";
 // The roadmap scrolls to the current month once per visit, not every time its tab is opened.
@@ -52,7 +53,7 @@ type Step = Roadmap["months"][number]["steps"][number];
 function Bar({ value }: { value: number }) {
   return (
     <span className="block h-1.5 overflow-hidden rounded-full bg-black/5">
-      <span className="block h-full rounded-full bg-emerald-600 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${value}%` }} />
+      <span className="block h-full w-full origin-left bg-emerald-600 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `scaleX(${value / 100})` }} />
     </span>
   );
 }
@@ -153,9 +154,12 @@ function PlansPage() {
     <div className="mx-auto max-w-6xl space-y-5">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-64">
-          <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Life")}</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Plans")}</h1>
-          <p className="mt-1 text-sm text-[#6f675b]">{t("Goals for each year, to tick off. A year can also have a roadmap, month by month.")}</p>
+          <h1 className="text-3xl font-semibold text-ink">{t("Plans")}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {loaded && year && checklistCount(year.groups).total
+              ? `${year.year}: ${t("{done} of {total} done", checklistCount(year.groups))}`
+              : t("Goals for each year, to tick off. A year can also have a roadmap, month by month.")}
+          </p>
         </div>
         {loaded ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -203,9 +207,9 @@ function PlansPage() {
       ) : null}
 
       {!loaded ? (
-        <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>
+        <p className="text-sm text-subtle">{t("Loading…")}</p>
       ) : !year ? (
-        <div className={`${card} space-y-3 p-6 text-sm text-[#6f675b]`}>
+        <div className={`${card} space-y-3 p-6 text-sm text-muted`}>
           <p>{t("No plans yet. Paste a yearly note from your phone, or start a year here.")}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setPasting(true)} className={btn}>
@@ -230,7 +234,7 @@ function PlansPage() {
                   type="button"
                   onClick={() => select(y.id)}
                   aria-pressed={on}
-                  className={`flex w-[84px] shrink-0 flex-col gap-1.5 rounded-xl border px-3 py-2 text-left ${on ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : old ? "border-black/5 bg-white/50 text-[#8f8676] hover:bg-white" : "border-black/10 bg-white text-[#1f1c17] hover:bg-[#faf8f2]"}`}
+                  className={`flex w-[84px] shrink-0 flex-col gap-1.5 rounded-xl border px-3 py-2 text-left ${on ? "border-ink bg-ink text-paper" : old ? "border-black/5 bg-white/50 text-subtle hover:bg-white" : "border-black/10 bg-white text-ink hover:bg-surface"}`}
                 >
                   <span className="flex items-baseline justify-between gap-1">
                     <span className="text-sm font-semibold">{y.year}</span>
@@ -279,7 +283,7 @@ function PlansPage() {
             <span className="ml-auto">
               <Menu
                 label={t("Year actions")}
-                buttonClass="flex h-8 items-center gap-1 rounded-full border border-black/10 bg-white px-3 text-sm text-[#3b352d] hover:bg-[#faf8f2] aria-expanded:bg-[#faf8f2]"
+                buttonClass="flex h-8 items-center gap-1 rounded-full border border-black/10 bg-white px-3 text-sm text-ink-2 hover:bg-surface aria-expanded:bg-surface"
                 items={[
                   { label: t("Title of the year"), onClick: () => setRenamingYear(true) },
                   { label: t("Move unfinished to {year}", { year: year.year + 1 }), onClick: () => carryOver(year) },
@@ -399,9 +403,9 @@ function ChecklistView({ year, years, onChange, onPaste }: { year: Year; years: 
     <div className="space-y-4">
       <section className={`${card} space-y-3 p-4`}>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-xl font-semibold text-[#1f1c17]">{year.title || year.year}</h2>
-          <span className="ml-auto text-sm tabular-nums text-[#6f675b]">{t("{done} of {total} done", { done: count.done, total: count.total })}</span>
-          <span className="text-2xl font-semibold tabular-nums text-[#1f1c17]">{percent(count)}%</span>
+          <h2 className="text-xl font-semibold text-ink">{year.title || year.year}</h2>
+          <span className="ml-auto text-sm tabular-nums text-muted">{t("{done} of {total} done", { done: count.done, total: count.total })}</span>
+          <span className="text-2xl font-semibold tabular-nums text-ink">{percent(count)}%</span>
         </div>
         <Bar value={percent(count)} />
         {year.groups.length ? (
@@ -415,7 +419,7 @@ function ChecklistView({ year, years, onChange, onPaste }: { year: Year; years: 
                   key={g.id}
                   type="button"
                   onClick={() => document.getElementById(`group-${g.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${full ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${full ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-black/10 bg-white text-ink-2 hover:bg-surface"}`}
                 >
                   {full ? "✓ " : ""}
                   {g.title || t("Goals")}
@@ -433,7 +437,7 @@ function ChecklistView({ year, years, onChange, onPaste }: { year: Year; years: 
       </section>
 
       {year.groups.length === 0 ? (
-        <div className={`${card} space-y-3 p-6 text-sm text-[#6f675b]`}>
+        <div className={`${card} space-y-3 p-6 text-sm text-muted`}>
           <p>{t("This year has no goals yet.")}</p>
           {newGroup ?? (
             <div className="flex flex-wrap gap-2">
@@ -476,7 +480,7 @@ function ChecklistView({ year, years, onChange, onPaste }: { year: Year; years: 
             />
           ))}
           {newGroup ?? (
-            <button type="button" onClick={() => setAddingGroup(true)} className="w-full rounded-2xl border border-dashed border-black/15 p-4 text-sm text-[#8f8676] hover:border-black/30 hover:text-[#1f1c17]">
+            <button type="button" onClick={() => setAddingGroup(true)} className="w-full rounded-2xl border border-dashed border-black/15 p-4 text-sm text-subtle hover:border-black/30 hover:text-ink">
               + {t("New group")}
             </button>
           )}
@@ -592,7 +596,7 @@ function GroupCard({
         <label
           htmlFor={`p-${x.id}`}
           aria-hidden
-          className={`mt-px flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[13px] font-bold leading-none transition-colors motion-reduce:transition-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#2b78e4] peer-focus-visible:ring-offset-1 ${
+          className={`mt-px flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[13px] font-bold leading-none transition-colors motion-reduce:transition-none peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-1 ${
             x.done ? "border-emerald-600 bg-emerald-600 text-white" : "border-black/20 bg-white text-transparent hover:border-black/45"
           }`}
         >
@@ -604,7 +608,7 @@ function GroupCard({
           </div>
         ) : moving === x.id ? (
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <span className="min-w-0 truncate text-[15px] text-[#1f1c17]">{x.text}</span>
+            <span className="min-w-0 truncate text-[15px] text-ink">{x.text}</span>
             <select
               autoFocus
               defaultValue=""
@@ -625,11 +629,11 @@ function GroupCard({
             </select>
           </div>
         ) : (
-          <label htmlFor={`p-${x.id}`} className={`min-w-0 flex-1 cursor-pointer text-[15px] leading-snug ${x.done ? "text-[#8f8676] line-through decoration-black/30" : "text-[#1f1c17]"}`}>
+          <label htmlFor={`p-${x.id}`} className={`min-w-0 flex-1 cursor-pointer text-[15px] leading-snug ${x.done ? "text-subtle line-through decoration-black/30" : "text-ink"}`}>
             {x.text}
             {kids.length ? (
               // A category shows how much of it is done; green once everything under it is.
-              <span className={`ml-2 inline-block rounded-full px-1.5 py-px align-[1px] text-[11px] font-medium tabular-nums no-underline ${kidsDone === kids.length ? "bg-emerald-100 text-emerald-800" : "bg-black/5 text-[#8f8676]"}`}>
+              <span className={`ml-2 inline-block rounded-full px-1.5 py-px align-[1px] text-[11px] font-medium tabular-nums no-underline ${kidsDone === kids.length ? "bg-emerald-100 text-emerald-800" : "bg-black/5 text-subtle"}`}>
                 {kidsDone}/{kids.length}
               </span>
             ) : null}
@@ -674,8 +678,8 @@ function GroupCard({
           </div>
         ) : (
           <>
-            <h3 className="min-w-0 truncate text-lg font-semibold text-[#1f1c17]">{group.title || t("Goals")}</h3>
-            <span className="text-xs tabular-nums text-[#8f8676]">
+            <h3 className="min-w-0 truncate text-lg font-semibold text-ink">{group.title || t("Goals")}</h3>
+            <span className="text-xs tabular-nums text-subtle">
               {count.done}/{count.total}
             </span>
             <span className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-black/5 sm:block" aria-hidden>
@@ -685,7 +689,7 @@ function GroupCard({
         )}
         <span className="ml-auto flex items-center gap-1">
           {full ? (
-            <button type="button" onClick={() => setOpened(false)} className="rounded px-1.5 py-0.5 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17]">
+            <button type="button" onClick={() => setOpened(false)} className="rounded px-1.5 py-0.5 text-xs text-subtle hover:bg-sunken hover:text-ink">
               {t("Fold")}
             </button>
           ) : null}
@@ -713,7 +717,7 @@ function GroupCard({
             ) : null,
           ];
         })}
-        {hidden ? <li className="py-1.5 text-xs text-[#8f8676]">{t("Done and hidden: {n}", { n: hidden })}</li> : null}
+        {hidden ? <li className="py-1.5 text-xs text-subtle">{t("Done and hidden: {n}", { n: hidden })}</li> : null}
       </ul>
       <div className="border-t border-black/5 px-4 py-2">
         {adding ? (
@@ -739,7 +743,7 @@ function GroupCard({
             />
           </form>
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className="rounded px-1 py-0.5 text-sm text-[#8f8676] hover:text-[#1f1c17]">
+          <button type="button" onClick={() => setAdding(true)} className="rounded px-1 py-0.5 text-sm text-subtle hover:text-ink">
             + {t("Goal")}
           </button>
         )}
@@ -781,18 +785,18 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
     <div className="space-y-4">
       <section className={`${card} space-y-3 p-4`}>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-xl font-semibold text-[#1f1c17]">{t("Roadmap {year}", { year })}</h2>
-          <span className="ml-auto text-sm tabular-nums text-[#6f675b]">{t("{done} of {total} steps", { done: count.done, total: count.total })}</span>
-          <span className="text-2xl font-semibold tabular-nums text-[#1f1c17]">{percent(count)}%</span>
+          <h2 className="text-xl font-semibold text-ink">{t("Roadmap {year}", { year })}</h2>
+          <span className="ml-auto text-sm tabular-nums text-muted">{t("{done} of {total} steps", { done: count.done, total: count.total })}</span>
+          <span className="text-2xl font-semibold tabular-nums text-ink">{percent(count)}%</span>
         </div>
         <Bar value={percent(count)} />
         {editingLead ? (
           <InlineEdit value={roadmap.lead} label={t("What the year is about")} max={1000} multiline allowEmpty onSave={(v) => onChange((r) => ({ ...r, lead: v }))} onClose={() => setEditingLead(false)} />
         ) : roadmap.lead || editing ? (
-          <p className="text-sm text-[#6f675b]">
+          <p className="text-sm text-muted">
             {roadmap.lead}{" "}
             {editing ? (
-              <button type="button" className="text-xs text-[#8f8676] underline hover:text-[#1f1c17]" onClick={() => setEditingLead(true)}>
+              <button type="button" className="text-xs text-subtle underline hover:text-ink" onClick={() => setEditingLead(true)}>
                 {roadmap.lead ? t("Edit") : t("Add a line about the year")}
               </button>
             ) : null}
@@ -815,7 +819,7 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
             </button>
           ) : null}
           <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing} className={chip(editing)}>
-            {editing ? t("Done editing") : `✎ ${t("Edit")}`}
+            {editing ? t("Done editing") : t("Edit")}
           </button>
         </span>
       </div>
@@ -823,7 +827,7 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
       {/* The road, as on roadmap.sh: a blue spine, a yellow box per month, its steps on dashed brackets to both sides.
           On a phone the spine runs down the left and the steps stack under their month. */}
       <div className="relative pt-2">
-        <span className="absolute bottom-0 left-[14px] top-0 w-1 -translate-x-1/2 rounded bg-[#2b78e4] md:left-1/2" aria-hidden />
+        <span className="absolute bottom-0 left-[14px] top-0 w-1 -translate-x-1/2 rounded bg-accent md:left-1/2" aria-hidden />
         {roadmap.months.map((m, mi) => {
           const stage = roadmap.stages.find((s) => s.month === mi);
           const c = stepsCount(m.steps);
@@ -837,7 +841,7 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
           const half = Math.ceil(m.steps.length / 2);
           const side = (steps: Step[], isLeft: boolean) => (
             <div
-              className={`flex flex-col gap-2 border-dashed border-[#2b78e4] py-1.5 max-md:ml-14 max-md:border-l-2 max-md:pl-[18px] max-md:pt-2 ${
+              className={`flex flex-col gap-2 border-dashed border-accent py-1.5 max-md:ml-14 max-md:border-l-2 max-md:pl-[18px] max-md:pt-2 ${
                 isLeft ? "md:col-start-1 md:row-start-1 md:items-end md:border-r-2 md:pr-[22px]" : "md:col-start-3 md:row-start-1 md:items-start md:border-l-2 md:pl-[22px]"
               }`}
             >
@@ -861,7 +865,7 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
             <div key={mi}>
               {stage ? (
                 <div className="relative mb-7 mt-2 flex pl-[34px] md:justify-center md:pl-0">
-                  <span className="relative rounded-full border-2 border-[#2b78e4] bg-white px-4 py-1.5 text-center text-[15px] font-bold text-[#2b78e4]">{stage.title}</span>
+                  <span className="relative rounded-full border-2 border-accent bg-white px-4 py-1.5 text-center text-[15px] font-bold text-accent">{stage.title}</span>
                 </div>
               ) : null}
               <section
@@ -870,9 +874,9 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
                 className="relative mb-8 grid scroll-mt-20 grid-cols-[minmax(0,1fr)] items-start md:mb-11 md:grid-cols-[minmax(0,1fr)_220px_minmax(0,1fr)]"
               >
                 <div
-                  className={`relative z-10 ml-[34px] rounded-xl border-2 border-[#1f1c17] px-3 py-2.5 text-[#1f1c17] shadow-[0_4px_14px_rgba(18,16,13,0.08)] before:absolute before:right-full before:top-[26px] before:w-5 before:border-t-2 before:border-dashed before:border-[#2b78e4] before:content-[''] md:col-start-2 md:row-start-1 md:mx-2.5 md:text-center md:after:absolute md:after:left-full md:after:top-[26px] md:after:w-5 md:after:border-t-2 md:after:border-dashed md:after:border-[#2b78e4] md:after:content-[''] ${
-                    full ? "bg-[#57d07f]" : "bg-[#ffe600]"
-                  } ${current ? "ring-4 ring-[#2b78e4]" : ""}`}
+                  className={`relative z-10 ml-[34px] rounded-xl border-2 border-ink px-3 py-2.5 text-ink shadow-lift before:absolute before:right-full before:top-[26px] before:w-5 before:border-t-2 before:border-dashed before:border-accent before:content-[''] md:col-start-2 md:row-start-1 md:mx-2.5 md:text-center md:after:absolute md:after:left-full md:after:top-[26px] md:after:w-5 md:after:border-t-2 md:after:border-dashed md:after:border-accent md:after:content-[''] ${
+                    full ? "bg-signal-go" : "bg-signal-wait"
+                  } ${current ? "ring-4 ring-accent" : ""}`}
                 >
                   <h3 className="text-[22px] font-bold leading-tight">{monthName(mi, locale)}</h3>
                   {editingMonth === mi ? (
@@ -883,10 +887,10 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
                     <p className="mb-1.5 mt-0.5 text-sm">{m.title}</p>
                   ) : null}
                   <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
-                    <span className={`rounded-full bg-[#111] px-2.5 py-px text-[13px] font-bold tabular-nums ${full ? "text-[#57d07f]" : "text-[#ffe600]"}`}>
+                    <span className={`rounded-full bg-ink px-2.5 py-px text-[13px] font-bold tabular-nums ${full ? "text-signal-go" : "text-signal-wait"}`}>
                       {c.done}/{c.total}
                     </span>
-                    {current ? <span className="rounded-full bg-[#2b78e4] px-2 py-px text-[12px] font-bold text-white">{t("now")}</span> : null}
+                    {current ? <span className="rounded-full bg-accent px-2 py-px text-[12px] font-bold text-white">{t("now")}</span> : null}
                     {late ? <span className="rounded-full bg-rose-600 px-2 py-px text-[12px] font-bold text-white">{t("{n} left", { n: left })}</span> : null}
                     {editing && editingMonth !== mi ? (
                       <button type="button" className="text-xs underline" onClick={() => setEditingMonth(mi)}>
@@ -898,7 +902,7 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
                     <button
                       type="button"
                       onClick={() => onChange((r) => moveToNextMonth(r, mi))}
-                      className="mt-2 block w-full rounded-lg bg-[#1f1c17] px-2 py-1 text-xs font-medium text-[#ffe600] hover:bg-black"
+                      className="mt-2 block w-full rounded-lg bg-ink px-2 py-1 text-xs font-medium text-signal-wait hover:bg-black"
                     >
                       {t("Move what's left to {month}", { month: next })} →
                     </button>
@@ -917,7 +921,7 @@ function RoadmapView({ year, roadmap, onChange }: { year: number; roadmap: Roadm
         })}
         {roadmap.finish ? (
           <div className="relative flex pl-[34px] md:justify-center md:pl-0">
-            <div className="max-w-[420px] rounded-[10px] bg-[#111] px-[22px] py-3.5 text-center text-lg font-bold text-white">
+            <div className="max-w-[420px] rounded-[10px] bg-ink px-[22px] py-3.5 text-center text-lg font-bold text-white">
               {finishHead}
               {finishRest ? <small className="mt-1 block text-sm font-normal opacity-80">{finishRest}</small> : null}
             </div>
@@ -954,13 +958,13 @@ function StepNode({
 }) {
   const t = useT();
   const [renaming, setRenaming] = useState(false);
-  const line = "before:absolute before:right-full before:top-1/2 before:w-[18px] before:border-t-2 before:border-dashed before:border-[#2b78e4] before:content-[''] md:before:w-5";
-  const lineLeft = "md:before:hidden md:after:absolute md:after:left-full md:after:top-1/2 md:after:w-5 md:after:border-t-2 md:after:border-dashed md:after:border-[#2b78e4] md:after:content-['']";
+  const line = "before:absolute before:right-full before:top-1/2 before:w-[18px] before:border-t-2 before:border-dashed before:border-accent before:content-[''] md:before:w-5";
+  const lineLeft = "md:before:hidden md:after:absolute md:after:left-full md:after:top-1/2 md:after:w-5 md:after:border-t-2 md:after:border-dashed md:after:border-accent md:after:content-['']";
   const tool = "rounded px-1.5 py-1 text-xs hover:bg-black/5";
   return (
     <span
-      className={`relative flex max-w-full items-start rounded-lg border shadow-[0_1px_2px_rgba(18,16,13,0.06)] transition-[opacity,background-color,border-color] motion-reduce:transition-none md:max-w-[330px] ${line} ${left ? lineLeft : ""} ${dim ? "opacity-25" : ""} ${
-        step.done ? "border-emerald-600/25 bg-emerald-50" : late ? "border-rose-300 bg-white hover:border-[#2b78e4]" : "border-black/10 bg-white hover:border-[#2b78e4]"
+      className={`relative flex max-w-full items-start rounded-lg border shadow-hairline transition-[opacity,background-color,border-color] motion-reduce:transition-none md:max-w-[330px] ${line} ${left ? lineLeft : ""} ${dim ? "opacity-25" : ""} ${
+        step.done ? "border-emerald-600/25 bg-emerald-50" : late ? "border-rose-300 bg-white hover:border-accent" : "border-black/10 bg-white hover:border-accent"
       }`}
     >
       {renaming ? (
@@ -973,8 +977,8 @@ function StepNode({
           aria-pressed={step.done}
           title={area?.name}
           onClick={() => onChange((s) => ({ ...s, done: !s.done }))}
-          className={`flex min-h-10 min-w-0 flex-1 items-start gap-2 rounded-lg px-3 py-2 text-left text-[15px] leading-snug outline-none focus-visible:ring-2 focus-visible:ring-[#2b78e4] ${
-            step.done ? "text-[#8f8676] line-through decoration-black/30" : "text-[#1f1c17]"
+          className={`flex min-h-10 min-w-0 flex-1 items-start gap-2 rounded-lg px-3 py-2 text-left text-[15px] leading-snug outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            step.done ? "text-subtle line-through decoration-black/30" : "text-ink"
           }`}
         >
           <i className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: safeColor(area?.color ?? "") }} />
@@ -990,8 +994,8 @@ function StepNode({
           ) : null}
           {editing ? (
             <>
-              <button type="button" className={`${tool} text-[#8f8676] hover:text-[#1f1c17]`} title={t("Rename")} aria-label={t("Rename")} onClick={() => setRenaming(true)}>
-                ✎
+              <button type="button" className={`${tool} text-subtle hover:text-ink`} title={t("Rename")} aria-label={t("Rename")} onClick={() => setRenaming(true)}>
+                <PencilIcon className="h-3.5 w-3.5" />
               </button>
               <button type="button" className={`${tool} text-rose-700 hover:bg-rose-50`} title={t("Delete")} aria-label={t("Delete")} onClick={() => onChange(() => null)}>
                 ✕
@@ -1043,7 +1047,7 @@ function Dialog({ label, onClose, children }: { label: string; onClose: () => vo
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={label} className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
-        <h2 className="text-lg font-semibold text-[#1f1c17]">{label}</h2>
+        <h2 className="text-lg font-semibold text-ink">{label}</h2>
         {children}
       </div>
     </div>
@@ -1078,24 +1082,24 @@ function PasteDialog({
 
   return (
     <Dialog label={t("Paste from Notes")} onClose={onClose}>
-      <p className="text-sm text-[#6f675b]">
+      <p className="text-sm text-muted">
         {t("Copy the note on the phone and paste it here. A line after an empty line with lines under it is a group; ticked lines (✓) come in done. Notes doesn't copy indentation: press → in the preview to put a line under the one above (\"For home\" → its items).")}
       </p>
       <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={"2027\n\nФінанси\n5,000 € - Фінансова подушка\n[x] 11% бюджету\n\nПокупки\nДля себе\n\tЧаси Seiko"} className={`${field} w-full font-mono !text-sm`} aria-label={t("Note text")} />
-      <label className="flex items-center gap-2 text-sm text-[#3b352d]">
+      <label className="flex items-center gap-2 text-sm text-ink-2">
         {t("Year")}
         <input inputMode="numeric" value={yearText || String(parsed?.year ?? defaultYear)} onChange={(e) => setYearText(e.target.value.trim())} aria-invalid={!validYear} className={`${field} w-24 ${validYear ? "" : "border-rose-400"}`} />
       </label>
       {parsed ? (
-        <div className="max-h-56 overflow-y-auto rounded-xl border border-black/5 bg-[#faf8f2] p-3 text-sm">
-          <p className="mb-2 text-xs text-[#8f8676]">
+        <div className="max-h-56 overflow-y-auto rounded-xl border border-black/5 bg-surface p-3 text-sm">
+          <p className="mb-2 text-xs text-subtle">
             {t("{groups} groups, {n} goals, {done} done", { groups: parsed.groups.length, n: count.total, done: count.done })}
             {parsed.title ? ` · ${parsed.title}` : ""}
           </p>
           {parsed.groups.map((g) => (
             <div key={g.id} className="mb-2">
-              {g.title ? <p className="font-semibold text-[#1f1c17]">{g.title}</p> : null}
-              <ul className="text-[#3b352d]">
+              {g.title ? <p className="font-semibold text-ink">{g.title}</p> : null}
+              <ul className="text-ink-2">
                 {g.items.map((i, index) => (
                   <li key={i.id}>
                     <PreviewLine done={i.done} text={i.text} shift={index > 0 ? { label: "→", title: t("Make it a sub-goal of the one above"), run: () => shift(i.id, true) } : null} />
@@ -1110,13 +1114,13 @@ function PasteDialog({
         </div>
       ) : null}
       {existing?.groups.length ? (
-        <label className="flex items-center gap-2 text-sm text-[#3b352d]">
+        <label className="flex items-center gap-2 text-sm text-ink-2">
           <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
           {t("Replace the checklist of {year} (otherwise added after it)", { year: n })}
         </label>
       ) : null}
       <div className="flex items-center gap-2 pt-1">
-        <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-[#6f675b] hover:bg-[#f3efe5]">
+        <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-muted hover:bg-sunken">
           {t("Cancel")}
         </button>
         <button type="button" disabled={!parsed?.groups.length || !validYear} onClick={() => parsed && onImport(n, parsed.title, parsed.groups, replace)} className={primary}>
@@ -1134,7 +1138,7 @@ function PreviewLine({ text, done, nested, shift }: { text: string; done: boolea
       <span className={`mt-[3px] flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border text-[9px] leading-none ${done ? "border-emerald-600 bg-emerald-600 text-white" : "border-black/30"}`}>{done ? "✓" : ""}</span>
       <span className="min-w-0 flex-1">{text}</span>
       {shift ? (
-        <button type="button" onClick={shift.run} title={shift.title} aria-label={shift.title} className="shrink-0 rounded px-1.5 text-xs text-[#8f8676] hover:bg-black/5 hover:text-[#1f1c17]">
+        <button type="button" onClick={shift.run} title={shift.title} aria-label={shift.title} className="shrink-0 rounded px-1.5 text-xs text-subtle hover:bg-black/5 hover:text-ink">
           {shift.label}
         </button>
       ) : null}
@@ -1158,7 +1162,7 @@ function RoadmapImportDialog({ year, onImport, onClose }: { year: Year; onImport
 
   return (
     <Dialog label={t("Roadmap {year}", { year: year.year })} onClose={onClose}>
-      <p className="text-sm text-[#6f675b]">{t("Start an empty roadmap and add steps month by month, or import one as JSON (areas, stages and twelve months).")}</p>
+      <p className="text-sm text-muted">{t("Start an empty roadmap and add steps month by month, or import one as JSON (areas, stages and twelve months).")}</p>
       {year.roadmap ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{t("Importing replaces the current roadmap of this year, ticks included.")}</p> : null}
       <div className="flex gap-2">
         <button type="button" onClick={() => fileRef.current?.click()} className={btn}>
@@ -1179,7 +1183,7 @@ function RoadmapImportDialog({ year, onImport, onClose }: { year: Year; onImport
       <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder='{"areas": [...], "stages": [...], "months": [...]}' className={`${field} w-full font-mono !text-xs`} aria-label={t("JSON")} />
       {parsed === "bad" ? <p className="text-xs text-rose-700">{t('This isn\'t a roadmap: it needs a "months" array, January first.')}</p> : null}
       {count && parsed && parsed !== "bad" ? (
-        <p className="text-xs text-[#6f675b]">{t("{n} steps in {areas} areas, {done} done", { n: count.total, areas: parsed.areas.length, done: count.done })}</p>
+        <p className="text-xs text-muted">{t("{n} steps in {areas} areas, {done} done", { n: count.total, areas: parsed.areas.length, done: count.done })}</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {!year.roadmap ? (
@@ -1187,7 +1191,7 @@ function RoadmapImportDialog({ year, onImport, onClose }: { year: Year; onImport
             {t("Start empty")}
           </button>
         ) : null}
-        <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-[#6f675b] hover:bg-[#f3efe5]">
+        <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-muted hover:bg-sunken">
           {t("Cancel")}
         </button>
         <button type="button" disabled={!parsed || parsed === "bad"} onClick={() => parsed && parsed !== "bad" && onImport(parsed)} className={primary}>

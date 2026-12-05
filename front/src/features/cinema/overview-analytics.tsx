@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CINEMA_KINDS, cinemaKindMeta } from "@/features/cinema/nav";
-import { isSeries, newSeasons, watchedMinutes, type CinemaKind, type CinemaTitle } from "@/features/cinema/types";
-import { Poster, ScoreBadge } from "@/features/cinema/ui";
+import { CINEMA_KINDS } from "@/features/cinema/nav";
+import { isSeries, watchedMinutes, type CinemaKind, type CinemaTitle } from "@/features/cinema/types";
+import { MiniRow, ScoreBadge } from "@/features/cinema/ui";
 import { HBars, VBars } from "@/features/shared/bar-charts";
 import { useLocale, useT } from "@/lib/i18n";
-import { CollapseToggle, useCardOpen } from "@/features/investing/dashboard/widgets";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
-const BAR = "#2a78d6";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
+/* Bars are HTML, so they take the theme token (SVG charts set colours as attributes and keep literals). */
+const BAR = "var(--color-accent)";
 
 function countBy(list: CinemaTitle[], keys: (t: CinemaTitle) => (string | number)[]): Map<string, number> {
   const m = new Map<string, number>();
@@ -44,12 +43,12 @@ function ScoreBars({ rows }: { rows: { label: string; avg: number; n: number }[]
           className="group grid grid-cols-[minmax(0,9rem)_1fr_4.5rem] items-center gap-2 text-xs"
           title={`${r.label}: ${r.avg.toFixed(2)} / 10 · ${t("{n} titles", { n: r.n })}`}
         >
-          <span className="truncate text-[#3b352d]">{r.label}</span>
-          <span className="h-3 rounded-r bg-[#f3efe5]">
+          <span className="truncate text-ink-2">{r.label}</span>
+          <span className="h-3 rounded-r bg-sunken">
             <span className="block h-full rounded-r transition-opacity group-hover:opacity-80" style={{ width: `${(r.avg / 10) * 100}%`, background: BAR }} />
           </span>
-          <span className="text-right tabular-nums text-[#6f675b]">
-            <span className="font-semibold text-[#1f1c17]">{r.avg.toFixed(1)}</span> · {r.n}
+          <span className="text-right tabular-nums text-muted">
+            <span className="font-semibold text-ink">{r.avg.toFixed(1)}</span> · {r.n}
           </span>
         </li>
       ))}
@@ -57,34 +56,20 @@ function ScoreBars({ rows }: { rows: { label: string; avg: number; n: number }[]
   );
 }
 
-function MiniRow({ t, right }: { t: CinemaTitle; right: React.ReactNode }) {
-  const tr = useT();
-  return (
-    <li>
-      <Link href={`/cinematography/${cinemaKindMeta(t.kind).slug}`} className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 hover:bg-[#faf8f2]">
-        <Poster src={t.poster} title={t.title} className="h-10 w-7 shrink-0" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-[#1f1c17]">{t.title}</span>
-          <span className="block truncate text-[11px] text-[#8f8676]">{[tr(cinemaKindMeta(t.kind).label), t.year].filter(Boolean).join(" · ")}</span>
-        </span>
-        <span className="shrink-0 text-right text-xs tabular-nums">{right}</span>
-      </Link>
-    </li>
-  );
-}
-
 const Empty = ({ text }: { text: string }) => {
   const t = useT();
-  return <p className="text-xs text-[#8f8676]">{t(text)}</p>;
+  return <p className="text-xs text-subtle">{t(text)}</p>;
 };
 
-/** Charts and insights over all titles or one kind (Films, Series…), chosen with the chips on top. */
+/**
+ * The Stats tab: charts and insights over all titles or one kind (Films, Series…), chosen with the chips on top.
+ * It used to sit collapsed at the bottom of Overview, which made that page three times longer; the lists that
+ * aren't statistics (watch next, new seasons) stayed on Overview.
+ */
 export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
-  const [open, setOpen] = useCardOpen("cinema-analytics");
   const t = useT();
   const locale = useLocale();
   const [scope, setScope] = useState<CinemaKind | "all">("all");
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const kindsPresent = CINEMA_KINDS.filter((k) => items.some((x) => x.kind === k.kind));
 
   const a = useMemo(() => {
@@ -119,12 +104,6 @@ export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
     for (const x of seen) if (x.view_year != null) hoursPerYear.set(x.view_year, (hoursPerYear.get(x.view_year) ?? 0) + watchedMinutes(x) / 60);
     const hourRows: [string, number][] = yearRows.map(([y]) => [y, Math.round(hoursPerYear.get(Number(y)) ?? 0)]);
 
-    // Announced episodes and premieres for what you follow or plan to watch, soonest first.
-    const upcoming = pool
-      .filter((x) => x.next_air_date && x.next_air_date >= today && x.status !== "dropped")
-      .sort((p, q) => p.next_air_date.localeCompare(q.next_air_date))
-      .slice(0, 8);
-
     return {
       total: pool.length,
       yearRows,
@@ -133,49 +112,33 @@ export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
       scored,
       genreCount: [...countBy(pool, (x) => x.genres).entries()].sort((p, q) => q[1] - p[1]).slice(0, 8),
       genreAvg: avgBy(pool, (x) => x.genres, 3).sort((p, q) => q.avg - p.avg || q.n - p.n).slice(0, 8),
-      directors: avgBy(watched, (x) => x.directors, 2).sort((p, q) => q.n - p.n || q.avg - p.avg).slice(0, 8),
-      actors: [...countBy(watched, (x) => x.actors).entries()].filter((r) => r[1] > 1).sort((p, q) => q[1] - p[1]).slice(0, 8),
       studios: [...countBy(seen, (x) => x.studios).entries()].filter((r) => r[1] > 1).sort((p, q) => q[1] - p[1]).slice(0, 8),
       seenCount: seen.length,
-      watchedCount: watched.length,
       paired: paired.length,
       avgDiff,
       agree,
       above: [...paired].filter((p) => p.diff > 0).sort((p, q) => q.diff - p.diff).slice(0, 5),
       below: [...paired].filter((p) => p.diff < 0).sort((p, q) => p.diff - q.diff).slice(0, 5),
-      // Watchlist: what's planned, best-rated first.
-      next: pool
-        .filter((x) => x.status === "planned")
-        .sort((p, q) => (q.imdb_rating ?? 0) - (p.imdb_rating ?? 0) || Number(q.recommended) - Number(p.recommended))
-        .slice(0, 8),
       plannedCount: pool.filter((x) => x.status === "planned").length,
-      behind: pool.filter((x) => isSeries(x.kind) && newSeasons(x) > 0).sort((p, q) => newSeasons(q) - newSeasons(p)).slice(0, 8),
       hours: Math.round((filmMinutes + seriesMinutes) / 60),
       filmHours: Math.round(filmMinutes / 60),
       seriesHours: Math.round(seriesMinutes / 60),
       hourRows: hourRows.some((r) => r[1] > 0) ? hourRows : [],
-      upcoming,
       avgRuntime: filmsWithRuntime ? Math.round(filmMinutes / filmsWithRuntime) : null,
       dropped: pool.filter((x) => x.status === "dropped").length,
     };
-  }, [items, scope, t, today]);
+  }, [items, scope, t]);
 
   const chip = (active: boolean) =>
     `rounded-full border px-3 py-1 text-xs font-medium transition ${
-      active ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"
+      active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"
     }`;
   const signed = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
 
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
-        <div>
-          <h2 className="text-lg font-semibold text-[#1f1c17]">
-            <CollapseToggle open={open} onToggle={() => setOpen(!open)}>{t("Deeper look")}</CollapseToggle>
-          </h2>
-          {open ? (<p className="text-xs text-[#6f675b]">{t("Charts and insights for all titles or one type. {n} titles in view.", { n: a.total })}</p>) : null}
-        </div>
-        {open ? (<>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <p className="text-sm text-muted">{t("Charts and insights for all titles or one type. {n} titles in view.", { n: a.total })}</p>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Which titles")}>
           <button type="button" onClick={() => setScope("all")} className={chip(scope === "all")} aria-pressed={scope === "all"}>
             {t("All")}
@@ -186,9 +149,7 @@ export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
             </button>
           ))}
         </div>
-      </>) : null}
-</div>
-      {open ? (<>
+      </div>
 
       {/* Quick facts */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -217,68 +178,55 @@ export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
           },
         ].map((x) => (
           <div key={x.label} className={card}>
-            <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{x.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17]">{x.value}</p>
-            <p className="mt-0.5 text-xs text-[#6f675b]">{x.sub}</p>
+            <p className="text-[11px] font-medium text-subtle">{x.label}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{x.value}</p>
+            <p className="mt-0.5 text-xs text-muted">{x.sub}</p>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0">
         <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("Watched per year")}</h3>
-          <p className="mb-5 text-xs text-[#6f675b]">{t("Titles by the year you watched them")}</p>
+          <h3 className="text-sm font-semibold text-ink">{t("Watched per year")}</h3>
+          <p className="mb-5 text-xs text-muted">{t("Titles by the year you watched them")}</p>
           <VBars rows={a.yearRows} unit="{n} titles" empty="Add “year you watched it” to see this." />
         </div>
         <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("Hours per year")}</h3>
-          <p className="mb-5 text-xs text-[#6f675b]">
+          <h3 className="text-sm font-semibold text-ink">{t("Hours per year")}</h3>
+          <p className="mb-5 text-xs text-muted">
             {a.avgRuntime ? t("Films and series by the year you watched them · avg film {n} min", { n: a.avgRuntime }) : t("Films and series by the year you watched them")}
           </p>
           <VBars rows={a.hourRows} unit="{n} h" empty="Needs runtimes from TMDB and “year you watched it”." />
         </div>
         <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("How you score")}</h3>
-          <p className="mb-5 text-xs text-[#6f675b]">{t("{n} graded titles by score, 1–10", { n: a.scored })}</p>
+          <h3 className="text-sm font-semibold text-ink">{t("How you score")}</h3>
+          <p className="mb-5 text-xs text-muted">{t("{n} graded titles by score, 1–10", { n: a.scored })}</p>
           <VBars rows={a.scored ? a.scoreRows : []} unit="{n} titles" empty="Grade a title to see this." />
         </div>
         <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("By release decade")}</h3>
-          <p className="mb-5 text-xs text-[#6f675b]">{t("When the titles you've seen came out")}</p>
+          <h3 className="text-sm font-semibold text-ink">{t("By release decade")}</h3>
+          <p className="mb-5 text-xs text-muted">{t("When the titles you've seen came out")}</p>
           <VBars rows={a.decadeRows} unit="{n} titles" empty="Release years come from TMDB or your import." />
         </div>
         <div className={card}>
-          <h3 className="mb-3 text-sm font-semibold text-[#1f1c17]">{t("Top genres")}</h3>
+          <h3 className="mb-3 text-sm font-semibold text-ink">{t("Top genres")}</h3>
           {a.genreCount.length ? <HBars rows={a.genreCount} total={a.total} unit="{n} titles" /> : <Empty text="No genres yet." />}
         </div>
         <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("Best-rated genres")}</h3>
-          <p className="mb-3 text-xs text-[#6f675b]">{t("Your average score, genres with 3+ graded titles")}</p>
+          <h3 className="text-sm font-semibold text-ink">{t("Best-rated genres")}</h3>
+          <p className="mb-3 text-xs text-muted">{t("Your average score, genres with 3+ graded titles")}</p>
           {a.genreAvg.length ? <ScoreBars rows={a.genreAvg} /> : <Empty text="Grade more titles to see this." />}
         </div>
         <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("Directors you return to")}</h3>
-          <p className="mb-3 text-xs text-[#6f675b]">{t("2+ watched titles; your average score")}</p>
-          {a.directors.length ? <ScoreBars rows={a.directors} /> : <Empty text="Directors come from TMDB (Fill from TMDB)." />}
-        </div>
-        <div className={card}>
-          <h3 className="mb-3 text-sm font-semibold text-[#1f1c17]">{t("Actors you watch most")}</h3>
-          {a.actors.length ? (
-            <HBars rows={a.actors} total={a.watchedCount} unit="{n} watched titles" />
-          ) : (
-            <Empty text="Shows once an actor appears in two or more watched titles." />
-          )}
-        </div>
-        <div className={card}>
-          <h3 className="mb-3 text-sm font-semibold text-[#1f1c17]">{t("Studios")}</h3>
+          <h3 className="mb-3 text-sm font-semibold text-ink">{t("Studios")}</h3>
           {a.studios.length ? <HBars rows={a.studios} total={a.seenCount} unit="{n} titles" /> : <Empty text="Shows once a studio appears in two or more titles." />}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0">
         <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("You liked more than IMDb")}</h3>
-          <p className="mb-2 text-xs text-[#6f675b]">{t("Your hidden gems: biggest gap above the crowd")}</p>
+          <h3 className="text-sm font-semibold text-ink">{t("You liked more than IMDb")}</h3>
+          <p className="mb-2 text-xs text-muted">{t("Your hidden gems: biggest gap above the crowd")}</p>
           {a.above.length ? (
             <ul>
               {a.above.map(({ x, diff }) => (
@@ -287,7 +235,7 @@ export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
                   t={x}
                   right={
                     <>
-                      <ScoreBadge score={x.score} /> <span className="text-[#8f8676]">IMDb {x.imdb_rating!.toFixed(1)}</span>
+                      <ScoreBadge score={x.score} /> <span className="text-subtle">IMDb {x.imdb_rating!.toFixed(1)}</span>
                       <span className="block font-semibold text-emerald-700">{signed(diff)}</span>
                     </>
                   }
@@ -299,8 +247,8 @@ export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
           )}
         </div>
         <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("You liked less than IMDb")}</h3>
-          <p className="mb-2 text-xs text-[#6f675b]">{t("Overrated for you: biggest gap below the crowd")}</p>
+          <h3 className="text-sm font-semibold text-ink">{t("You liked less than IMDb")}</h3>
+          <p className="mb-2 text-xs text-muted">{t("Overrated for you: biggest gap below the crowd")}</p>
           {a.below.length ? (
             <ul>
               {a.below.map(({ x, diff }) => (
@@ -309,7 +257,7 @@ export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
                   t={x}
                   right={
                     <>
-                      <ScoreBadge score={x.score} /> <span className="text-[#8f8676]">IMDb {x.imdb_rating!.toFixed(1)}</span>
+                      <ScoreBadge score={x.score} /> <span className="text-subtle">IMDb {x.imdb_rating!.toFixed(1)}</span>
                       <span className="block font-semibold text-rose-700">{signed(diff)}</span>
                     </>
                   }
@@ -320,71 +268,7 @@ export function CinemaAnalytics({ items }: { items: CinemaTitle[] }) {
             <Empty text="Nothing yet: needs your score and an IMDb rating." />
           )}
         </div>
-        <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("Watch next")}</h3>
-          <p className="mb-2 text-xs text-[#6f675b]">{t("From your watchlist, highest IMDb rating first")}</p>
-          {a.next.length ? (
-            <ul>
-              {a.next.map((x) => (
-                <MiniRow key={x.id} t={x} right={x.imdb_rating != null ? <span className="text-[#3b352d]">IMDb {x.imdb_rating.toFixed(1)}</span> : null} />
-              ))}
-            </ul>
-          ) : (
-            <Empty text="Mark titles as “Plan to watch” to build your watchlist." />
-          )}
-        </div>
-        <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("New seasons out")}</h3>
-          <p className="mb-2 text-xs text-[#6f675b]">{t("Series with seasons you haven't watched yet")}</p>
-          {a.behind.length ? (
-            <ul>
-              {a.behind.map((x) => (
-                <MiniRow
-                  key={x.id}
-                  t={x}
-                  right={
-                    <span className="text-[#3b352d]">
-                      {x.watched_seasons} / {x.seasons} <span className="ml-1 rounded bg-sky-50 px-1 text-[10px] font-medium text-sky-800">{t("+{n} new", { n: newSeasons(x) })}</span>
-                    </span>
-                  }
-                />
-              ))}
-            </ul>
-          ) : (
-            <Empty text="All caught up — or add seasons watched to your series." />
-          )}
-        </div>
-        <div className={card}>
-          <h3 className="text-sm font-semibold text-[#1f1c17]">{t("Coming soon")}</h3>
-          <p className="mb-2 text-xs text-[#6f675b]">{t("Next episodes and premieres of what you follow or plan to watch")}</p>
-          {a.upcoming.length ? (
-            <ul>
-              {a.upcoming.map((x) => {
-                const days = Math.round((Date.parse(x.next_air_date) - Date.parse(today)) / 86_400_000);
-                return (
-                  <MiniRow
-                    key={x.id}
-                    t={x}
-                    right={
-                      <>
-                        <span className="text-[#3b352d]">
-                          {x.next_episode || t("Premiere")} · {new Date(x.next_air_date).toLocaleDateString(locale, { day: "numeric", month: "short" })}
-                        </span>
-                        <span className="block text-[11px] text-[#8f8676]">
-                          {days === 0 ? t("today") : days === 1 ? t("tomorrow") : t("in {n} days", { n: days })}
-                        </span>
-                      </>
-                    }
-                  />
-                );
-              })}
-            </ul>
-          ) : (
-            <Empty text="Nothing announced yet. Dates come from TMDB and refresh daily." />
-          )}
-        </div>
       </div>
-    </>) : null}
 </section>
   );
 }

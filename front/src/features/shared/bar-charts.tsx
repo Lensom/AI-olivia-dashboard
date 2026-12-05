@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 
-const BAR = "#2a78d6";
+/* Bars are HTML, so they take the theme token (SVG charts set colours as attributes and keep literals). */
+const BAR = "var(--color-accent)";
 
 /**
  * Single-series horizontal bars with the value printed at the end; hover shows the exact share.
@@ -16,11 +17,11 @@ export function HBars({ rows, total, unit }: { rows: [string, number][]; total: 
     <ul className="space-y-1.5">
       {rows.map(([label, n]) => (
         <li key={label} className="group grid grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-2 text-xs" title={`${label}: ${t(unit, { n })} (${Math.round((n / total) * 100)}%)`}>
-          <span className="truncate text-[#3b352d]">{label}</span>
-          <span className="h-3 rounded-r bg-[#f3efe5]">
+          <span className="truncate text-ink-2">{label}</span>
+          <span className="h-3 rounded-r bg-sunken">
             <span className="block h-full rounded-r transition-opacity group-hover:opacity-80" style={{ width: `${(n / max) * 100}%`, background: BAR }} />
           </span>
-          <span className="text-right tabular-nums text-[#6f675b]">{n}</span>
+          <span className="text-right tabular-nums text-muted">{n}</span>
         </li>
       ))}
     </ul>
@@ -31,7 +32,7 @@ export function HBars({ rows, total, unit }: { rows: [string, number][]; total: 
 export function VBars({ rows, unit, empty }: { rows: [string, number][]; unit: string; empty: string }) {
   const t = useT();
   const [hover, setHover] = useState<number | null>(null);
-  if (!rows.length) return <p className="text-xs text-[#8f8676]">{t(empty)}</p>;
+  if (!rows.length) return <p className="text-xs text-subtle">{t(empty)}</p>;
   const max = Math.max(1, ...rows.map((r) => r[1]));
   const peak = rows.findIndex((r) => r[1] === max);
   return (
@@ -45,7 +46,7 @@ export function VBars({ rows, unit, empty }: { rows: [string, number][]; unit: s
             aria-label={`${label}: ${t(unit, { n })}`}
           >
             {hover === i || (hover == null && i === peak) ? (
-              <span className="absolute inset-x-0 -top-0.5 z-10 -translate-y-full text-center text-[11px] font-medium tabular-nums text-[#1f1c17]">
+              <span className="absolute inset-x-0 -top-0.5 z-10 -translate-y-full text-center text-[11px] font-medium tabular-nums text-ink">
                 {n}
               </span>
             ) : null}
@@ -56,14 +57,14 @@ export function VBars({ rows, unit, empty }: { rows: [string, number][]; unit: s
           </div>
         ))}
       </div>
-      <div className="mt-1 flex gap-[2px] text-[10px] tabular-nums text-[#8f8676]">
+      <div className="mt-1 flex gap-[2px] text-[10px] tabular-nums text-subtle">
         {rows.map(([label], i) => (
           <span key={label} className="flex-1 text-center">
             {rows.length <= 12 || i % Math.ceil(rows.length / 10) === 0 || i === rows.length - 1 ? label : ""}
           </span>
         ))}
       </div>
-      <p className="mt-1 h-4 text-[11px] text-[#6f675b]">{hover != null ? `${rows[hover][0]}: ${t(unit, { n: rows[hover][1] })}` : ""}</p>
+      <p className="mt-1 h-4 text-[11px] text-muted">{hover != null ? `${rows[hover][0]}: ${t(unit, { n: rows[hover][1] })}` : ""}</p>
     </div>
   );
 }

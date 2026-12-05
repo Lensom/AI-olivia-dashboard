@@ -76,38 +76,38 @@ export function YearlyActivityVolumeChart({
 
   if (data.length === 0 || !hasAny) {
     return (
-      <article className="flex h-full min-h-[300px] flex-col rounded-2xl border border-black/5 bg-white/90 p-5 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
+      <article className="flex h-full min-h-[300px] flex-col rounded-2xl border border-black/5 bg-white/90 p-5 shadow-card">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-[#1f1c17]">{tr(title)}</h2>
-          <span className="rounded-xl border border-black/10 bg-white/70 px-2.5 py-1 text-[11px] font-medium text-[#6f675b]">
+          <h2 className="text-sm font-semibold text-ink">{tr(title)}</h2>
+          <span className="rounded-xl border border-black/10 bg-white/70 px-2.5 py-1 text-[11px] font-medium text-muted">
             Activities
           </span>
         </div>
-        <p className="mt-1 text-xs text-[#655d51]">{tr(subtitle)}</p>
-        <p className="mt-10 text-center text-sm text-[#7f7668]">{tr("No buy/sell amounts by year yet.")}</p>
+        <p className="mt-1 text-xs text-muted">{tr(subtitle)}</p>
+        <p className="mt-10 text-center text-sm text-subtle">{tr("No buy/sell amounts by year yet.")}</p>
       </article>
     );
   }
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-black/5 bg-white/90 p-5 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
+    <article className="flex h-full flex-col rounded-2xl border border-black/5 bg-white/90 p-5 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-[#1f1c17]">{tr(title)}</h2>
+        <h2 className="text-sm font-semibold text-ink">{tr(title)}</h2>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="flex items-center gap-1.5 text-[11px] text-[#655d51]">
+          <span className="flex items-center gap-1.5 text-[11px] text-muted">
             <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" aria-hidden />
             {tr("Purchases")}
           </span>
-          <span className="flex items-center gap-1.5 text-[11px] text-[#655d51]">
+          <span className="flex items-center gap-1.5 text-[11px] text-muted">
             <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-500" aria-hidden />
             {tr("Sales")}
           </span>
-          <span className="rounded-xl border border-black/10 bg-white/70 px-2.5 py-1 text-[11px] font-medium text-[#6f675b]">
+          <span className="rounded-xl border border-black/10 bg-white/70 px-2.5 py-1 text-[11px] font-medium text-muted">
             Activities
           </span>
         </div>
       </div>
-      <p className="mt-1 text-xs text-[#655d51]">{tr(subtitle)}</p>
+      <p className="mt-1 text-xs text-muted">{tr(subtitle)}</p>
       <svg
         className="mx-auto mt-2 w-full max-w-full"
         viewBox={`0 0 ${viewW} ${viewH}`}

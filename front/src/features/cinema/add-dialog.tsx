@@ -109,19 +109,19 @@ export function AddDialog({ kind, tmdbEnabled, existing, onPick, onOpenExisting,
                 type="button"
                 disabled={picking !== null}
                 onClick={() => (dup ? onOpenExisting(dup) : void pick(r))}
-                className="flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-[#faf8f2] disabled:opacity-60"
+                className="flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-surface disabled:opacity-60"
               >
                 <Poster src={r.poster} title={r.title} className="h-[72px] w-12 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-[#1f1c17]">
-                    {r.title} {r.year ? <span className="font-normal text-[#8f8676]">({r.year})</span> : null}
+                  <span className="block text-sm font-medium text-ink">
+                    {r.title} {r.year ? <span className="font-normal text-subtle">({r.year})</span> : null}
                   </span>
                   {r.original_title && r.original_title !== r.title ? (
-                    <span className="block text-xs text-[#8f8676]">{r.original_title}</span>
+                    <span className="block text-xs text-subtle">{r.original_title}</span>
                   ) : null}
-                  <span className="mt-0.5 line-clamp-2 block text-xs text-[#6f675b]">{r.overview}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-xs text-muted">{r.overview}</span>
                 </span>
-                <span className="shrink-0 text-right text-[11px] text-[#8f8676]">
+                <span className="shrink-0 text-right text-[11px] text-subtle">
                   {dup ? <span className="block font-medium text-emerald-700">✓ {tr("In your list")}</span> : null}
                   {picking === r.tmdb_id ? tr("Loading…") : r.tmdb_rating ? `TMDB ${r.tmdb_rating}` : null}
                   {r.animation && (kind === "film" || kind === "tv") ? <span className="block">{tr("Animation")}</span> : null}
@@ -131,9 +131,9 @@ export function AddDialog({ kind, tmdbEnabled, existing, onPick, onOpenExisting,
           );
         })}
         {tmdbEnabled && q.trim().length >= 2 && !searching && !shown.length && !error ? (
-          <li className="px-2 py-3 text-sm text-[#8f8676]">{tr("Nothing found on TMDB.")}</li>
+          <li className="px-2 py-3 text-sm text-subtle">{tr("Nothing found on TMDB.")}</li>
         ) : null}
-        {searching && !shown.length ? <li className="px-2 py-3 text-sm text-[#8f8676]">{tr("Searching…")}</li> : null}
+        {searching && !shown.length ? <li className="px-2 py-3 text-sm text-subtle">{tr("Searching…")}</li> : null}
       </ul>
 
       <div className="mt-3 border-t border-black/5 pt-3">

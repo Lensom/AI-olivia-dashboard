@@ -8,19 +8,19 @@ export const investingTableScrollWrap = "overflow-x-auto rounded-xl border borde
 export const investingSubsectionStack = "space-y-2";
 
 export const investingToolbarBtn =
-  "rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]";
+  "rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface";
 
 export const investingToolbarBtnSm =
-  "rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]";
+  "rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-medium text-ink-2 hover:bg-surface";
 
 export const investingMetaBadge =
-  "rounded-full border border-black/10 bg-white/70 px-3 py-1 text-xs text-[#6f675b]";
+  "rounded-full border border-black/10 bg-white/70 px-3 py-1 text-xs text-muted";
 
 export const investingPrimarySaveActive =
-  "rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-xs font-medium text-[#f8f4eb] hover:bg-[#2c2923]";
+  "rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper hover:bg-ink-soft";
 
 export const investingPrimarySaveDisabled =
-  "cursor-not-allowed rounded-full bg-black/10 px-3.5 py-1.5 text-xs font-medium text-[#6f675b]";
+  "cursor-not-allowed rounded-full bg-black/10 px-3.5 py-1.5 text-xs font-medium text-muted";
 
 /**
  * A row of chips, badges or buttons that wraps on desktop and becomes one swipeable line on phones
@@ -30,6 +30,6 @@ export const scrollRow = "scroll-row flex flex-wrap items-center gap-2";
 
 const investingTabPillBase = "rounded-full px-3.5 py-1.5 text-xs font-medium transition";
 
-export const investingTabPillActive = `${investingTabPillBase} bg-[#1f1c17] text-[#f8f4eb]`;
+export const investingTabPillActive = `${investingTabPillBase} bg-ink text-paper`;
 
-export const investingTabPillIdle = `${investingTabPillBase} border border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]`;
+export const investingTabPillIdle = `${investingTabPillBase} border border-black/10 bg-white text-ink-2 hover:bg-surface`;

@@ -1,5 +1,7 @@
 "use client";
 
+import { inlineIcon, PencilIcon } from "@/components/layout/icons";
+import type { ReactNode } from "react";
 import { formatUsd, parseUsd } from "@/features/investing/format";
 import { useT, type T } from "@/lib/i18n";
 import type { InvestingPickingRow } from "@/state/investing-store";
@@ -15,22 +17,22 @@ export function signedPct(n: number, digits = 1): string {
   return Number.isFinite(n) ? `${n > 0 ? "+" : ""}${n.toFixed(digits)}%` : "—";
 }
 
-export type Signal = { rank: number; label: string; detail: string; cls: string; icon: string };
+export type Signal = { rank: number; label: string; detail: string; cls: string; icon: ReactNode };
 
 /** Where the price sits against the user's buy zones; rank sorts the best opportunities first. */
 export function buySignal(row: InvestingPickingRow, t: T): Signal {
   const override = row.buy_right_now.trim();
-  if (override) return { rank: 2, label: override, detail: t("Manual note"), cls: "bg-[#f4efe4] text-[#3b352d]", icon: "✎" };
+  if (override) return { rank: 2, label: override, detail: t("Manual note"), cls: "bg-sunken text-ink-2", icon: <PencilIcon className={inlineIcon} /> };
   const px = num(row.current_price);
   const strong = num(row.strong_buy_until);
   const may = num(row.may_buy_until);
-  if (!Number.isFinite(px)) return { rank: 5, label: t("No price"), detail: t("Refresh quotes"), cls: "bg-[#f4efe4] text-[#8f8676]", icon: "…" };
+  if (!Number.isFinite(px)) return { rank: 5, label: t("No price"), detail: t("Refresh quotes"), cls: "bg-sunken text-subtle", icon: "…" };
   if (Number.isFinite(strong) && px <= strong)
     return { rank: 0, label: t("Strong buy"), detail: `${signedPct((px / strong - 1) * 100)} ${t("vs")} ${formatUsd(strong)}`, cls: "bg-emerald-50 text-emerald-800", icon: "▼" };
   if (Number.isFinite(may) && px <= may)
     return { rank: 1, label: t("May buy"), detail: `${signedPct((px / may - 1) * 100)} ${t("vs")} ${formatUsd(may)}`, cls: "bg-amber-50 text-amber-800", icon: "◐" };
   const next = Number.isFinite(may) ? may : strong;
-  if (!Number.isFinite(next)) return { rank: 4, label: t("No zone set"), detail: t("Add buy prices in Edit"), cls: "bg-[#f4efe4] text-[#8f8676]", icon: "–" };
+  if (!Number.isFinite(next)) return { rank: 4, label: t("No zone set"), detail: t("Add buy prices in Edit"), cls: "bg-sunken text-subtle", icon: "–" };
   return { rank: 3, label: t("Wait"), detail: t("needs {pct} to {v}", { pct: signedPct((next / px - 1) * 100), v: formatUsd(next) }), cls: "bg-rose-50 text-rose-800", icon: "■" };
 }
 
@@ -50,7 +52,7 @@ export function ZoneBar({ row, className = "w-36" }: { row: InvestingPickingRow;
   const strong = num(row.strong_buy_until);
   const may = num(row.may_buy_until);
   const levels = [px, strong, may].filter(Number.isFinite);
-  if (!Number.isFinite(px) || levels.length < 2) return <span className="text-xs text-[#b0a79a]">—</span>;
+  if (!Number.isFinite(px) || levels.length < 2) return <span className="text-xs text-subtle">—</span>;
   const lo = Math.min(...levels) * 0.85;
   const hi = Math.max(...levels) * 1.08;
   const x = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
@@ -66,7 +68,7 @@ export function ZoneBar({ row, className = "w-36" }: { row: InvestingPickingRow;
           style={{ left: Number.isFinite(strong) ? x(strong) : "0%", width: `calc(${x(may)} - ${Number.isFinite(strong) ? x(strong) : "0%"})` }}
         />
       ) : null}
-      <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#1f1c17]" style={{ left: x(px) }} />
+      <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-ink" style={{ left: x(px) }} />
     </div>
   );
 }
@@ -93,7 +95,7 @@ export function RangeBar({
   tall?: boolean;
 }) {
   const t = useT();
-  if (low == null || high == null || !(high > low) || !Number.isFinite(price)) return <span className="text-xs text-[#b0a79a]">—</span>;
+  if (low == null || high == null || !(high > low) || !Number.isFinite(price)) return <span className="text-xs text-subtle">—</span>;
   const pos = (v: number) => Math.max(0, Math.min(100, ((v - low) / (high - low)) * 100));
   const s = strong != null && Number.isFinite(strong) ? pos(strong) : 0;
   const m = may != null && Number.isFinite(may) ? pos(may) : s;
@@ -105,7 +107,7 @@ export function RangeBar({
       {s > 0 ? <div className="absolute inset-y-0 left-0 rounded-l-full bg-emerald-400/70" style={{ width: `${s}%` }} /> : null}
       {m > s ? <div className="absolute inset-y-0 bg-amber-300/80" style={{ left: `${s}%`, width: `${m - s}%` }} /> : null}
       <div
-        className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#2a78d6] shadow ${tall ? "h-3.5 w-3.5" : "h-2.5 w-2.5"}`}
+        className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent shadow ${tall ? "h-3.5 w-3.5" : "h-2.5 w-2.5"}`}
         style={{ left: `${pos(price)}%` }}
       />
     </div>

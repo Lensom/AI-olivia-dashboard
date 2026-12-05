@@ -34,8 +34,8 @@ type TasteResponse = {
   created_at: string;
 };
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
-const label = "text-[11px] font-semibold uppercase tracking-wide text-[#8f8676]";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
+const label = "text-[11px] font-semibold text-subtle";
 
 /** Overview card: Gemini reads your taste from your scores and suggests titles you haven't seen. */
 export function CinemaAiPicks() {
@@ -99,10 +99,10 @@ export function CinemaAiPicks() {
             <SparkIcon className="h-4 w-4" />
           </span>
           <div>
-            <h2 id="cinema-ai-title" className="text-sm font-semibold text-[#1f1c17]">
+            <h2 id="cinema-ai-title" className="text-sm font-semibold text-ink">
               <CollapseToggle open={open} onToggle={() => setOpen(!open)}>{t("AI picks for you")}</CollapseToggle>
             </h2>
-            {open ? (<p className="text-xs text-[#8f8676]">{t("Gemini reads your taste from your scores and suggests titles you haven't seen.")}</p>) : null}
+            {open ? (<p className="text-xs text-subtle">{t("Gemini reads your taste from your scores and suggests titles you haven't seen.")}</p>) : null}
           </div>
         </div>
         {open ? (<>
@@ -112,8 +112,8 @@ export function CinemaAiPicks() {
           disabled={busy || saved === undefined || !token}
           className={
             a
-              ? "rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b352d] transition hover:bg-[#faf8f2] disabled:opacity-50"
-              : "inline-flex items-center gap-2 rounded-full bg-[#1f1c17] px-4 py-2 text-xs font-semibold text-[#f8f4eb] transition hover:bg-[#2c2923] disabled:opacity-50"
+              ? "rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-2 transition hover:bg-surface disabled:opacity-50"
+              : "inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-paper transition hover:bg-ink-soft disabled:opacity-50"
           }
         >
           {a ? null : <SparkIcon />}
@@ -131,7 +131,7 @@ export function CinemaAiPicks() {
 
       {busy ? (
         <div className="mt-5 space-y-2.5" role="status" aria-live="polite">
-          <p className="flex items-center gap-2 text-xs text-[#6f675b]">
+          <p className="flex items-center gap-2 text-xs text-muted">
             <span className="h-3 w-3 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" aria-hidden />
             {t("Reading {n} titles and looking for matches on TMDB…", { n: items.length })}
           </p>
@@ -143,12 +143,12 @@ export function CinemaAiPicks() {
         </div>
       ) : a && saved ? (
         <div className="mt-5">
-          <p className="max-w-4xl text-base font-medium leading-snug text-[#1f1c17]">{a.headline}</p>
-          <p className="mt-1.5 max-w-4xl text-sm leading-relaxed text-[#5f584d]">{a.taste}</p>
+          <p className="max-w-4xl text-base font-medium leading-snug text-ink">{a.headline}</p>
+          <p className="mt-1.5 max-w-4xl text-sm leading-relaxed text-muted">{a.taste}</p>
           <div className="mt-4 grid gap-4 lg:grid-cols-3">
-            <div className="rounded-xl bg-[#faf8f2] px-4 py-3">
+            <div className="rounded-xl bg-surface px-4 py-3">
               <p className={label}>{t("You vs IMDb")}</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#3b352d]">{a.vs_crowd}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-2">{a.vs_crowd}</p>
             </div>
             <div className="lg:col-span-2">
               <p className={label}>{t("Patterns")}</p>
@@ -165,14 +165,14 @@ export function CinemaAiPicks() {
                 <li key={`${p.title}-${i}`} className="flex gap-3 rounded-xl border border-black/5 p-3">
                   <Poster src={m?.poster ?? ""} title={m?.title || p.title} className="aspect-[2/3] w-16 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium leading-snug text-[#1f1c17]">
-                      {m?.title || p.title} <span className="font-normal text-[#8f8676]">({m?.year ?? p.year})</span>
+                    <p className="text-sm font-medium leading-snug text-ink">
+                      {m?.title || p.title} <span className="font-normal text-subtle">({m?.year ?? p.year})</span>
                     </p>
-                    <p className="text-[11px] text-[#8f8676]">
+                    <p className="text-[11px] text-subtle">
                       {[t(cinemaKindMeta(p.kind).label), m?.imdb_rating != null ? `IMDb ${m.imdb_rating.toFixed(1)}` : ""].filter(Boolean).join(" · ")}
                     </p>
                     {m?.genres?.length ? <Tags items={m.genres} max={3} className="mt-1" /> : null}
-                    <p className="mt-1.5 text-xs leading-snug text-[#3b352d]">{p.reason}</p>
+                    <p className="mt-1.5 text-xs leading-snug text-ink-2">{p.reason}</p>
                     {owned ? (
                       <p className="mt-2 text-[11px] font-medium text-emerald-700">✓ {t("In your list")}</p>
                     ) : m?.tmdb_id ? (
@@ -180,12 +180,12 @@ export function CinemaAiPicks() {
                         type="button"
                         onClick={() => void addToWatchlist(p, m, i)}
                         disabled={adding !== null}
-                        className="mt-2 rounded-full border border-black/10 bg-white px-3 py-1 text-[11px] font-medium text-[#3b352d] hover:bg-[#faf8f2] disabled:opacity-50"
+                        className="mt-2 rounded-full border border-black/10 bg-white px-3 py-1 text-[11px] font-medium text-ink-2 hover:bg-surface disabled:opacity-50"
                       >
                         {adding === i ? t("Adding…") : `+ ${t("Plan to watch")}`}
                       </button>
                     ) : (
-                      <p className="mt-2 text-[11px] text-[#8f8676]">{t("Not found on TMDB")}</p>
+                      <p className="mt-2 text-[11px] text-subtle">{t("Not found on TMDB")}</p>
                     )}
                   </div>
                 </li>
@@ -193,7 +193,7 @@ export function CinemaAiPicks() {
             })}
           </ul>
 
-          <p className="mt-4 text-[11px] leading-snug text-[#8f8676]">
+          <p className="mt-4 text-[11px] leading-snug text-subtle">
             {[
               modelName(saved.model),
               new Date(saved.created_at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
@@ -204,7 +204,7 @@ export function CinemaAiPicks() {
           </p>
         </div>
       ) : saved === undefined ? null : (
-        <p className="mt-3 max-w-3xl text-xs leading-relaxed text-[#6f675b]">
+        <p className="mt-3 max-w-3xl text-xs leading-relaxed text-muted">
           {t("Get a short read of your taste (favourite genres and directors, how you differ from IMDb) and 10 titles to watch next, each one-click to add to your watchlist.")}
         </p>
       )}

@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
-import { AttentionStrip } from "@/features/investing/attention-strip";
 import { formatUsd, parseUsd } from "@/features/investing/format";
-import { investingPageHref, investingPageLabel } from "@/features/investing/nav";
+import { investingGroupOf, investingPageHref, investingPageLabel, sortInvestingPages } from "@/features/investing/nav";
 import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { useCategories, type Subcategory } from "@/state/categories-store";
 import { useT } from "@/lib/i18n";
@@ -24,14 +23,18 @@ const DESCRIPTION: Record<string, string> = {
   crypto: "BTC / ETH holdings, funding and split rule",
 };
 
-export default function InvestingPage() {
+/**
+ * Every investing page as a tile with a live figure, and the place to reorder them or add your own.
+ * Pages move only inside their group (stocks, money, net worth, notes, then yours), the way the menu shows them.
+ */
+export default function InvestingPagesPage() {
   const { categories, subcategoriesByCategoryId, refreshSubcategories, reorderSubcategories, createSubcategory } =
     useCategories();
   const { holdings, refills, activities, pickingRows, notes } = useInvesting();
   const t = useT();
   const investing = useMemo(() => categories.find((c) => c.slug === "investing"), [categories]);
   const saved = useMemo(
-    () => (investing ? (subcategoriesByCategoryId[investing.id] ?? []) : []),
+    () => sortInvestingPages(investing ? (subcategoriesByCategoryId[investing.id] ?? []) : []),
     [investing, subcategoriesByCategoryId],
   );
 
@@ -83,6 +86,7 @@ export default function InvestingPage() {
   function moveTo(id: number, toIndex: number) {
     const from = tiles.findIndex((s) => s.id === id);
     if (from < 0 || toIndex < 0 || toIndex >= tiles.length || from === toIndex) return;
+    if (investingGroupOf(tiles[from]!.slug) !== investingGroupOf(tiles[toIndex]!.slug)) return;
     const next = [...tiles];
     const [item] = next.splice(from, 1);
     next.splice(toIndex, 0, item!);
@@ -105,16 +109,18 @@ export default function InvestingPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Category")}</p>
-            <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Investing")}</h1>
-            <p className="mt-1.5 text-sm text-[#655d51]">
+            <h1 className="text-3xl font-semibold text-ink">{t("Investing pages")}</h1>
+            <p className="mt-1.5 text-sm text-muted">
               {reordering
-                ? t("Drag tiles (or use the arrows) to set the order. It applies to the sidebar and the Stocks tabs.")
-                : t("What needs your attention, and your investing pages in sidebar order.")}
+                ? t("Drag tiles (or use the arrows) to set the order inside each group. It applies to the menu and the Stocks tabs.")
+                : t("Your investing pages in menu order. Reorder them, or add a page of your own.")}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {busy ? <span className="text-xs text-[#8f8676]">{t("Saving…")}</span> : null}
+            <Link href="/investing/dashboard" className={investingToolbarBtn}>
+              {t("Back to Investing")}
+            </Link>
+            {busy ? <span className="text-xs text-subtle">{t("Saving…")}</span> : null}
             <button
               type="button"
               onClick={() => {
@@ -124,7 +130,7 @@ export default function InvestingPage() {
               }}
               className={
                 reordering
-                  ? "rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-xs font-medium text-[#f8f4eb] hover:bg-[#2c2923]"
+                  ? "rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper hover:bg-ink-soft"
                   : investingToolbarBtn
               }
             >
@@ -134,7 +140,6 @@ export default function InvestingPage() {
         </div>
         {error ? <p className="text-sm text-rose-700">{t(error)}</p> : null}
 
-        {reordering ? null : <AttentionStrip />}
 
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t("Investing pages")}>
           {tiles.map((s, index) => {
@@ -144,18 +149,18 @@ export default function InvestingPage() {
             const body = (
               <>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-[15px] font-semibold text-[#1f1c17]">{label}</span>
+                  <span className="text-[15px] font-semibold text-ink">{label}</span>
                   {reordering ? (
-                    <span className="select-none text-lg leading-none text-[#b0a79a]" aria-hidden>
+                    <span className="select-none text-lg leading-none text-subtle" aria-hidden>
                       ⠿
                     </span>
                   ) : metric[s.slug] ? (
-                    <span className="shrink-0 rounded-full bg-[#f4efe4] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#3b352d]">
+                    <span className="shrink-0 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink-2">
                       {metric[s.slug]}
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-xs text-[#6f675b]">{t(DESCRIPTION[s.slug] ?? "Custom page")}</p>
+                <p className="mt-1 text-xs text-muted">{t(DESCRIPTION[s.slug] ?? "Custom page")}</p>
               </>
             );
             return (
@@ -178,14 +183,14 @@ export default function InvestingPage() {
                   if (draft && draft.map((d) => d.id).join() !== saved.map((d) => d.id).join()) void commit(draft);
                 }}
                 className={[
-                  "rounded-2xl border bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)] transition",
+                  "rounded-2xl border bg-white/90 shadow-card transition",
                   reordering ? "cursor-grab border-dashed border-black/15 active:cursor-grabbing" : "border-black/5",
                   isDragging ? "opacity-50" : "",
                 ].join(" ")}
               >
                 {reordering ? (
                   <div className="flex items-center gap-3 p-4">
-                    <span className="w-5 text-center text-xs tabular-nums text-[#b0a79a]">{index + 1}</span>
+                    <span className="w-5 text-center text-xs tabular-nums text-subtle">{index + 1}</span>
                     <div className="min-w-0 flex-1">{body}</div>
                     <span className="flex flex-col gap-1">
                       {[
@@ -195,12 +200,17 @@ export default function InvestingPage() {
                         <button
                           key={d}
                           type="button"
-                          disabled={busy || index + d < 0 || index + d >= tiles.length}
+                          disabled={
+                            busy ||
+                            index + d < 0 ||
+                            index + d >= tiles.length ||
+                            investingGroupOf(tiles[index + d]!.slug) !== investingGroupOf(s.slug)
+                          }
                           onClick={() => {
                             const next = moveTo(s.id, index + d);
                             if (next) void commit(next);
                           }}
-                          className="rounded-md border border-black/10 bg-white px-1.5 text-xs leading-5 text-[#3b352d] hover:bg-[#faf8f2] disabled:opacity-30"
+                          className="rounded-md border border-black/10 bg-white px-1.5 text-xs leading-5 text-ink-2 hover:bg-surface disabled:opacity-30"
                           aria-label={aria}
                         >
                           {arrow}
@@ -216,7 +226,7 @@ export default function InvestingPage() {
               </li>
             );
           })}
-          {tiles.length === 0 ? <li className="text-sm text-[#8f8676]">{t("Loading pages…")}</li> : null}
+          {tiles.length === 0 ? <li className="text-sm text-subtle">{t("Loading pages…")}</li> : null}
         </ul>
 
         {reordering ? (
@@ -233,12 +243,12 @@ export default function InvestingPage() {
               <button type="button" onClick={() => void addPage()} className={investingToolbarBtn}>
                 {t("Add")}
               </button>
-              <button type="button" onClick={() => setAdding(false)} className="text-xs text-[#6f675b] hover:text-[#1f1c17]">
+              <button type="button" onClick={() => setAdding(false)} className="text-xs text-muted hover:text-ink">
                 {t("Cancel")}
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => setAdding(true)} className="text-xs text-[#6f675b] underline decoration-black/15 underline-offset-2 hover:text-[#1f1c17]">
+            <button type="button" onClick={() => setAdding(true)} className="text-xs text-muted underline decoration-black/15 underline-offset-2 hover:text-ink">
               + {t("Add a custom page")}
             </button>
           )

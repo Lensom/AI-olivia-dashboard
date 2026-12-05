@@ -11,7 +11,7 @@ export const SERIES_ORANGE = "#c8651b";
 const UP = "#059669";
 const DOWN = "#e11d48";
 const GRID = "bg-black/[0.06]";
-const AXIS_TEXT = "text-[10px] tabular-nums text-[#8f8676]";
+const AXIS_TEXT = "text-[10px] tabular-nums text-subtle";
 
 function niceTicks(lo: number, hi: number, count = 4): number[] {
   if (lo === hi) hi = lo + (Math.abs(lo) || 1);
@@ -27,7 +27,7 @@ function niceTicks(lo: number, hi: number, count = 4): number[] {
 function Tooltip({ children, align }: { children: ReactNode; align: "left" | "center" | "right" }) {
   const pos = align === "left" ? "left-0" : align === "right" ? "right-0" : "left-1/2 -translate-x-1/2";
   return (
-    <div className={`pointer-events-none absolute top-0 z-20 w-max max-w-[240px] rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] leading-snug text-[#3b352d] shadow-[0_6px_20px_rgba(18,16,13,0.12)] ${pos}`}>
+    <div className={`pointer-events-none absolute top-0 z-20 w-max max-w-[240px] rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] leading-snug text-ink-2 shadow-pop ${pos}`}>
       {children}
     </div>
   );
@@ -52,7 +52,7 @@ export function BarChart({
   const periods = useMemo(() => [...new Set(series.flatMap((s) => s.points.map((p) => p.period)))].sort(), [series]);
   const lookup = useMemo(() => series.map((s) => new Map(s.points.map((p) => [p.period, p.value]))), [series]);
 
-  if (!periods.length) return <p className={`flex h-44 items-center justify-center text-xs text-[#8f8676]`}>{t("No data reported.")}</p>;
+  if (!periods.length) return <p className={`flex h-44 items-center justify-center text-xs text-subtle`}>{t("No data reported.")}</p>;
 
   const values = series.flatMap((s) => s.points.map((p) => p.value));
   const ticks = niceTicks(Math.min(0, ...values), Math.max(0, ...values));
@@ -89,7 +89,7 @@ export function BarChart({
                   onMouseEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
-                  className={`relative flex min-w-0 flex-1 justify-center gap-0.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-[#2a78d6] ${active === i ? "bg-black/[0.03]" : ""}`}
+                  className={`relative flex min-w-0 flex-1 justify-center gap-0.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-accent ${active === i ? "bg-black/[0.03]" : ""}`}
                 >
                   {series.map((s, k) => {
                     const v = lookup[k].get(period);
@@ -110,7 +110,7 @@ export function BarChart({
                   })}
                   {active === i ? (
                     <Tooltip align={i < periods.length / 3 ? "left" : i >= (periods.length * 2) / 3 ? "right" : "center"}>
-                      <p className="font-semibold text-[#1f1c17]">{label}</p>
+                      <p className="font-semibold text-ink">{label}</p>
                       {series.map((s, k) => (
                         <p key={s.name} className="flex items-center gap-1.5 whitespace-nowrap tabular-nums">
                           {series.length > 1 ? <span className="h-2 w-2 rounded-sm" style={{ background: s.color }} aria-hidden /> : null}
@@ -137,7 +137,7 @@ export function BarChart({
         </div>
       </div>
       {series.length > 1 ? (
-        <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-[#6f675b]">
+        <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-muted">
           {series.map((s) => (
             <span key={s.name} className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-sm" style={{ background: s.color }} aria-hidden />
@@ -194,7 +194,7 @@ export function PriceChart({
   }, [points, marks]);
 
   if (points.length < 2) {
-    return <p className={`flex items-center justify-center text-xs text-[#8f8676] ${height}`}>{loading ? t("Loading…") : t("No price history.")}</p>;
+    return <p className={`flex items-center justify-center text-xs text-subtle ${height}`}>{loading ? t("Loading…") : t("No price history.")}</p>;
   }
 
   const closes = points.map((p) => p[1]);
@@ -266,9 +266,9 @@ export function PriceChart({
               <div className="pointer-events-none absolute inset-0">
                 <div className="absolute top-0" style={px(active) < 50 ? { left: `calc(${px(active)}% + 10px)` } : { right: `calc(${100 - px(active)}% + 10px)` }}>
                   <div className="relative">
-                    <div className="w-max max-w-[240px] rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] leading-snug text-[#3b352d] shadow-[0_6px_20px_rgba(18,16,13,0.12)]">
-                      <p className="font-semibold tabular-nums text-[#1f1c17]">{format(closes[active])}</p>
-                      <p className="text-[#8f8676]">{dateText(points[active][0], true)}</p>
+                    <div className="w-max max-w-[240px] rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[11px] leading-snug text-ink-2 shadow-pop">
+                      <p className="font-semibold tabular-nums text-ink">{format(closes[active])}</p>
+                      <p className="text-subtle">{dateText(points[active][0], true)}</p>
                       {activeMarks.map((m) => (
                         <p key={m.kind} className="mt-0.5 tabular-nums">
                           {t(m.kind === "buy" ? "Insiders bought {v}" : "Insiders sold {v}", { v: markFormat ? markFormat(m.value) : format(m.value) })}
@@ -291,12 +291,12 @@ export function PriceChart({
         </div>
       </div>
       {visibleLevels.length ? (
-        <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-[#6f675b]">
+        <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-muted">
           {visibleLevels.map((l) => (
             <span key={l.name} className="inline-flex items-center gap-1.5 tabular-nums">
               <span className="w-4 border-t-2 border-dashed" style={{ borderColor: l.color }} aria-hidden />
               {l.name} {format(l.value)}
-              {l.value < lo || l.value > hi ? <span className="text-[#8f8676]">({t("outside this period")})</span> : null}
+              {l.value < lo || l.value > hi ? <span className="text-subtle">({t("outside this period")})</span> : null}
             </span>
           ))}
         </div>

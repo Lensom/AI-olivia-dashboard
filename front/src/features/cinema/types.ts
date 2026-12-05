@@ -222,13 +222,13 @@ export function sameTitle(a: Pick<CinemaTitle, "title" | "year">, b: Pick<Cinema
 
 // Notion-like tag colours, picked by the tag's name so the same genre or actor always looks the same.
 const TAG_COLORS = [
-  "bg-[#f5e9d6] text-[#7a4f12]",
-  "bg-[#e3eefb] text-[#1f4f8a]",
-  "bg-[#f8e4ec] text-[#8a2550]",
-  "bg-[#e2f3ea] text-[#1d6b45]",
-  "bg-[#ece6fa] text-[#4b3596]",
-  "bg-[#fbe7df] text-[#8f3a1b]",
-  "bg-[#eeeeec] text-[#4a4741]",
+  "bg-tag-amber text-tag-amber-ink",
+  "bg-tag-blue text-tag-blue-ink",
+  "bg-tag-pink text-tag-pink-ink",
+  "bg-tag-green text-tag-green-ink",
+  "bg-tag-violet text-tag-violet-ink",
+  "bg-tag-rust text-tag-rust-ink",
+  "bg-tag-grey text-tag-grey-ink",
 ];
 
 export function tagColor(name: string): string {

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon, inlineIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MonthlyTotalChart, type MonthlyTotalPoint } from "@/features/investing/charts/monthly-total-chart";
@@ -79,9 +80,9 @@ function freshStart(): TotalData {
   };
 }
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 const input =
-  "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-[#2f2922] outline-none placeholder:text-[#b0a79a] focus:border-black/20 focus:bg-white";
+  "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20 focus:bg-white";
 
 function formatMonth(ym: string, short: boolean, locale: string): string {
   const [y, m] = ym.split("-").map(Number);
@@ -94,7 +95,7 @@ function formatMonth(ym: string, short: boolean, locale: string): string {
 }
 
 function tone(n: number | null | undefined): string {
-  if (n == null || n === 0) return "text-[#1f1c17]";
+  if (n == null || n === 0) return "text-ink";
   return n > 0 ? "text-emerald-700" : "text-rose-700";
 }
 /** "₴1,051,133" / "1 051 133 ₴": whole hryvnias unless there are kopecks. */
@@ -268,7 +269,7 @@ export default function InvestingTotalPage() {
   if (!data) {
     return (
       <div className={investingPageStack}>
-        <p className="text-sm text-[#8f8676]">{tr(saveError ?? "Loading…")}</p>
+        <p className="text-sm text-subtle">{tr(saveError ?? "Loading…")}</p>
       </div>
     );
   }
@@ -285,9 +286,8 @@ export default function InvestingTotalPage() {
     <div className={investingPageStack}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{tr("Investing")}</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{tr("Total")}</h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#655d51]">
+          <h1 className="text-3xl font-semibold text-ink">{tr("Net worth")}</h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-muted">
             {tr("Everything you own in one number: stocks and crypto live from the app, bank accounts and cash in any currency at official NBU rates, minus debts. Record it once a month to build your history.")}
           </p>
         </div>
@@ -309,7 +309,7 @@ export default function InvestingTotalPage() {
             <select
               value={recordTarget}
               onChange={(e) => setRecordPick(e.target.value)}
-              className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs text-[#3b352d]"
+              className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs text-ink-2"
               aria-label={tr("Month to record")}
             >
               {recordable.map((ym) => (
@@ -335,7 +335,7 @@ export default function InvestingTotalPage() {
                 onClick={() => setMode(m)}
                 className={[
                   "rounded-full px-3 py-1.5 text-xs font-medium capitalize transition",
-                  mode === m ? "bg-[#f3efe5] text-[#1f1c17]" : "text-[#6f675b] hover:bg-[#faf8f2]",
+                  mode === m ? "bg-sunken text-ink" : "text-muted hover:bg-surface",
                 ].join(" ")}
               >
                 {m === "view" ? tr("View") : tr("Edit")}
@@ -368,9 +368,9 @@ export default function InvestingTotalPage() {
       {/* Phones: net worth and the 12-month change full width, the month and year changes side by side. */}
       <section className="grid grid-cols-2 gap-3 [&>*]:min-w-0 sm:gap-4 xl:grid-cols-4">
         <article className={`${card} col-span-2 sm:col-span-1`}>
-          <p className="text-xs text-[#7f7668]">{tr("Net worth")}</p>
-          <p className="mt-1.5 text-3xl font-semibold tabular-nums text-[#1f1c17]">{formatUsd(sums.net)}</p>
-          <p className="mt-1 text-xs text-[#6f675b]">
+          <p className="text-xs text-subtle">{tr("Net worth")}</p>
+          <p className="mt-1.5 text-3xl font-semibold tabular-nums text-ink">{formatUsd(sums.net)}</p>
+          <p className="mt-1 text-xs text-muted">
             {tr("Assets {v}", { v: formatUsd(sums.assets) })}
             {sums.by.owed_to_me || sums.by.i_owe ? ` · ${tr("debts {v}", { v: signedUsd(sums.by.owed_to_me - sums.by.i_owe) })}` : ""}
           </p>
@@ -383,9 +383,9 @@ export default function InvestingTotalPage() {
           const diff = base ? sums.net - base.total_usd : null;
           return (
             <article key={label} className={`${card} ${label === tr("Last 12 months") ? "col-span-2 sm:col-span-1" : ""}`}>
-              <p className="text-xs text-[#7f7668]">{label}</p>
+              <p className="text-xs text-subtle">{label}</p>
               <p className={`mt-1.5 text-xl font-semibold tabular-nums ${tone(diff)}`}>{diff == null ? "—" : signedUsd(diff)}</p>
-              <p className="mt-1 text-xs text-[#6f675b]">
+              <p className="mt-1 text-xs text-muted">
                 {diff != null && base!.total_usd > 0 ? (
                   <span className={`font-semibold ${tone(diff)}`}>{signedPct((diff / base!.total_usd) * 100)} </span>
                 ) : null}
@@ -420,7 +420,7 @@ export default function InvestingTotalPage() {
         >
           <div className={`${investingTableScrollWrap} mt-3`}>
             <table className={`stack-table w-full ${mode === "edit" ? "min-w-[720px]" : "min-w-[520px]"} border-collapse text-left text-sm`}>
-              <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+              <thead className="bg-sunken text-xs text-subtle">
                 <tr>
                   <th className="px-3 py-2 font-medium">{tr("Account")}</th>
                   <th className="px-3 py-2 font-medium">{tr("Group")}</th>
@@ -497,7 +497,7 @@ export default function InvestingTotalPage() {
                             ) : null}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-[#6f675b]">{formatUsd(usd)}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-muted">{formatUsd(usd)}</td>
                         <td className="px-2 py-2 text-right">
                           <button
                             type="button"
@@ -511,13 +511,13 @@ export default function InvestingTotalPage() {
                     );
                   }
                   return (
-                    <tr key={a.id} className="border-t border-black/5 hover:bg-[#faf8f2]">
-                      <td className="px-3 py-2.5 font-medium text-[#1f1c17]">
+                    <tr key={a.id} className="border-t border-black/5 hover:bg-surface">
+                      <td className="px-3 py-2.5 font-medium text-ink">
                         {a.name || "—"}
                         {live ? <span className="ml-1.5 rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">{tr("LIVE")}</span> : null}
                       </td>
-                      <td className="px-3 py-2.5 text-xs text-[#6f675b]">{tr(CATEGORY_LABEL[a.category])}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[#3b352d]">
+                      <td className="px-3 py-2.5 text-xs text-muted">{tr(CATEGORY_LABEL[a.category])}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-ink-2">
                         {live ? (
                           <Link href={a.source === "stocks" ? "/investing/holdings" : "/investing/crypto"} className="text-xs underline decoration-black/15 underline-offset-2">
                             {tr("from {where}", { where: tr(a.source === "stocks" ? (brokerCashUsd > 0 ? "Portfolio + cash" : "Portfolio") : "Crypto") })}
@@ -526,10 +526,10 @@ export default function InvestingTotalPage() {
                           `${parseCryptoAmount(a.amount).toLocaleString(locale, { maximumFractionDigits: 2 })} ${CURRENCY_SIGN[a.currency] ?? a.currency}`
                         )}
                       </td>
-                      <td className={`whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums ${a.category === "i_owe" && usd > 0 ? "text-rose-700" : "text-[#1f1c17]"}`}>
-                        {missingRate ? <span title={tr("No rate for this currency — add an override")}>⚠ {tr("no rate")}</span> : `${a.category === "i_owe" && usd > 0 ? "−" : ""}${formatUsd(usd)}`}
+                      <td className={`whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums ${a.category === "i_owe" && usd > 0 ? "text-rose-700" : "text-ink"}`}>
+                        {missingRate ? <span title={tr("No rate for this currency — add an override")}><AlertIcon className={`${inlineIcon} mr-1`} />{tr("no rate")}</span> : `${a.category === "i_owe" && usd > 0 ? "−" : ""}${formatUsd(usd)}`}
                       </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-[#6f675b]">
+                      <td className="px-3 py-2.5 text-right tabular-nums text-muted">
                         {isDebt || sums.assets <= 0 ? "—" : `${((usd / sums.assets) * 100).toFixed(1)}%`}
                       </td>
                     </tr>
@@ -537,7 +537,7 @@ export default function InvestingTotalPage() {
                 })}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-black/15 bg-[#f6f3ea] font-semibold text-[#1f1c17]">
+                <tr className="border-t-2 border-black/15 bg-background font-semibold text-ink">
                   <td className="px-3 py-2" colSpan={3}>
                     {tr("Net worth")}
                   </td>
@@ -547,7 +547,7 @@ export default function InvestingTotalPage() {
               </tfoot>
             </table>
           </div>
-          <p className="mt-2 text-[11px] text-[#8f8676]">
+          <p className="mt-2 text-[11px] text-subtle">
             {tr("Net worth = stocks + savings + crypto + owed to me − I owe. Shares are of assets (debts excluded).")}
           </p>
         </CollapsibleCard>
@@ -562,12 +562,12 @@ export default function InvestingTotalPage() {
                 return (
                   <div key={g.key}>
                     <div className="flex items-baseline justify-between gap-2 text-sm">
-                      <span className="inline-flex items-center gap-1.5 text-[#2f2922]">
+                      <span className="inline-flex items-center gap-1.5 text-ink-soft">
                         <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.color }} />
                         {tr(g.label)}
                       </span>
-                      <span className="text-xs tabular-nums text-[#6f675b]">
-                        <span className="font-semibold text-[#1f1c17]">{pct.toFixed(1)}%</span> · {formatUsd(sums.by[g.key]!)} ·{" "}
+                      <span className="text-xs tabular-nums text-muted">
+                        <span className="font-semibold text-ink">{pct.toFixed(1)}%</span> · {formatUsd(sums.by[g.key]!)} ·{" "}
                         {mode === "edit" ? (
                           <input
                             value={String(goal)}
@@ -584,16 +584,16 @@ export default function InvestingTotalPage() {
                     </div>
                     <div className="relative mt-1 h-2 rounded-full bg-black/5">
                       <div className="h-2 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: g.color }} />
-                      <div className="absolute -top-1 h-4 w-0.5 bg-[#1f1c17]" style={{ left: `${Math.min(100, goal)}%` }} title={tr("Goal {v}%", { v: goal })} />
+                      <div className="absolute -top-1 h-4 w-0.5 bg-ink" style={{ left: `${Math.min(100, goal)}%` }} title={tr("Goal {v}%", { v: goal })} />
                     </div>
                   </div>
                 );
               })}
             </div>
             {Math.abs(goalsSum - 100) > 0.5 ? (
-              <p className="mt-3 text-xs text-amber-800">⚠ {tr("Goals add up to {v}%, not 100%.", { v: goalsSum })}</p>
+              <p className="mt-3 text-xs text-amber-800"><AlertIcon className={`${inlineIcon} mr-1`} />{tr("Goals add up to {v}%, not 100%.", { v: goalsSum })}</p>
             ) : underweight && underweight.gap > 1 ? (
-              <p className="mt-3 text-xs text-[#3b352d]">
+              <p className="mt-3 text-xs text-ink-2">
                 {tr("Furthest below goal: {group} by {pp} pp — reaching {goal}% would take about {v} more at today’s total.", {
                   group: tr(underweight.g.label),
                   pp: underweight.gap.toFixed(1),
@@ -625,8 +625,8 @@ export default function InvestingTotalPage() {
                   const used = override ?? official;
                   return (
                     <tr key={c} className="border-t border-black/5">
-                      <td className="py-1.5 font-medium text-[#1f1c17]">{c}</td>
-                      <td className="py-1.5 text-right text-[#3b352d]">
+                      <td className="py-1.5 font-medium text-ink">{c}</td>
+                      <td className="py-1.5 text-right text-ink-2">
                         {used ? (used >= 1 ? `1 ${c} = $${used.toFixed(4)}` : `$1 = ${(1 / used).toFixed(2)} ${c}`) : "—"}
                         {override != null ? <span className="ml-1 text-[11px] text-amber-700">{tr("override")}</span> : null}
                       </td>
@@ -654,7 +654,7 @@ export default function InvestingTotalPage() {
                 })}
               </tbody>
             </table>
-            {mode === "edit" ? <p className="mt-2 text-[11px] text-[#8f8676]">{tr("Override = USD per 1 unit. Leave empty to use NBU.")}</p> : null}
+            {mode === "edit" ? <p className="mt-2 text-[11px] text-subtle">{tr("Override = USD per 1 unit. Leave empty to use NBU.")}</p> : null}
           </CollapsibleCard>
 
           {/* Spent by year: figures typed in by hand, one row a year. */}
@@ -680,11 +680,11 @@ export default function InvestingTotalPage() {
             }
           >
             {data.expenses.length === 0 ? (
-              <p className="mt-4 text-sm text-[#8f8676]">{tr("No years yet — switch to Edit and press Add year.")}</p>
+              <p className="mt-4 text-sm text-subtle">{tr("No years yet — switch to Edit and press Add year.")}</p>
             ) : (
               <div className={`${investingTableScrollWrap} mt-4`}>
                 <table className="w-full border-collapse text-left text-sm tabular-nums">
-                  <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+                  <thead className="bg-sunken text-xs text-subtle">
                     <tr>
                       <th className="px-3 py-2 font-medium">{tr("Year")}</th>
                       <th className="px-3 py-2 text-right font-medium">{tr("Spent")}</th>
@@ -694,7 +694,7 @@ export default function InvestingTotalPage() {
                   <tbody>
                     {(mode === "edit" ? data.expenses : [...data.expenses].sort((a, b) => a.year - b.year)).map((e) => (
                       <tr key={e.id} className="border-t border-black/5">
-                        <td className="px-3 py-2 font-medium text-[#1f1c17]">
+                        <td className="px-3 py-2 font-medium text-ink">
                           {mode === "edit" ? (
                             <input
                               type="number"
@@ -709,7 +709,7 @@ export default function InvestingTotalPage() {
                             e.year
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right text-[#1f1c17]">
+                        <td className="px-3 py-2 text-right text-ink">
                           {mode === "edit" ? (
                             <input
                               defaultValue={e.amount_uah ? String(e.amount_uah) : ""}
@@ -767,13 +767,13 @@ export default function InvestingTotalPage() {
             <MonthlyTotalChart data={chart} />
           </div>
         ) : (
-          <p className="mt-4 text-sm text-[#8f8676]">{tr("No months yet — press Record to add this month.")}</p>
+          <p className="mt-4 text-sm text-subtle">{tr("No months yet — press Record to add this month.")}</p>
         )}
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
           <div className={`${investingTableScrollWrap} max-h-[420px] overflow-y-auto`}>
             <table className={`${mode === "edit" ? "stack-table" : ""} w-full border-collapse text-left text-sm tabular-nums sm:min-w-[460px]`}>
-              <thead className="sticky top-0 bg-[#f4efe4] text-xs text-[#7f7668]">
+              <thead className="sticky top-0 bg-sunken text-xs text-subtle">
                 <tr>
                   <th className="px-3 py-2 font-medium">{tr("Month")}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr("Total")}</th>
@@ -788,7 +788,7 @@ export default function InvestingTotalPage() {
                   const change = prev ? m.total_usd - prev.total_usd : null;
                   return (
                     <tr key={m.id} className="border-t border-black/5">
-                      <td className="px-3 py-2 text-[#1f1c17]">
+                      <td className="px-3 py-2 text-ink">
                         {mode === "edit" ? (
                           <input
                             type="month"
@@ -799,11 +799,11 @@ export default function InvestingTotalPage() {
                         ) : (
                           <>
                             {monthLabel(m.month)}
-                            {Object.keys(m.breakdown).length ? <span className="ml-1.5 text-[10px] text-[#8f8676]" title={tr("Recorded from the page with a breakdown")}>●</span> : null}
+                            {Object.keys(m.breakdown).length ? <span className="ml-1.5 text-[10px] text-subtle" title={tr("Recorded from the page with a breakdown")}>●</span> : null}
                           </>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right text-[#1f1c17]">
+                      <td className="px-3 py-2 text-right text-ink">
                         {mode === "edit" ? (
                           <input
                             value={String(m.total_usd)}
@@ -834,7 +834,7 @@ export default function InvestingTotalPage() {
 
           <div className={investingTableScrollWrap}>
             <table className="w-full border-collapse text-left text-sm tabular-nums">
-              <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+              <thead className="bg-sunken text-xs text-subtle">
                 <tr>
                   <th className="px-3 py-2 font-medium">{tr("Year")}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr("Year-end")}</th>
@@ -844,11 +844,11 @@ export default function InvestingTotalPage() {
               <tbody>
                 {yearEnds.map((y) => (
                   <tr key={y.year} className="border-t border-black/5">
-                    <td className="px-3 py-2 font-medium text-[#1f1c17]">
+                    <td className="px-3 py-2 font-medium text-ink">
                       {y.year}
-                      {y.m.month.slice(5) !== "12" ? <span className="ml-1 text-[11px] font-normal text-[#8f8676]">({tr("to {month}", { month: monthLabel(y.m.month, true) })})</span> : null}
+                      {y.m.month.slice(5) !== "12" ? <span className="ml-1 text-[11px] font-normal text-subtle">({tr("to {month}", { month: monthLabel(y.m.month, true) })})</span> : null}
                     </td>
-                    <td className="px-3 py-2 text-right text-[#1f1c17]">{formatUsd(y.m.total_usd)}</td>
+                    <td className="px-3 py-2 text-right text-ink">{formatUsd(y.m.total_usd)}</td>
                     <td className={`px-3 py-2 text-right ${tone(y.change)}`}>
                       {y.change == null ? "—" : `${signedUsd(y.change)} (${signedPct(y.changePct)})`}
                     </td>

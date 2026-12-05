@@ -7,17 +7,17 @@ import { investingTableScrollWrap, investingToolbarBtn } from "@/features/invest
 import { useLocale, useT } from "@/lib/i18n";
 import { type CryptoDoc, type CryptoTrade, useCrypto } from "@/state/crypto-store";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 const field =
   "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-base outline-none focus:border-black/25 sm:text-sm";
-const th = "px-3 py-2.5 text-xs font-medium text-[#7f7668]";
+const th = "px-3 py-2.5 text-xs font-medium text-subtle";
 const td = "px-3 py-2.5 align-middle tabular-nums";
 const primaryBtn =
-  "rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-xs font-medium text-[#f8f4eb] hover:bg-[#2c2923] disabled:opacity-40";
-const linkBtn = "text-xs text-[#6f675b] underline decoration-black/15 underline-offset-2 hover:text-[#1f1c17]";
+  "rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper hover:bg-ink-soft disabled:opacity-40";
+const linkBtn = "text-xs text-muted underline decoration-black/15 underline-offset-2 hover:text-ink";
 
 function tone(n: number | null | undefined): string {
-  if (n == null || Math.abs(n) < 0.005) return "text-[#1f1c17]";
+  if (n == null || Math.abs(n) < 0.005) return "text-ink";
   return n > 0 ? "text-emerald-700" : "text-rose-700";
 }
 const signedUsd = (n: number | null) => (n == null ? "—" : `${n > 0 ? "+" : ""}${formatCryptoUsd(n)}`);
@@ -33,7 +33,7 @@ export default function CryptoPage() {
   const hasPrices = positions.some((p) => p.price != null);
 
   if (isCryptoLoading && doc.trades.length === 0) {
-    return <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>;
+    return <p className="text-sm text-subtle">{t("Loading…")}</p>;
   }
 
   return (
@@ -82,9 +82,9 @@ function Stat({ label, value, valueTone, sub }: { label: string; value: string; 
   const t = useT();
   return (
     <div className="min-w-0">
-      <p className="text-xs text-[#7f7668]">{t(label)}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums ${valueTone ?? "text-[#1f1c17]"}`}>{value}</p>
-      {sub ? <p className="mt-0.5 text-xs text-[#6f675b]">{sub}</p> : null}
+      <p className="text-xs text-subtle">{t(label)}</p>
+      <p className={`mt-1 text-2xl font-semibold tabular-nums ${valueTone ?? "text-ink"}`}>{value}</p>
+      {sub ? <p className="mt-0.5 text-xs text-muted">{sub}</p> : null}
     </div>
   );
 }
@@ -93,12 +93,12 @@ function CoinsTable({ positions }: { positions: ReturnType<typeof buildCoinPosit
   const t = useT();
   const locale = useLocale();
   if (positions.length === 0) {
-    return <p className={`${card} text-sm text-[#655d51]`}>{t("No buys yet. Add one below or import your Binance order history.")}</p>;
+    return <p className={`${card} text-sm text-muted`}>{t("No buys yet. Add one below or import your Binance order history.")}</p>;
   }
   return (
     <div className={`${investingTableScrollWrap} bg-white/90`}>
       <table className="stack-table w-full min-w-[640px] border-collapse text-sm">
-        <thead className="bg-[#f4efe4]">
+        <thead className="bg-sunken">
           <tr>
             <th className={`${th} text-left`}>{t("Coin")}</th>
             <th className={`${th} text-right`}>{t("Amount")}</th>
@@ -112,23 +112,23 @@ function CoinsTable({ positions }: { positions: ReturnType<typeof buildCoinPosit
           {positions.map((p) => (
             <tr key={p.coin} className="border-t border-black/5">
               <td className={`${td} text-left`}>
-                <span className="font-semibold text-[#1f1c17]">{p.coin}</span>{" "}
-                {p.name !== p.coin ? <span className="text-xs text-[#8f8676]">{p.name}</span> : null}
+                <span className="font-semibold text-ink">{p.coin}</span>{" "}
+                {p.name !== p.coin ? <span className="text-xs text-subtle">{p.name}</span> : null}
               </td>
-              <td className={`${td} text-right text-[#3b352d]`}>{p.amount.toLocaleString(locale, { maximumFractionDigits: 8 })}</td>
-              <td className={`${td} text-right text-[#3b352d]`}>
+              <td className={`${td} text-right text-ink-2`}>{p.amount.toLocaleString(locale, { maximumFractionDigits: 8 })}</td>
+              <td className={`${td} text-right text-ink-2`}>
                 {p.price != null ? formatCryptoUsd(p.price) : "—"}
-                <span className={`block text-[11px] ${p.dayPct == null ? "text-[#8f8676]" : tone(p.dayPct)}`}>
+                <span className={`block text-[11px] ${p.dayPct == null ? "text-subtle" : tone(p.dayPct)}`}>
                   {t("{v} today", { v: signedPct(p.dayPct, 2) })}
                 </span>
               </td>
-              <td className={`${td} text-right font-medium text-[#1f1c17]`}>
+              <td className={`${td} text-right font-medium text-ink`}>
                 {p.value != null ? formatCryptoUsd(p.value) : "—"}
-                {p.value != null ? <span className="block text-[11px] font-normal text-[#8f8676]">{p.weight.toFixed(0)}%</span> : null}
+                {p.value != null ? <span className="block text-[11px] font-normal text-subtle">{p.weight.toFixed(0)}%</span> : null}
               </td>
-              <td className={`${td} text-right text-[#3b352d]`}>
+              <td className={`${td} text-right text-ink-2`}>
                 {p.avgPrice != null ? formatCryptoUsd(p.avgPrice) : "—"}
-                <span className="block text-[11px] text-[#8f8676]">{t("{n} buys", { n: p.buys })}</span>
+                <span className="block text-[11px] text-subtle">{t("{n} buys", { n: p.buys })}</span>
               </td>
               <td className={`${td} text-right`}>
                 <span className={`font-semibold ${tone(p.pnl)}`}>{signedUsd(p.pnl)}</span>
@@ -162,8 +162,8 @@ function SplitCard({ doc, edit, positions }: { doc: CryptoDoc; edit: Edit; posit
 
   return (
     <section className={card}>
-      <h2 className="text-sm font-semibold text-[#1f1c17]">{t("BTC / ETH split")}</h2>
-      <div className="mt-3 space-y-2 text-xs text-[#6f675b]">
+      <h2 className="text-sm font-semibold text-ink">{t("BTC / ETH split")}</h2>
+      <div className="mt-3 space-y-2 text-xs text-muted">
         {[
           { label: "Now", btc: now },
           { label: "Target", btc: target },
@@ -173,8 +173,8 @@ function SplitCard({ doc, edit, positions }: { doc: CryptoDoc; edit: Edit; posit
             <div className="flex h-2.5 overflow-hidden rounded-full bg-black/5">
               {row.btc != null ? (
                 <>
-                  <div className="bg-[#eda100]" style={{ width: `${row.btc * 100}%` }} />
-                  <div className="bg-[#6250d6]" style={{ width: `${(1 - row.btc) * 100}%` }} />
+                  <div className="bg-gold" style={{ width: `${row.btc * 100}%` }} />
+                  <div className="bg-chart-alt" style={{ width: `${(1 - row.btc) * 100}%` }} />
                 </>
               ) : null}
             </div>
@@ -184,7 +184,7 @@ function SplitCard({ doc, edit, positions }: { doc: CryptoDoc; edit: Edit; posit
           </div>
         ))}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-[#3b352d]">
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2">
         <label className="flex items-center gap-2">
           {t("Target BTC, %")}
           <input
@@ -196,7 +196,7 @@ function SplitCard({ doc, edit, positions }: { doc: CryptoDoc; edit: Edit; posit
             inputMode="numeric"
           />
         </label>
-        <span className="text-[#c9c1b3]">·</span>
+        <span className="text-subtle">·</span>
         <label className="flex items-center gap-2">
           {t("Next deposit, $")}
           <input value={deposit} onChange={(e) => setDeposit(e.target.value)} className={`${field} w-24 text-center tabular-nums`} inputMode="decimal" />
@@ -270,7 +270,7 @@ function Buys({ doc, edit }: { doc: CryptoDoc; edit: Edit }) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-[#1f1c17]">{t("Buys")}</h2>
+        <h2 className="text-base font-semibold text-ink">{t("Buys")}</h2>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => fileRef.current?.click()} disabled={importing} className={`${investingToolbarBtn} disabled:opacity-50`}>
             {importing ? t("Importing…") : t("Import from Binance")}
@@ -285,10 +285,10 @@ function Buys({ doc, edit }: { doc: CryptoDoc; edit: Edit }) {
           <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
         </div>
       </div>
-      <p className="text-xs text-[#8f8676]">
+      <p className="text-xs text-subtle">
         {t("Binance: Orders → Spot Order → Order History → Export. Buys already here are matched, not added twice.")}
       </p>
-      {note ? <p className="rounded-xl bg-[#f4efe4] px-4 py-2.5 text-sm text-[#3b352d]">{note}</p> : null}
+      {note ? <p className="rounded-xl bg-sunken px-4 py-2.5 text-sm text-ink-2">{note}</p> : null}
 
       {draft ? (
         <form
@@ -298,11 +298,11 @@ function Buys({ doc, edit }: { doc: CryptoDoc; edit: Edit }) {
             save();
           }}
         >
-          <label className="grid gap-1 text-xs text-[#6f675b]">
+          <label className="grid gap-1 text-xs text-muted">
             {t("Date")}
             <input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className={field} />
           </label>
-          <label className="grid gap-1 text-xs text-[#6f675b]">
+          <label className="grid gap-1 text-xs text-muted">
             {t("Coin")}
             <input
               value={draft.coin}
@@ -317,11 +317,11 @@ function Buys({ doc, edit }: { doc: CryptoDoc; edit: Edit }) {
               ))}
             </datalist>
           </label>
-          <label className="grid gap-1 text-xs text-[#6f675b]">
+          <label className="grid gap-1 text-xs text-muted">
             {t("Paid, $")}
             <input value={draft.usd} onChange={(e) => setDraft({ ...draft, usd: e.target.value })} className={`${field} tabular-nums`} inputMode="decimal" placeholder="100" />
           </label>
-          <label className="grid gap-1 text-xs text-[#6f675b]">
+          <label className="grid gap-1 text-xs text-muted">
             {t("Price, $")}
             <input value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} className={`${field} tabular-nums`} inputMode="decimal" placeholder="90000" />
           </label>
@@ -333,7 +333,7 @@ function Buys({ doc, edit }: { doc: CryptoDoc; edit: Edit }) {
               {t("Cancel")}
             </button>
           </div>
-          <p className="col-span-full text-xs text-[#8f8676]">
+          <p className="col-span-full text-xs text-subtle">
             {usd > 0 && price > 0
               ? t("You get {v} {coin}", { v: (usd / price).toLocaleString(locale, { maximumFractionDigits: 8 }), coin: draft.coin || "" })
               : t("Coins are worked out from what you paid and the price.")}
@@ -344,7 +344,7 @@ function Buys({ doc, edit }: { doc: CryptoDoc; edit: Edit }) {
       {rows.length > 0 ? (
         <div className={`${investingTableScrollWrap} bg-white/90`}>
           <table className="stack-table w-full min-w-[620px] border-collapse text-sm">
-            <thead className="bg-[#f4efe4]">
+            <thead className="bg-sunken">
               <tr>
                 <th className={`${th} text-left`}>{t("Date")}</th>
                 <th className={`${th} text-left`}>{t("Coin")}</th>
@@ -356,12 +356,12 @@ function Buys({ doc, edit }: { doc: CryptoDoc; edit: Edit }) {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-black/5 hover:bg-[#faf8f2]">
-                  <td className={`${td} text-left text-[#3b352d]`}>{fmtDate(r.date)}</td>
-                  <td className={`${td} text-left font-semibold text-[#1f1c17]`}>{r.coin}</td>
-                  <td className={`${td} text-right text-[#3b352d]`}>{r.amount.toLocaleString(locale, { maximumFractionDigits: 8 })}</td>
-                  <td className={`${td} text-right text-[#3b352d]`}>{formatCryptoUsd(r.price)}</td>
-                  <td className={`${td} text-right font-medium text-[#1f1c17]`}>{formatCryptoUsd(r.usd)}</td>
+                <tr key={r.id} className="border-t border-black/5 hover:bg-surface">
+                  <td className={`${td} text-left text-ink-2`}>{fmtDate(r.date)}</td>
+                  <td className={`${td} text-left font-semibold text-ink`}>{r.coin}</td>
+                  <td className={`${td} text-right text-ink-2`}>{r.amount.toLocaleString(locale, { maximumFractionDigits: 8 })}</td>
+                  <td className={`${td} text-right text-ink-2`}>{formatCryptoUsd(r.price)}</td>
+                  <td className={`${td} text-right font-medium text-ink`}>{formatCryptoUsd(r.usd)}</td>
                   <td className={`${td} whitespace-nowrap text-right`}>
                     <button
                       type="button"
@@ -430,11 +430,11 @@ function Funding({
   return (
     <details className={`${card} group`}>
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
-        <span className="text-sm font-semibold text-[#1f1c17]">
-          <span className="mr-1.5 inline-block text-[#8f8676] transition group-open:rotate-90">›</span>
+        <span className="text-sm font-semibold text-ink">
+          <span className="mr-1.5 inline-block text-subtle transition group-open:rotate-90">›</span>
           {t("Funding: UAH → USD")}
         </span>
-        <span className="text-xs tabular-nums text-[#6f675b]">
+        <span className="text-xs tabular-nums text-muted">
           {funded > 0
             ? t("{usd} from {uah} UAH, {rate} UAH/$", {
                 usd: formatCryptoUsd(funded),
@@ -446,7 +446,7 @@ function Funding({
       </summary>
 
       {funded > 0 ? (
-        <p className="mt-3 text-sm text-[#3b352d]">
+        <p className="mt-3 text-sm text-ink-2">
           {t("Funded − spent on coins: {v}.", { v: formatCryptoUsd(funded - spent) })}{" "}
           {fundedReturn != null ? (
             <>
@@ -461,7 +461,7 @@ function Funding({
 
       <div className={`${investingTableScrollWrap} mt-3`}>
         <table className="stack-table w-full min-w-[520px] border-collapse text-sm">
-          <thead className="bg-[#f4efe4]">
+          <thead className="bg-sunken">
             <tr>
               <th className={`${th} text-left`}>{t("Date")}</th>
               <th className={`${th} text-left`}>UAH</th>
@@ -485,7 +485,7 @@ function Funding({
                   <td className="px-2 py-1.5">
                     <CellInput value={r.usd} onCommit={(v) => setRow(r.id, { usd: v })} className={`${field} w-28 tabular-nums`} placeholder="120" />
                   </td>
-                  <td className={`${td} text-right text-[#6f675b]`}>{uah > 0 && usd > 0 ? (uah / usd).toFixed(2) : "—"}</td>
+                  <td className={`${td} text-right text-muted`}>{uah > 0 && usd > 0 ? (uah / usd).toFixed(2) : "—"}</td>
                   <td className={`${td} text-right`}>
                     <button
                       type="button"

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon, inlineIcon } from "@/components/layout/icons";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { SparkIcon } from "@/features/investing/watchlist/ai-analysis";
@@ -161,7 +162,7 @@ export function PortfolioChat() {
         onClick={show}
         aria-label={t("Open AI chat")}
         title={t("Open AI chat")}
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[#1f1c17] text-[#f8f4eb] shadow-[0_8px_24px_rgba(18,16,13,0.28)] transition hover:bg-[#2c2923] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a78d6] focus-visible:ring-offset-2 sm:right-6"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-ink text-paper shadow-float transition hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:right-6"
       >
         <SparkIcon className="h-5 w-5" />
       </button>
@@ -173,22 +174,22 @@ export function PortfolioChat() {
       role="dialog"
       aria-modal="false"
       aria-label={t("AI chat")}
-      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-black/10 bg-[#fbf9f4] shadow-[-12px_0_40px_rgba(18,16,13,0.14)] sm:w-[420px]"
+      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-black/10 bg-surface shadow-side sm:w-[420px]"
     >
       <header className="flex items-center gap-2 border-b border-black/5 px-4 py-3">
         <SparkIcon className="h-4 w-4 shrink-0 text-violet-500" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-[#1f1c17]">{t("AI chat")}</h2>
-          <p className="truncate text-[11px] text-[#8f8676]">
+          <h2 className="text-sm font-semibold text-ink">{t("AI chat")}</h2>
+          <p className="truncate text-[11px] text-subtle">
             {ticker ? t("Sees your portfolio and {ticker}", { ticker }) : t("Sees your portfolio")}
           </p>
         </div>
         {count ? (
-          <button type="button" onClick={reset} disabled={busy} className="rounded-full px-2.5 py-1 text-xs font-medium text-[#6f675b] hover:bg-black/5 disabled:opacity-50">
+          <button type="button" onClick={reset} disabled={busy} className="rounded-full px-2.5 py-1 text-xs font-medium text-muted hover:bg-black/5 disabled:opacity-50">
             {t("New chat")}
           </button>
         ) : null}
-        <button type="button" onClick={close} aria-label={t("Close chat")} className="flex h-8 w-8 items-center justify-center rounded-full text-lg leading-none text-[#6f675b] hover:bg-black/5">
+        <button type="button" onClick={close} aria-label={t("Close chat")} className="flex h-8 w-8 items-center justify-center rounded-full text-lg leading-none text-muted hover:bg-black/5">
           <span aria-hidden>×</span>
         </button>
       </header>
@@ -196,14 +197,14 @@ export function PortfolioChat() {
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
         {stale ? (
           <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-snug text-amber-900" role="status">
-            <span aria-hidden>⚠ </span>
+            <AlertIcon className={`${inlineIcon} mr-1`} />
             {t("Freedom24 didn’t answer, so your cash and positions here come from the saved copy and may be out of date.")}
           </p>
         ) : null}
 
         {count === 0 ? (
           <div>
-            <p className="text-sm leading-relaxed text-[#3b352d]">
+            <p className="text-sm leading-relaxed text-ink-2">
               {t("Ask anything about your investments. I see your holdings, cash, targets, watchlist and notes.")}
             </p>
             <div className="mt-3 flex flex-col items-start gap-2">
@@ -212,7 +213,7 @@ export function PortfolioChat() {
                   key={s}
                   type="button"
                   onClick={() => send(s)}
-                  className="rounded-2xl border border-black/10 bg-white px-3 py-1.5 text-left text-xs font-medium text-[#3b352d] hover:bg-[#f4efe4]"
+                  className="rounded-2xl border border-black/10 bg-white px-3 py-1.5 text-left text-xs font-medium text-ink-2 hover:bg-sunken"
                 >
                   {s}
                 </button>
@@ -223,18 +224,18 @@ export function PortfolioChat() {
 
         {messages.map((m, i) =>
           m.role === "user" ? (
-            <p key={i} className="ml-8 whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#1f1c17] px-3.5 py-2 text-sm leading-relaxed text-[#f8f4eb]">
+            <p key={i} className="ml-8 whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-sm leading-relaxed text-paper">
               {m.content}
             </p>
           ) : (
-            <p key={i} className="mr-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#2f2922]">
+            <p key={i} className="mr-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-soft">
               {plain(m.content)}
             </p>
           ),
         )}
 
         {busy ? (
-          <p className="flex items-center gap-2 text-xs text-[#6f675b]" role="status">
+          <p className="flex items-center gap-2 text-xs text-muted" role="status">
             <span className="h-3 w-3 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" aria-hidden />
             {t("Looking through your portfolio…")}
           </p>
@@ -264,18 +265,18 @@ export function PortfolioChat() {
             maxLength={MAX_LENGTH}
             aria-label={t("Your question")}
             placeholder={t("Ask about your portfolio…")}
-            className="max-h-40 min-h-[2.5rem] flex-1 resize-none bg-transparent px-2 py-1 text-base text-[#1f1c17] outline-none placeholder:text-[#b0a79a] sm:text-sm"
+            className="max-h-40 min-h-[2.5rem] flex-1 resize-none bg-transparent px-2 py-1 text-base text-ink outline-none placeholder:text-faint sm:text-sm"
           />
           <button
             type="submit"
             disabled={busy || !input.trim()}
             aria-label={t("Send")}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1f1c17] text-[#f8f4eb] transition hover:bg-[#2c2923] disabled:opacity-30"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover:bg-ink-soft disabled:opacity-30"
           >
             <span aria-hidden>↑</span>
           </button>
         </div>
-        <p className="mt-1.5 px-1 text-[11px] leading-snug text-[#8f8676]">{t("AI-generated, not financial advice.")}</p>
+        <p className="mt-1.5 px-1 text-[11px] leading-snug text-subtle">{t("AI-generated, not financial advice.")}</p>
       </form>
     </aside>
   );

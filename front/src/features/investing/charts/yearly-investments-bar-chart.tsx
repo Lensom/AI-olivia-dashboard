@@ -69,16 +69,16 @@ export function YearlyInvestmentsBarChart({
 
   if (data.length === 0) {
     return (
-      <div className="flex min-h-[280px] flex-col rounded-2xl border border-black/5 bg-white p-5 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
-        <h2 className="text-center text-sm font-semibold text-[#1f1c17]">{tr(title)}</h2>
-        <p className="mt-8 text-center text-sm text-[#7f7668]">{tr("No buy activities with dates yet.")}</p>
+      <div className="flex min-h-[280px] flex-col rounded-2xl border border-black/5 bg-white p-5 shadow-card">
+        <h2 className="text-center text-sm font-semibold text-ink">{tr(title)}</h2>
+        <p className="mt-8 text-center text-sm text-subtle">{tr("No buy activities with dates yet.")}</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col rounded-2xl border border-black/5 bg-white p-5 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
-      <h2 className="text-center text-sm font-semibold text-[#1f1c17]">{tr(title)}</h2>
+    <div className="flex flex-col rounded-2xl border border-black/5 bg-white p-5 shadow-card">
+      <h2 className="text-center text-sm font-semibold text-ink">{tr(title)}</h2>
       <svg
         className="mx-auto mt-2 w-full max-w-full"
         viewBox={`0 0 ${viewW} ${viewH}`}

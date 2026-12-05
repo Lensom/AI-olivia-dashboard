@@ -1,5 +1,6 @@
 "use client";
 
+import { inlineIcon, StarIcon } from "@/components/layout/icons";
 import { useMemo, useState } from "react";
 import {
   byProgress,
@@ -16,7 +17,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { useCinema } from "@/state/cinema-store";
 import { scrollRow } from "@/features/investing/ui/investing-classes";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 type Filter = "all" | "gold" | "progress" | "locked";
 type Sort = "progress" | "size" | "score" | "name";
@@ -39,10 +40,11 @@ const TIER_ORDER: FranchiseTier[] = ["gold", "silver", "bronze", "locked"];
 
 const chip = (active: boolean) =>
   `rounded-full border px-3 py-1 text-xs font-medium transition ${
-    active ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"
+    active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"
   }`;
 
-export default function CinemaFranchisesPage() {
+/** Every franchise you have started, as a trophy cabinet: on the Achievements tab, under the medals. */
+export function FranchisesBoard() {
   const t = useT();
   const locale = useLocale();
   const { isLoaded, loadError, tmdbEnabled } = useCinema();
@@ -70,12 +72,12 @@ export default function CinemaFranchisesPage() {
   }, [franchises, filter, sort]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
-  if (!isLoaded || isLoading) return <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>;
+  if (!isLoaded || isLoading) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
   if (!franchises.length) {
     return (
       <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">
-        <p className="text-sm font-medium text-[#1f1c17]">{t("No franchises yet")}</p>
-        <p className="mx-auto mt-1 max-w-md text-xs text-[#6f675b]">
+        <p className="text-sm font-medium text-ink">{t("No franchises yet")}</p>
+        <p className="mx-auto mt-1 max-w-md text-xs text-muted">
           {tmdbEnabled
             ? t("Franchises come from TMDB collections. Add films from the TMDB search (or use Fill from TMDB), and series like Harry Potter or Toy Story appear here.")
             : t("Franchises come from TMDB collections: add TMDB_API_KEY to back/.env first.")}
@@ -92,9 +94,9 @@ export default function CinemaFranchisesPage() {
       {/* Phones: the two counters side by side, the next goal under them. */}
       <section className="grid grid-cols-2 gap-3 [&>*]:min-w-0 lg:grid-cols-3">
         <div className={`${card} border-amber-200 bg-gradient-to-br from-amber-50 to-white`}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-amber-800">{t("Complete")}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17] sm:text-3xl">
-            {stats.done} <span className="text-base font-normal text-[#8f8676]">/ {franchises.length}</span>
+          <p className="text-[11px] font-medium text-amber-800">{t("Complete")}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink sm:text-3xl">
+            {stats.done} <span className="text-base font-normal text-subtle">/ {franchises.length}</span>
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {TIER_ORDER.map((k) => (
@@ -105,35 +107,35 @@ export default function CinemaFranchisesPage() {
           </div>
         </div>
         <div className={`${card} order-last col-span-2 lg:order-none lg:col-span-1`}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{t("Next goal")}</p>
+          <p className="text-[11px] font-medium text-subtle">{t("Next goal")}</p>
           {stats.goal ? (
             <>
-              <p className="mt-1 text-base font-semibold text-[#1f1c17]">{t("Complete {n} franchises", { n: stats.goal })}</p>
-              <span className="mt-2 block h-2 rounded-full bg-[#f3efe5]">
+              <p className="mt-1 text-base font-semibold text-ink">{t("Complete {n} franchises", { n: stats.goal })}</p>
+              <span className="mt-2 block h-2 rounded-full bg-sunken">
                 <span
                   className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-500"
                   style={{ width: `${((stats.done - goalPrev) / (stats.goal - goalPrev)) * 100}%` }}
                 />
               </span>
-              <p className="mt-1.5 text-xs text-[#6f675b]">
+              <p className="mt-1.5 text-xs text-muted">
                 {stats.closest
                   ? t("{n} to go. Closest: {name}, {left} left.", { n: stats.goal - stats.done, name: stats.closest.name, left: stats.closest.left })
                   : t("{n} to go.", { n: stats.goal - stats.done })}
               </p>
             </>
           ) : (
-            <p className="mt-1 text-base font-semibold text-amber-700">★ {t("Every goal unlocked")}</p>
+            <p className="mt-1 text-base font-semibold text-amber-700"><StarIcon className={`${inlineIcon} mr-1`} />{t("Every goal unlocked")}</p>
           )}
         </div>
         <div className={card}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{t("Franchise films watched")}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17] sm:text-3xl">
-            {stats.watched} <span className="text-base font-normal text-[#8f8676]">/ {stats.films}</span>
+          <p className="text-[11px] font-medium text-subtle">{t("Franchise films watched")}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink sm:text-3xl">
+            {stats.watched} <span className="text-base font-normal text-subtle">/ {stats.films}</span>
           </p>
-          <span className="mt-2 block h-2 rounded-full bg-[#f3efe5]">
-            <span className="block h-full rounded-full bg-[#2a78d6]" style={{ width: `${stats.films ? (stats.watched / stats.films) * 100 : 0}%` }} />
+          <span className="mt-2 block h-2 rounded-full bg-sunken">
+            <span className="block h-full rounded-full bg-accent" style={{ width: `${stats.films ? (stats.watched / stats.films) * 100 : 0}%` }} />
           </span>
-          <p className="mt-1.5 text-xs text-[#6f675b]">{t("{n} films left to collect", { n: stats.films - stats.watched })}</p>
+          <p className="mt-1.5 text-xs text-muted">{t("{n} films left to collect", { n: stats.films - stats.watched })}</p>
         </div>
       </section>
 
@@ -146,7 +148,7 @@ export default function CinemaFranchisesPage() {
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as Sort)}
-          className="ml-auto rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-[#3b352d]"
+          className="ml-auto rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-ink-2"
           aria-label={t("Sort by")}
         >
           {SORTS.map((x) => (
@@ -163,17 +165,17 @@ export default function CinemaFranchisesPage() {
           {shown.map((f) => {
             const tier = TIERS[f.tier];
             return (
-              <li key={f.id} className={`rounded-2xl border p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] ${tier.card}`}>
+              <li key={f.id} className={`rounded-2xl border p-4 shadow-card ${tier.card}`}>
                 <div className="flex gap-4">
                   <FranchiseBadge f={f} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold leading-snug text-[#1f1c17]">{f.name}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#6f675b]">
+                    <p className="text-base font-semibold leading-snug text-ink">{f.name}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tier.badge}`}>{t(tier.label)}</span>
                       <span className="tabular-nums">{t("{w} / {n} watched", { w: f.watched, n: f.released })}</span>
                       {f.avgScore != null ? <span>· {t("your avg {v}", { v: f.avgScore.toFixed(1) })}</span> : null}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#8f8676]">
+                    <p className="mt-1 text-[11px] text-subtle">
                       {f.tier === "gold"
                         ? f.completedYear
                           ? t("Completed in {year}", { year: f.completedYear })
@@ -199,7 +201,7 @@ export default function CinemaFranchisesPage() {
           })}
         </ul>
       ) : (
-        <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p>
+        <p className="text-sm text-subtle">{t("Nothing matches these filters.")}</p>
       )}
     </div>
   );

@@ -78,25 +78,25 @@ export function ThisMonthCard({ token }: { token: string | null }) {
   };
 
   return (
-    <section className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5" aria-label={t(target.next ? "Next month" : "This month")}>
+    <section className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5" aria-label={t(target.next ? "Next month" : "This month")}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t(target.next ? "Next month" : "This month")}</p>
-        <h2 className="text-lg font-semibold text-[#1f1c17]">
+        <p className="text-xs font-medium text-subtle">{t(target.next ? "Next month" : "This month")}</p>
+        <h2 className="text-lg font-semibold text-ink">
           {monthName(month, locale)} {year.year}
-          {road.months[month].title ? <span className="font-normal text-[#6f675b]"> · {road.months[month].title}</span> : null}
+          {road.months[month].title ? <span className="font-normal text-muted"> · {road.months[month].title}</span> : null}
         </h2>
-        <span className="ml-auto text-sm font-semibold tabular-nums text-[#1f1c17]">
+        <span className="ml-auto text-sm font-semibold tabular-nums text-ink">
           {c.done}/{c.total}
         </span>
       </div>
       <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-black/5">
-        <span className="block h-full rounded-full bg-emerald-600 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${c.total ? (c.done / c.total) * 100 : 0}%` }} />
+        <span className="block h-full w-full origin-left bg-emerald-600 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `scaleX(${c.total ? c.done / c.total : 0})` }} />
       </span>
       {steps.length ? (
         <ul className="mt-3 grid gap-x-6 gap-y-0.5 sm:grid-cols-2">
           {steps.map((s) => (
             <li key={s.id}>
-              <button type="button" aria-pressed={s.done} onClick={() => toggle(s.id)} className="flex w-full items-start gap-2.5 rounded-lg px-1 py-1.5 text-left text-sm hover:bg-[#faf8f2]">
+              <button type="button" aria-pressed={s.done} onClick={() => toggle(s.id)} className="flex w-full items-start gap-2.5 rounded-lg px-1 py-1.5 text-left text-sm hover:bg-surface">
                 <span
                   className={`mt-px flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-bold leading-none ${s.done ? "border-emerald-600 bg-emerald-600 text-white" : "border-black/20 text-transparent"}`}
                   aria-hidden
@@ -104,18 +104,18 @@ export function ThisMonthCard({ token }: { token: string | null }) {
                   ✓
                 </span>
                 <i className="mt-[6px] h-2 w-2 shrink-0 rounded-full" style={{ background: safeColor(areas.get(s.area)?.color ?? "") }} title={areas.get(s.area)?.name} />
-                <span className={`min-w-0 ${s.done ? "text-[#8f8676] line-through decoration-black/30" : "text-[#1f1c17]"}`}>{s.text}</span>
+                <span className={`min-w-0 ${s.done ? "text-subtle line-through decoration-black/30" : "text-ink"}`}>{s.text}</span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-[#8f8676]">{t("Nothing planned for this month.")}</p>
+        <p className="mt-3 text-sm text-subtle">{t("Nothing planned for this month.")}</p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-black/5 pt-3 text-xs">
         {overdue ? <span className="rounded-full bg-rose-50 px-2.5 py-1 font-medium text-rose-800">{t("{n} left from earlier months", { n: overdue })}</span> : null}
         {failed ? <span className="text-rose-700">{t("Could not save — the change was undone.")}</span> : null}
-        <Link href="/life/plans" onClick={openRoadmap} className="ml-auto font-medium text-[#3b352d] hover:text-[#1f1c17]">
+        <Link href="/life/plans" onClick={openRoadmap} className="ml-auto font-medium text-ink-2 hover:text-ink">
           {t("Open the roadmap")} →
         </Link>
       </div>

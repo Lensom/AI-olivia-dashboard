@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LockIcon, StarIcon } from "@/components/layout/icons";
 import { useEffect, useMemo, useState } from "react";
 import { titleFromTmdb } from "@/features/cinema/add-from-tmdb";
 import { errorText } from "@/features/cinema/title-dialog";
@@ -10,9 +10,6 @@ import { apiFetch } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { useCinema } from "@/state/cinema-store";
-import { CollapseToggle, useCardOpen } from "@/features/investing/dashboard/widgets";
-
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
 
 export type FranchiseTier = "locked" | "bronze" | "silver" | "gold";
 
@@ -25,7 +22,7 @@ export const TIERS: Record<FranchiseTier, { label: string; ring: string; badge: 
   },
   silver: { label: "Halfway there", ring: "#8f9bab", badge: "bg-gradient-to-br from-slate-200 to-slate-400 text-slate-900", card: "border-black/5 bg-white/90" },
   bronze: { label: "Started", ring: "#b8733a", badge: "bg-gradient-to-br from-orange-200 to-orange-400 text-orange-950", card: "border-black/5 bg-white/90" },
-  locked: { label: "Not started", ring: "#cfc8bb", badge: "bg-[#ece6da] text-[#8f8676]", card: "border-dashed border-black/10 bg-white/60" },
+  locked: { label: "Not started", ring: "#cfc8bb", badge: "bg-well text-subtle", card: "border-dashed border-black/10 bg-white/60" },
 };
 
 /**
@@ -210,7 +207,7 @@ export function FranchiseBadge({ f, size = 84 }: { f: Pick<Franchise, "name" | "
         className={`absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold shadow ring-2 ring-white ${tier.badge}`}
         aria-hidden
       >
-        {f.tier === "gold" ? "★" : f.tier === "locked" ? "🔒" : `${Math.round((f.watched / f.released) * 100)}`}
+        {f.tier === "gold" ? <StarIcon className="h-3 w-3" /> : f.tier === "locked" ? <LockIcon className="h-3 w-3" /> : `${Math.round((f.watched / f.released) * 100)}`}
       </span>
     </span>
   );
@@ -254,10 +251,10 @@ export function PartsStrip({ f, plan, adding, size = 64 }: { f: Franchise; plan:
                 <span className="absolute right-1 top-1 rounded bg-emerald-600 px-1 text-[10px] font-semibold text-white">✓</span>
               ) : null}
             </span>
-            <span className="mt-1 block truncate text-[11px] text-[#3b352d]" title={p.title}>
+            <span className="mt-1 block truncate text-[11px] text-ink-2" title={p.title}>
               {p.title}
             </span>
-            <span className="block text-[10px] text-[#8f8676]">
+            <span className="block text-[10px] text-subtle">
               {!p.released
                 ? (p.year ?? t("TBA"))
                 : status === "watched"
@@ -277,7 +274,7 @@ export function PartsStrip({ f, plan, adding, size = 64 }: { f: Franchise; plan:
                 type="button"
                 onClick={() => plan(p)}
                 disabled={adding !== null}
-                className="mt-0.5 rounded-full border border-black/10 bg-white px-2 py-0.5 text-[10px] font-medium text-[#3b352d] hover:bg-[#faf8f2] disabled:opacity-50"
+                className="mt-0.5 rounded-full border border-black/10 bg-white px-2 py-0.5 text-[10px] font-medium text-ink-2 hover:bg-surface disabled:opacity-50"
                 title={t("Add to your watchlist")}
               >
                 {adding === p.tmdb_id ? "…" : `+ ${t("Plan")}`}
@@ -287,59 +284,5 @@ export function PartsStrip({ f, plan, adding, size = 64 }: { f: Franchise; plan:
         );
       })}
     </ul>
-  );
-}
-
-/** Overview card: how many franchises are complete and the ones closest to it, linking to the Franchises page. */
-export function Franchises() {
-  const [open, setOpen] = useCardOpen("cinema-franchises");
-  const t = useT();
-  const { franchises } = useFranchises();
-  const { plan, adding, error } = usePlanPart();
-  if (!franchises.length) return null;
-  const done = franchises.filter((f) => f.tier === "gold").length;
-  // Featured franchises you haven't started aren't "close to finishing".
-  const closest = franchises.filter((f) => f.tier !== "gold" && f.tier !== "locked").sort(byProgress).slice(0, 3);
-  const started = franchises.filter((f) => f.tier !== "locked").length;
-
-  return (
-    <section className={card} aria-labelledby="franchises-title">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 id="franchises-title" className="text-sm font-semibold text-[#1f1c17]">
-            <CollapseToggle open={open} onToggle={() => setOpen(!open)}>{t("Franchises")}</CollapseToggle>
-          </h2>
-          {open ? (<p className="text-xs text-[#6f675b]">{t("{done} of {n} complete · closest to finishing:", { done, n: started })}</p>) : null}
-        </div>
-        {open ? (<>
-        <Link href="/cinematography/franchises" className="text-xs text-[#6f675b] hover:text-[#1f1c17]">
-          {t("All franchises →")}
-        </Link>
-      </>) : null}
-</div>
-      {open ? (<>
-      {error ? <p className="mb-2 text-xs text-rose-700">{error}</p> : null}
-      {closest.length ? (
-        <ul className="space-y-4">
-          {closest.map((f) => (
-            <li key={f.id} className="flex gap-4">
-              <FranchiseBadge f={f} size={64} />
-              <div className="min-w-0 flex-1">
-                <p className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-sm font-medium text-[#1f1c17]">{f.name}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-[#6f675b]">{t("{w} / {n} watched", { w: f.watched, n: f.released })}</span>
-                </p>
-                <div className="mt-1.5">
-                  <PartsStrip f={f} plan={(p) => void plan(p)} adding={adding} size={48} />
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-xs font-medium text-amber-700">★ {t("Every franchise you've started is complete.")}</p>
-      )}
-    </>) : null}
-</section>
   );
 }

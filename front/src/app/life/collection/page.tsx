@@ -1,5 +1,6 @@
 "use client";
 
+import { PencilIcon } from "@/components/layout/icons";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
@@ -28,9 +29,9 @@ import { apiFetch } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
-const card = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
+const card = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card";
 const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black/25";
-const iconBtn = "rounded px-1.5 py-0.5 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17] disabled:opacity-30";
+const iconBtn = "rounded px-1.5 py-0.5 text-xs text-subtle hover:bg-sunken hover:text-ink disabled:opacity-30";
 
 type View = "collection" | "buy";
 type Edit = (change: (c: Collection) => Collection) => void;
@@ -77,11 +78,11 @@ function StatusSelect({ value, onChange, title }: { value: Status; onChange: (s:
 function Progress({ piece }: { piece: Piece }) {
   const t = useT();
   if (piece.count == null) return null;
-  if (!piece.goal) return <span className="shrink-0 text-xs tabular-nums text-[#6f675b]">{t("{n} owned", { n: piece.count })}</span>;
+  if (!piece.goal) return <span className="shrink-0 text-xs tabular-nums text-muted">{t("{n} owned", { n: piece.count })}</span>;
   const share = Math.min(1, piece.count / piece.goal);
   return (
-    <span className="flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-[#6f675b]" title={t("{n} of {goal}", { n: piece.count, goal: piece.goal })}>
-      <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-[#efe9dc] sm:block" aria-hidden>
+    <span className="flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-muted" title={t("{n} of {goal}", { n: piece.count, goal: piece.goal })}>
+      <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-well sm:block" aria-hidden>
         <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${share * 100}%` }} />
       </span>
       {t("{n} of {goal}", { n: piece.count, goal: piece.goal })}
@@ -111,7 +112,7 @@ function WishList({ piece, onWishes }: { piece: Piece; onWishes: (next: Wish[]) 
 
   return (
     <div className="space-y-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8676]">{t("To buy")}</p>
+      <p className="text-[11px] font-semibold text-subtle">{t("To buy")}</p>
       {piece.wishes.length ? (
         <ul className="space-y-1">
           {piece.wishes.map((w) => (
@@ -123,16 +124,16 @@ function WishList({ piece, onWishes }: { piece: Piece; onWishes: (next: Wish[]) 
                 aria-label={t("Bought “{title}”", { title: w.title })}
                 className="h-4 w-4 shrink-0 accent-emerald-600"
               />
-              <span className={`min-w-0 flex-1 truncate ${w.bought ? "text-[#a39a89] line-through" : "text-[#1f1c17]"}`}>
+              <span className={`min-w-0 flex-1 truncate ${w.bought ? "text-subtle line-through" : "text-ink"}`}>
                 {w.url ? (
                   <a href={w.url} target="_blank" rel="noreferrer" className="hover:underline">
-                    {w.title} <span aria-hidden className="text-[#2a78d6]">↗</span>
+                    {w.title} <span aria-hidden className="text-accent">↗</span>
                   </a>
                 ) : (
                   w.title
                 )}
               </span>
-              {w.price != null ? <span className="shrink-0 text-xs tabular-nums text-[#6f675b]">{money(w.price, w.currency)}</span> : null}
+              {w.price != null ? <span className="shrink-0 text-xs tabular-nums text-muted">{money(w.price, w.currency)}</span> : null}
               <button type="button" onClick={() => onWishes(piece.wishes.filter((x) => x.id !== w.id))} aria-label={t("Delete “{title}”", { title: w.title })} className={iconBtn}>
                 ✕
               </button>
@@ -191,7 +192,7 @@ function PieceEditor({ piece, isItem, edit, onClose, first, last }: { piece: Pie
   }
 
   return (
-    <div className="space-y-4 border-t border-black/5 bg-[#fcfbf7] px-4 py-3">
+    <div className="space-y-4 border-t border-black/5 bg-surface px-4 py-3">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -202,24 +203,24 @@ function PieceEditor({ piece, isItem, edit, onClose, first, last }: { piece: Pie
         }}
         className="grid gap-2 sm:grid-cols-2"
       >
-        <label className="grid gap-1 text-xs text-[#6f675b] sm:col-span-2">
+        <label className="grid gap-1 text-xs text-muted sm:col-span-2">
           {t("Name")}
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} autoFocus className={field} />
         </label>
-        <label className="grid gap-1 text-xs text-[#6f675b] sm:col-span-2">
+        <label className="grid gap-1 text-xs text-muted sm:col-span-2">
           {t("Note")}
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} rows={2} className={`${field} resize-y`} />
         </label>
-        <label className="grid gap-1 text-xs text-[#6f675b] sm:col-span-2">
+        <label className="grid gap-1 text-xs text-muted sm:col-span-2">
           {t("Link")}
           <input value={url} onChange={(e) => setUrl(e.target.value)} maxLength={2000} placeholder="https://" aria-invalid={badLink} className={`${field} ${badLink ? "border-rose-300" : ""}`} />
           {badLink ? <span className="text-rose-700">{t("A link must start with http:// or https://")}</span> : null}
         </label>
-        <label className="grid gap-1 text-xs text-[#6f675b]">
+        <label className="grid gap-1 text-xs text-muted">
           {t("How many you have")}
           <input value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, "").slice(0, 7))} inputMode="numeric" className={`${field} tabular-nums`} />
         </label>
-        <label className="grid gap-1 text-xs text-[#6f675b]">
+        <label className="grid gap-1 text-xs text-muted">
           {t("Goal")}
           <input value={goal} onChange={(e) => setGoal(e.target.value.replace(/\D/g, "").slice(0, 7))} inputMode="numeric" placeholder={t("optional")} className={`${field} tabular-nums`} />
         </label>
@@ -296,16 +297,16 @@ function PieceRow({
   const parent = isItem && (piece as Item).children.length > 0;
   return (
     <div className={nested ? "ml-6 border-l border-black/10" : ""}>
-      <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 ${open ? "bg-[#fcfbf7]" : "hover:bg-[#fcfbf7]"}`}>
+      <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 ${open ? "bg-surface" : "hover:bg-surface"}`}>
         <StatusSelect value={piece.status} title={piece.title} onChange={(status) => edit((c) => mapPiece(c, piece.id, (p) => ({ ...p, status })))} />
         <button type="button" onClick={() => onOpen(open ? null : piece.id)} aria-expanded={open} className="min-w-0 flex-1 basis-40 text-left text-sm">
-          <span className={`${parent ? "font-semibold" : ""} ${piece.status === "dropped" ? "text-[#8f8676] line-through decoration-rose-300" : "text-[#1f1c17]"}`}>{piece.title}</span>
-          {piece.note ? <span className="text-[#8f8676]"> — {piece.note}</span> : null}
+          <span className={`${parent ? "font-semibold" : ""} ${piece.status === "dropped" ? "text-subtle line-through decoration-rose-300" : "text-ink"}`}>{piece.title}</span>
+          {piece.note ? <span className="text-subtle"> — {piece.note}</span> : null}
         </button>
         <Progress piece={piece} />
         {toBuy ? <span className="shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">{t("{n} to buy", { n: toBuy })}</span> : null}
         {piece.url ? (
-          <a href={piece.url} target="_blank" rel="noreferrer" title={piece.url} aria-label={t("Open link for “{title}”", { title: piece.title })} className="shrink-0 rounded px-1 text-sm text-[#2a78d6] hover:bg-sky-50">
+          <a href={piece.url} target="_blank" rel="noreferrer" title={piece.url} aria-label={t("Open link for “{title}”", { title: piece.title })} className="shrink-0 rounded px-1 text-sm text-accent hover:bg-sky-50">
             ↗
           </a>
         ) : null}
@@ -359,7 +360,7 @@ function CategoryCard({
     <CollapseScope id={`collection-${category.id}`}>
       {(open, toggle) => (
         <section className={card}>
-          <div className={`flex flex-wrap items-center gap-2 bg-[#faf8f2] px-4 py-2.5 ${open ? "border-b border-black/5" : ""}`}>
+          <div className={`flex flex-wrap items-center gap-2 bg-surface px-4 py-2.5 ${open ? "border-b border-black/5" : ""}`}>
             {renaming ? (
               <form
                 onSubmit={(e) => {
@@ -375,13 +376,13 @@ function CategoryCard({
                   }} autoFocus maxLength={100} aria-label={t("Category name")} className={`${field} flex-1 font-semibold`} />
               </form>
             ) : (
-              <h2 className="min-w-0 flex-1 text-base font-semibold text-[#1f1c17]">
+              <h2 className="min-w-0 flex-1 text-base font-semibold text-ink">
                 <CollapseToggle open={open} onToggle={toggle}>
                   {category.name}
                 </CollapseToggle>
               </h2>
             )}
-            <span className="flex items-center gap-2 text-xs tabular-nums text-[#6f675b]">
+            <span className="flex items-center gap-2 text-xs tabular-nums text-muted">
               {STATUSES.map((s) => {
                 const n = all.filter((p) => p.status === s.value).length;
                 return n ? (
@@ -395,7 +396,7 @@ function CategoryCard({
             </span>
             <span className="flex items-center">
               <button type="button" onClick={() => setRenaming(true)} aria-label={t("Rename “{title}”", { title: category.name })} title={t("Rename")} className={iconBtn}>
-                ✎
+                <PencilIcon className="h-3.5 w-3.5" />
               </button>
               <button type="button" disabled={first} onClick={() => edit((c) => move(c, category.id, -1))} aria-label={t("Move up")} title={t("Move up")} className={iconBtn}>
                 ↑
@@ -431,7 +432,7 @@ function CategoryCard({
                   ))}
                 </ul>
               ) : filtering ? null : (
-                <p className="px-4 py-3 text-sm text-[#8f8676]">{t("Nothing here yet.")}</p>
+                <p className="px-4 py-3 text-sm text-subtle">{t("Nothing here yet.")}</p>
               )}
               {filtering ? null : (
                 <form
@@ -476,44 +477,44 @@ function BuyList({ collection, edit }: { collection: Collection; edit: Edit }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3 text-sm text-[#3b352d]">
+      <div className="flex flex-wrap items-center gap-3 text-sm text-ink-2">
         <span>
           {t("{n} things to buy", { n: left.length })}
           {totals(left) ? <span className="font-semibold"> · {totals(left)}</span> : null}
         </span>
         {everything.length > left.length ? (
-          <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-[#6f675b]">
-            <input type="checkbox" checked={showBought} onChange={(e) => setShowBought(e.target.checked)} className="accent-[#1f1c17]" />
+          <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted">
+            <input type="checkbox" checked={showBought} onChange={(e) => setShowBought(e.target.checked)} className="accent-ink" />
             {t("Show bought")}
           </label>
         ) : null}
       </div>
       {!groups.length ? (
-        <p className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center text-sm text-[#6f675b]">{t("Nothing to buy. Open a line in your collection and add what you want under “To buy”.")}</p>
+        <p className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center text-sm text-muted">{t("Nothing to buy. Open a line in your collection and add what you want under “To buy”.")}</p>
       ) : (
         groups.map(({ category, rows }) => (
           <section key={category.id} className={card}>
-            <h2 className="flex items-center gap-2 border-b border-black/5 bg-[#faf8f2] px-4 py-2.5 text-sm font-semibold text-[#1f1c17]">
+            <h2 className="flex items-center gap-2 border-b border-black/5 bg-surface px-4 py-2.5 text-sm font-semibold text-ink">
               {category.name}
-              <span className="ml-auto text-xs font-normal text-[#6f675b]">{totals(rows.map((r) => r.wish))}</span>
+              <span className="ml-auto text-xs font-normal text-muted">{totals(rows.map((r) => r.wish))}</span>
             </h2>
             <ul className="divide-y divide-black/5">
               {rows.map(({ piece, wish }) => (
                 <li key={wish.id} className="flex items-center gap-3 px-4 py-2">
                   <input type="checkbox" checked={wish.bought} onChange={() => setWish(piece, wish, { ...wish, bought: !wish.bought })} aria-label={t("Bought “{title}”", { title: wish.title })} className="h-4 w-4 shrink-0 accent-emerald-600" />
                   <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-sm ${wish.bought ? "text-[#a39a89] line-through" : "text-[#1f1c17]"}`}>
+                    <span className={`block truncate text-sm ${wish.bought ? "text-subtle line-through" : "text-ink"}`}>
                       {wish.url ? (
                         <a href={wish.url} target="_blank" rel="noreferrer" className="hover:underline">
-                          {wish.title} <span aria-hidden className="text-[#2a78d6]">↗</span>
+                          {wish.title} <span aria-hidden className="text-accent">↗</span>
                         </a>
                       ) : (
                         wish.title
                       )}
                     </span>
-                    <span className="block truncate text-[11px] text-[#8f8676]">{t("for {title}", { title: piece.title })}</span>
+                    <span className="block truncate text-[11px] text-subtle">{t("for {title}", { title: piece.title })}</span>
                   </span>
-                  {wish.price != null ? <span className="shrink-0 text-sm tabular-nums text-[#3b352d]">{money(wish.price, wish.currency)}</span> : null}
+                  {wish.price != null ? <span className="shrink-0 text-sm tabular-nums text-ink-2">{money(wish.price, wish.currency)}</span> : null}
                   <button type="button" onClick={() => setWish(piece, wish, null)} aria-label={t("Delete “{title}”", { title: wish.title })} className={iconBtn}>
                     ✕
                   </button>
@@ -598,7 +599,7 @@ function CollectionPage({ initialQuery }: { initialQuery: string }) {
       type="button"
       onClick={() => setView(v)}
       aria-pressed={view === v}
-      className={`rounded-full px-3 py-1 text-xs font-medium ${view === v ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#6f675b] hover:text-[#1f1c17]"}`}
+      className={`rounded-full px-3 py-1 text-xs font-medium ${view === v ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
     >
       {label}
     </button>
@@ -608,10 +609,9 @@ function CollectionPage({ initialQuery }: { initialQuery: string }) {
     <RequireAuth>
       <div className="mx-auto max-w-3xl space-y-5">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Life")}</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Collecting")}</h1>
+          <h1 className="text-3xl font-semibold text-ink">{t("Collecting")}</h1>
           {loaded && all.length ? (
-            <p className="mt-1 text-sm text-[#6f675b]">
+            <p className="mt-1 text-sm text-muted">
               {t("{n} categories", { n: collection.categories.length })} · {t("{n} lines", { n: all.length })}
               {wishesLeft.length ? ` · ${t("{n} things to buy", { n: wishesLeft.length })}${totals(wishesLeft) ? `, ${totals(wishesLeft)}` : ""}` : ""}
             </p>
@@ -621,7 +621,7 @@ function CollectionPage({ initialQuery }: { initialQuery: string }) {
         {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800" role="alert">{t(error)}</p> : null}
 
         {!loaded ? (
-          <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>
+          <p className="text-sm text-subtle">{t("Loading…")}</p>
         ) : (
           <>
             {collection.categories.length ? (
@@ -642,7 +642,7 @@ function CollectionPage({ initialQuery }: { initialQuery: string }) {
                             type="button"
                             onClick={() => setStatus(s.value)}
                             aria-pressed={status === s.value}
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${status === s.value ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"}`}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${status === s.value ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"}`}
                           >
                             {s.dot ? <span className={`h-2 w-2 rounded-full ${s.dot}`} aria-hidden /> : null}
                             {t(s.label)}
@@ -661,9 +661,9 @@ function CollectionPage({ initialQuery }: { initialQuery: string }) {
             ) : (
               <div className="space-y-3">
                 {!collection.categories.length ? (
-                  <p className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center text-sm text-[#6f675b]">{t("Start with a category, such as Comics or LEGO.")}</p>
+                  <p className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center text-sm text-muted">{t("Start with a category, such as Comics or LEGO.")}</p>
                 ) : filtering && !shown.length ? (
-                  <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p>
+                  <p className="text-sm text-subtle">{t("Nothing matches these filters.")}</p>
                 ) : null}
                 {shown.map(({ category, items }, i) => (
                   <CategoryCard

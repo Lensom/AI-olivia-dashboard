@@ -20,7 +20,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import type { InvestingPickingRow } from "@/state/investing-store";
 
 const section = "border-t border-black/5 px-5 py-4";
-const label = "text-[11px] font-semibold uppercase tracking-wide text-[#8f8676]";
+const label = "text-[11px] font-semibold text-subtle";
 
 /** Closing prices as an area chart, with your strong / may buy levels as dashed lines when they fall in view. */
 function TrendChart({ points, strong, may }: { points: [number, number][]; strong: number; may: number }) {
@@ -65,8 +65,8 @@ function TrendChart({ points, strong, may }: { points: [number, number][]; stron
 function Metric({ name, value, tone }: { name: string; value: string; tone?: "up" | "down" }) {
   return (
     <div className="flex items-baseline justify-between gap-2 py-1">
-      <span className="text-xs text-[#6f675b]">{name}</span>
-      <span className={`text-xs font-semibold tabular-nums ${tone === "up" ? "text-emerald-700" : tone === "down" ? "text-rose-700" : "text-[#1f1c17]"}`}>{value}</span>
+      <span className="text-xs text-muted">{name}</span>
+      <span className={`text-xs font-semibold tabular-nums ${tone === "up" ? "text-emerald-700" : tone === "down" ? "text-rose-700" : "text-ink"}`}>{value}</span>
     </div>
   );
 }
@@ -84,15 +84,15 @@ export function News({ ticker, token }: { ticker: string; token: string | null }
   const t = useT();
   const locale = useLocale();
   const { items, loading } = useNews(ticker, token);
-  if (loading) return <p className="px-1 py-2 text-xs text-[#8f8676]">{t("Loading…")}</p>;
-  if (!items.length) return <p className="px-1 py-2 text-xs text-[#8f8676]">{t("No news found.")}</p>;
+  if (loading) return <p className="px-1 py-2 text-xs text-subtle">{t("Loading…")}</p>;
+  if (!items.length) return <p className="px-1 py-2 text-xs text-subtle">{t("No news found.")}</p>;
   return (
     <ul className="mt-2 space-y-2.5">
       {items.map((n) => (
         <li key={n.link}>
           <a href={n.link} target="_blank" rel="noreferrer" className="group block">
-            <span className="block text-xs font-medium leading-snug text-[#1f1c17] group-hover:underline">{n.title}</span>
-            <span className="text-[11px] text-[#8f8676]">{timeAgo(n.published, locale)}</span>
+            <span className="block text-xs font-medium leading-snug text-ink group-hover:underline">{n.title}</span>
+            <span className="text-[11px] text-subtle">{timeAgo(n.published, locale)}</span>
           </a>
         </li>
       ))}
@@ -133,14 +133,14 @@ export function DetailsPanel({
   const fmt = (v: number | null | undefined, suffix = "") => (v != null && Number.isFinite(v) ? `${v.toFixed(2)}${suffix}` : "—");
 
   return (
-    <aside className="overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
+    <aside className="overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card">
       <div className="flex items-start gap-3 px-5 py-4">
         <TickerLogo ticker={ticker} size={40} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-[#1f1c17]" title={name}>{name}</h2>
-          <p className="truncate text-[11px] text-[#8f8676]">{[ticker, s?.exchange, s?.sector || row.industry].filter(Boolean).join(" · ")}</p>
+          <h2 className="truncate text-sm font-semibold text-ink" title={name}>{name}</h2>
+          <p className="truncate text-[11px] text-subtle">{[ticker, s?.exchange, s?.sector || row.industry].filter(Boolean).join(" · ")}</p>
         </div>
-        <span className="flex shrink-0 flex-col items-end gap-0.5 text-[11px] font-medium text-[#2a78d6]">
+        <span className="flex shrink-0 flex-col items-end gap-0.5 text-[11px] font-medium text-accent">
           <Link href={stockHref(ticker)} className="hover:underline">
             {t("Open stock page")} →
           </Link>
@@ -159,7 +159,7 @@ export function DetailsPanel({
                 type="button"
                 onClick={() => setRange(r)}
                 aria-pressed={r === range}
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${r === range ? "bg-[#1f1c17] text-white" : "text-[#6f675b] hover:bg-[#faf8f2]"}`}
+                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${r === range ? "bg-ink text-white" : "text-muted hover:bg-surface"}`}
               >
                 {r}
               </button>
@@ -171,15 +171,15 @@ export function DetailsPanel({
           {points.length > 1 ? (
             <TrendChart points={points} strong={strong} may={may} />
           ) : (
-            <p className="flex h-28 items-center justify-center text-xs text-[#8f8676]">{loading ? t("Loading…") : t("No price history.")}</p>
+            <p className="flex h-28 items-center justify-center text-xs text-subtle">{loading ? t("Loading…") : t("No price history.")}</p>
           )}
         </div>
       </div>
 
       <div className={section}>
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-2xl font-semibold tabular-nums text-[#1f1c17]">{Number.isFinite(px) ? formatUsd(px) : "—"}</span>
-          <span className={`text-xs font-semibold tabular-nums ${day > 0 ? "text-emerald-700" : day < 0 ? "text-rose-700" : "text-[#8f8676]"}`}>
+          <span className="text-2xl font-semibold tabular-nums text-ink">{Number.isFinite(px) ? formatUsd(px) : "—"}</span>
+          <span className={`text-xs font-semibold tabular-nums ${day > 0 ? "text-emerald-700" : day < 0 ? "text-rose-700" : "text-subtle"}`}>
             {Number.isFinite(day) ? `${signedPct(day, 2)} ${t("today")}` : ""}
           </span>
         </p>
@@ -211,7 +211,7 @@ export function DetailsPanel({
       <div className={section}>
         <p className={label}>{t("52-week range")}</p>
         <RangeBar low={s?.low_52w} high={s?.high_52w} price={px} strong={strong} may={may} className="mt-3 w-full" tall />
-        <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-[#8f8676]">
+        <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-subtle">
           <span>{s?.low_52w != null ? formatUsd(s.low_52w) : "—"}</span>
           <span>{s?.high_52w != null ? formatUsd(s.high_52w) : "—"}</span>
         </div>
@@ -220,13 +220,13 @@ export function DetailsPanel({
       <div className={section}>
         <div className="flex items-center justify-between gap-2">
           <p className={label}>{t("Your buy zones")}</p>
-          <button type="button" onClick={onEdit} className="text-[11px] font-medium text-[#2a78d6] hover:underline">
+          <button type="button" onClick={onEdit} className="text-[11px] font-medium text-accent hover:underline">
             {t("Edit")}
           </button>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <SignalPill signal={signal} />
-          <span className="text-[11px] text-[#8f8676]">{signal.detail}</span>
+          <span className="text-[11px] text-subtle">{signal.detail}</span>
         </div>
         <ZoneBar row={row} className="mt-3 w-full" />
         <div className="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
@@ -235,7 +235,7 @@ export function DetailsPanel({
           <Metric name={t("Upside 1y / 5y")} value={`${signedPct((num(row.price_goal_1y) / px - 1) * 100, 0)} / ${signedPct((num(row.price_goal_5y) / px - 1) * 100, 0)}`} />
           <Metric name={t("You own")} value={own != null ? `${own.toFixed(1)}%` : "—"} />
         </div>
-        {row.notes.trim() ? <p className="mt-2 whitespace-pre-line text-xs text-[#6f675b]">{row.notes}</p> : null}
+        {row.notes.trim() ? <p className="mt-2 whitespace-pre-line text-xs text-muted">{row.notes}</p> : null}
       </div>
 
       <div className={section}>
@@ -247,7 +247,7 @@ export function DetailsPanel({
           type="button"
           onClick={() => setNewsFor(newsFor === ticker ? null : ticker)}
           aria-expanded={newsFor === ticker}
-          className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]"
+          className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-medium text-ink-2 hover:bg-surface"
         >
           {t("Company news")} {newsFor === ticker ? "▴" : "▾"}
         </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { inlineIcon, SortIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { stockHref } from "@/features/investing/stock/data";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +20,7 @@ import { useAuth } from "@/state/auth-store";
 import { useInvesting, type InvestingHoldingsImportSummary } from "@/state/investing-store";
 
 function inputBaseClasses() {
-  return "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-[#2f2922] outline-none placeholder:text-[#b0a79a] focus:border-black/20 focus:bg-white";
+  return "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20 focus:bg-white";
 }
 
 function parseDayChangePct(s: string | undefined): number {
@@ -36,16 +37,16 @@ function sortableDayChange(s: string | undefined): number {
 
 function dayChangeCellClass(s: string | undefined): string {
   const n = parseDayChangePct(s);
-  if (!Number.isFinite(n)) return "text-[#6f675b]";
+  if (!Number.isFinite(n)) return "text-muted";
   if (n > 0) return "text-emerald-700";
   if (n < 0) return "text-rose-700";
-  return "text-[#6f675b]";
+  return "text-muted";
 }
 
 function toneClass(n: number): string {
   if (n > 0) return "text-emerald-700";
   if (n < 0) return "text-rose-700";
-  return "text-[#6f675b]";
+  return "text-muted";
 }
 
 function signedUsd(n: number): string {
@@ -318,7 +319,7 @@ export default function InvestingTablePage() {
   }
 
   function sortArrow(key: SortKey) {
-    if (sortBy !== key) return "↕";
+    if (sortBy !== key) return <SortIcon className={`${inlineIcon} opacity-50`} />;
     return sortDir === "asc" ? "↑" : "↓";
   }
 
@@ -332,34 +333,34 @@ export default function InvestingTablePage() {
   const holdingDetails = (h: (typeof holdings)[number], s: NonNullable<ReturnType<typeof statsById.get>>) => (
         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
-            <p className="text-[11px] text-[#8f8676]">{tr("Cost basis")}</p>
-            <p className="font-semibold text-[#1f1c17]">{formatUsd(s.cost)}</p>
-            <p className="text-[11px] text-[#8f8676]">
+            <p className="text-[11px] text-subtle">{tr("Cost basis")}</p>
+            <p className="font-semibold text-ink">{formatUsd(s.cost)}</p>
+            <p className="text-[11px] text-subtle">
               {h.shares} × {formatUsd(parseUsd(h.avgBuyPrice))}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#8f8676]">{tr("Price vs avg buy")}</p>
+            <p className="text-[11px] text-subtle">{tr("Price vs avg buy")}</p>
             <p className={`font-semibold ${toneClass(s.priceVsAvgPct)}`}>
               {signedPct(s.priceVsAvgPct)}
             </p>
-            <p className="text-[11px] text-[#8f8676]">
+            <p className="text-[11px] text-subtle">
               {tr("{v} now", { v: formatUsd(parseUsd(h.marketPrice)) })}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#8f8676]">{tr("Weight vs target")}</p>
-            <p className="font-semibold text-[#1f1c17]">
+            <p className="text-[11px] text-subtle">{tr("Weight vs target")}</p>
+            <p className="font-semibold text-ink">
               {formatPercent(parsePercent(h.currentWeight))}{" "}
-              <span className="font-normal text-[#8f8676]">
+              <span className="font-normal text-subtle">
                 / {s.target > 0 ? formatPercent(s.target) : tr("no target")}
               </span>
             </p>
             <p className="text-[11px]">
               {s.target <= 0 ? (
-                <span className="text-[#8f8676]">{tr("Set a target in Edit")}</span>
+                <span className="text-subtle">{tr("Set a target in Edit")}</span>
               ) : Math.abs(s.drift) < 1 ? (
-                <span className="text-[#8f8676]">{tr("On target — hold")}</span>
+                <span className="text-subtle">{tr("On target — hold")}</span>
               ) : s.rebalanceUsd > 0 ? (
                 <span className="text-emerald-700">
                   {tr("Buy {v}", { v: formatUsd(s.rebalanceUsd) })} ≈ {s.rebalanceShares.toFixed(1)} {tr("sh")}
@@ -372,19 +373,19 @@ export default function InvestingTablePage() {
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#8f8676]">{tr("Industry")}</p>
-            <p className="text-[#1f1c17]">
+            <p className="text-[11px] text-subtle">{tr("Industry")}</p>
+            <p className="text-ink">
               {h.industry && h.industry !== "—" ? h.industry : tr("Unclassified")}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#8f8676]">{tr("Research")}</p>
+            <p className="text-[11px] text-subtle">{tr("Research")}</p>
             <p className="flex gap-3">
               <a
                 href={`https://finance.yahoo.com/quote/${encodeURIComponent(h.ticker)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-[#3b352d] underline decoration-black/20 underline-offset-2 hover:text-[#1f1c17]"
+                className="font-medium text-ink-2 underline decoration-black/20 underline-offset-2 hover:text-ink"
               >
                 Yahoo ↗
               </a>
@@ -392,7 +393,7 @@ export default function InvestingTablePage() {
                 href={`https://finviz.com/quote.ashx?t=${encodeURIComponent(h.ticker)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-[#3b352d] underline decoration-black/20 underline-offset-2 hover:text-[#1f1c17]"
+                className="font-medium text-ink-2 underline decoration-black/20 underline-offset-2 hover:text-ink"
               >
                 Finviz ↗
               </a>
@@ -403,12 +404,12 @@ export default function InvestingTablePage() {
 
   return (
     <div className={investingPageStack}>
-      <p className="text-sm text-[#655d51]">
+      <p className="text-sm text-muted">
         {tr("Day % is today’s session move from market data — use Refresh market.")}
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className={`${scrollRow} text-xs text-[#6f675b]`}>
+        <div className={`${scrollRow} text-xs text-muted`}>
           <span className={investingMetaBadge}>{tr("Total value {v}", { v: formatUsd(totals.totalValue) })}</span>
           <span className={investingMetaBadge}>{tr("Target sum {v}", { v: formatPercent(totals.totalTarget) })}</span>
           <span className={investingMetaBadge}>{tr("Current sum {v}", { v: formatPercent(totals.totalCurrent) })}</span>
@@ -476,7 +477,7 @@ export default function InvestingTablePage() {
               onClick={() => setMode("view")}
               className={[
                 "rounded-full px-3 py-1.5 text-xs font-medium transition",
-                mode === "view" ? "bg-[#f3efe5] text-[#1f1c17]" : "text-[#6f675b] hover:bg-[#faf8f2]",
+                mode === "view" ? "bg-sunken text-ink" : "text-muted hover:bg-surface",
               ].join(" ")}
             >
               {tr("View")}
@@ -486,7 +487,7 @@ export default function InvestingTablePage() {
               onClick={() => setMode("edit")}
               className={[
                 "rounded-full px-3 py-1.5 text-xs font-medium transition",
-                mode === "edit" ? "bg-[#f3efe5] text-[#1f1c17]" : "text-[#6f675b] hover:bg-[#faf8f2]",
+                mode === "edit" ? "bg-sunken text-ink" : "text-muted hover:bg-surface",
               ].join(" ")}
             >
               {tr("Edit")}
@@ -541,7 +542,7 @@ export default function InvestingTablePage() {
       ) : null}
 
       {autofillResult ? (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-black/10 bg-[#faf8f2] px-4 py-3 text-sm text-[#3b352d]">
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-black/10 bg-surface px-4 py-3 text-sm text-ink-2">
           <p>{autofillResult}</p>
           <button type="button" onClick={() => setAutofillResult(null)} className="text-xs opacity-70 hover:opacity-100">
             {tr("Dismiss")}
@@ -604,7 +605,7 @@ export default function InvestingTablePage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder={tr("Search ticker, name, industry…")}
             aria-label={tr("Search holdings")}
-            className="w-full max-w-xs rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm text-[#2f2922] outline-none placeholder:text-[#b0a79a] focus:border-black/20"
+            className="w-full max-w-xs rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20"
           />
           <div className="scroll-row flex flex-wrap gap-1.5" role="group" aria-label={tr("Filter holdings")}>
             {FILTERS.map((f) => (
@@ -615,8 +616,8 @@ export default function InvestingTablePage() {
                 className={[
                   "rounded-full px-3 py-1.5 text-xs font-medium transition",
                   rowFilter === f.key
-                    ? "bg-[#1f1c17] text-[#f8f4eb]"
-                    : "border border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]",
+                    ? "bg-ink text-paper"
+                    : "border border-black/10 bg-white text-ink-2 hover:bg-surface",
                 ].join(" ")}
               >
                 {tr(f.label)} <span className="opacity-60">{filterCounts[f.key]}</span>
@@ -630,7 +631,7 @@ export default function InvestingTablePage() {
       {mode === "view" ? (
         <ul className="space-y-2 sm:hidden">
           {sortedHoldings.length === 0 ? (
-            <li className="rounded-2xl border border-dashed border-black/10 px-4 py-6 text-center text-sm text-[#8f8676]">
+            <li className="rounded-2xl border border-dashed border-black/10 px-4 py-6 text-center text-sm text-subtle">
               {holdings.length === 0
                 ? tr("No holdings yet — Add row in Edit mode, or Import XLSX.")
                 : tr("No holdings match this search or filter.")}
@@ -640,17 +641,17 @@ export default function InvestingTablePage() {
             const s = statsById.get(h.id)!;
             const open = !!expandedRowIds[h.id];
             return (
-              <li key={h.id} className="rounded-2xl border border-black/5 bg-white/90 shadow-[0_4px_16px_rgba(18,16,13,0.04)]">
+              <li key={h.id} className="rounded-2xl border border-black/5 bg-white/90 shadow-lift">
                 <div className="flex items-start justify-between gap-3 px-4 pt-3">
                   <Link href={stockHref(h.ticker)} className="min-w-0">
-                    <span className="block text-sm font-semibold text-[#1f1c17] underline decoration-black/20 underline-offset-2">{h.ticker}</span>
-                    <span className="block truncate text-xs text-[#8f8676]">{h.name}</span>
+                    <span className="block text-sm font-semibold text-ink underline decoration-black/20 underline-offset-2">{h.ticker}</span>
+                    <span className="block truncate text-xs text-subtle">{h.name}</span>
                   </Link>
                   <span className="shrink-0 text-right tabular-nums">
-                    <span className="block text-sm font-semibold text-[#1f1c17]">{formatUsd(parseUsd(h.marketValue))}</span>
+                    <span className="block text-sm font-semibold text-ink">{formatUsd(parseUsd(h.marketValue))}</span>
                     <span className={`block text-xs font-medium ${dayChangeCellClass(h.dayChangePercent)}`}>
                       {h.dayChangePercent ?? "—"}
-                      {s.dayUsd != null ? <span className="font-normal text-[#8f8676]"> · {signedUsd(s.dayUsd)}</span> : null}
+                      {s.dayUsd != null ? <span className="font-normal text-subtle"> · {signedUsd(s.dayUsd)}</span> : null}
                     </span>
                   </span>
                 </div>
@@ -662,17 +663,17 @@ export default function InvestingTablePage() {
                 >
                   <span className="grid grid-cols-3 gap-2 border-t border-black/5 pt-2 text-[11px] tabular-nums">
                     <span>
-                      <span className="block text-[#8f8676]">{tr("Weight")}</span>
-                      <span className="font-medium text-[#2f2922]">{formatPercent(parsePercent(h.currentWeight))}</span>
-                      {s.target > 0 ? <span className="text-[#8f8676]"> / {formatPercent(s.target)}</span> : null}
+                      <span className="block text-subtle">{tr("Weight")}</span>
+                      <span className="font-medium text-ink-soft">{formatPercent(parsePercent(h.currentWeight))}</span>
+                      {s.target > 0 ? <span className="text-subtle"> / {formatPercent(s.target)}</span> : null}
                     </span>
                     <span>
-                      <span className="block text-[#8f8676]">{tr("Shares")}</span>
-                      <span className="font-medium text-[#2f2922]">{h.shares}</span>
-                      <span className="text-[#8f8676]"> × {formatUsd(parseUsd(h.avgBuyPrice))}</span>
+                      <span className="block text-subtle">{tr("Shares")}</span>
+                      <span className="font-medium text-ink-soft">{h.shares}</span>
+                      <span className="text-subtle"> × {formatUsd(parseUsd(h.avgBuyPrice))}</span>
                     </span>
                     <span className="text-right">
-                      <span className="block text-[#8f8676]">{tr("P&L")}</span>
+                      <span className="block text-subtle">{tr("P&L")}</span>
                       <span className={`font-semibold ${toneClass(s.pnl)}`}>{signedUsd(s.pnl)}</span>
                       <span className={`block ${toneClass(s.pnlPct)}`}>{signedPct(s.pnlPct)}</span>
                     </span>
@@ -683,15 +684,15 @@ export default function InvestingTablePage() {
             );
           })}
           {holdings.length > 0 && !isFiltered ? (
-            <li className="flex items-baseline justify-between gap-3 rounded-2xl bg-[#f3efe5] px-4 py-3 text-sm tabular-nums">
+            <li className="flex items-baseline justify-between gap-3 rounded-2xl bg-sunken px-4 py-3 text-sm tabular-nums">
               <span>
-                <span className="font-semibold text-[#1f1c17]">{tr("Total")}</span>
-                <span className="block text-[11px] text-[#6f675b]">
+                <span className="font-semibold text-ink">{tr("Total")}</span>
+                <span className="block text-[11px] text-muted">
                   {tr("{n} positions · cost {v}", { n: holdings.length, v: formatUsd(totals.totalCost) })}
                 </span>
               </span>
               <span className="text-right">
-                <span className="block font-semibold text-[#1f1c17]">{formatUsd(totals.totalValue)}</span>
+                <span className="block font-semibold text-ink">{formatUsd(totals.totalValue)}</span>
                 {totals.hasQuotes ? (
                   <span className={`block text-[11px] ${toneClass(totals.dayUsd)}`}>
                     {signedUsd(totals.dayUsd)} ({signedPct(totals.dayPct, 2)})
@@ -705,11 +706,11 @@ export default function InvestingTablePage() {
 
       {/* Table: always on wider screens; on phones only in Edit mode, where its rows stack into cards. */}
       <div
-        className={`${mode === "view" ? "hidden sm:block" : "max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none"} overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]`}
+        className={`${mode === "view" ? "hidden sm:block" : "max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none"} overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card`}
       >
         <div className="overflow-x-auto">
           <table className="stack-table w-full min-w-[1080px] table-fixed border-collapse text-left tabular-nums">
-            <thead className="sticky top-0 z-10 bg-[#f4efe4] text-xs text-[#7f7668]">
+            <thead className="sticky top-0 z-10 bg-sunken text-xs text-subtle">
               <tr>
                 <th className="w-[52px] px-2 py-2 font-medium" />
                 <th className="w-[88px] px-2 py-2 font-medium">
@@ -788,7 +789,7 @@ export default function InvestingTablePage() {
             <tbody>
               {sortedHoldings.length === 0 ? (
                 <tr>
-                  <td colSpan={mode === "edit" ? 12 : 11} className="px-4 py-8 text-center text-sm text-[#8f8676]">
+                  <td colSpan={mode === "edit" ? 12 : 11} className="px-4 py-8 text-center text-sm text-subtle">
                     {holdings.length === 0
                       ? tr("No holdings yet — Add row in Edit mode, or Import XLSX.")
                       : tr("No holdings match this search or filter.")}
@@ -800,7 +801,7 @@ export default function InvestingTablePage() {
                 return (
                   <Fragment key={h.id}>
                     <tr
-                      className="border-t border-black/5 align-top transition hover:bg-[#faf8f2]"
+                      className="border-t border-black/5 align-top transition hover:bg-surface"
                       onClick={(e) => {
                         const target = e.target as HTMLElement;
                         if (target.closest("input,button,a")) return;
@@ -813,7 +814,7 @@ export default function InvestingTablePage() {
                             <button
                               type="button"
                               onClick={() => toggleExpanded(h.id)}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/10 text-sm font-semibold text-[#6f675b] hover:bg-[#f4efe4]"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/10 text-sm font-semibold text-muted hover:bg-sunken"
                             >
                               {expandedRowIds[h.id] ? "−" : "+"}
                             </button>
@@ -849,7 +850,7 @@ export default function InvestingTablePage() {
                             />
                           </td>
                           <td className="px-2 py-2 text-left">
-                            <div className="w-full rounded-lg border border-black/10 bg-[#faf8f2] px-2 py-1.5 text-left text-sm font-semibold tabular-nums text-[#2f2922]">
+                            <div className="w-full rounded-lg border border-black/10 bg-surface px-2 py-1.5 text-left text-sm font-semibold tabular-nums text-ink-soft">
                               {formatPercent(parsePercent(h.currentWeight))}
                             </div>
                           </td>
@@ -892,7 +893,7 @@ export default function InvestingTablePage() {
                             <div
                               title={tr("Session change from quotes (Yahoo). Refresh market to update.")}
                               className={[
-                                "w-full rounded-lg border border-black/10 bg-[#faf8f2] px-2 py-1.5 text-sm font-semibold tabular-nums",
+                                "w-full rounded-lg border border-black/10 bg-surface px-2 py-1.5 text-sm font-semibold tabular-nums",
                                 dayChangeCellClass(h.dayChangePercent),
                               ].join(" ")}
                             >
@@ -914,7 +915,7 @@ export default function InvestingTablePage() {
                           <td className="px-2 py-2">
                             <div
                               className={[
-                                "w-full rounded-lg border border-black/10 bg-[#faf8f2] px-2 py-1.5 text-sm font-semibold tabular-nums",
+                                "w-full rounded-lg border border-black/10 bg-surface px-2 py-1.5 text-sm font-semibold tabular-nums",
                                 parseUsd(h.pnl) >= 0 ? "text-emerald-700" : "text-rose-700",
                               ].join(" ")}
                             >
@@ -931,45 +932,45 @@ export default function InvestingTablePage() {
                         </>
                       ) : (
                         <>
-                          <td className="px-2 py-2 text-center text-sm text-[#8f8676]">
+                          <td className="px-2 py-2 text-center text-sm text-subtle">
                             {expandedRowIds[h.id] ? "−" : "+"}
                           </td>
-                          <td className="px-2 py-2 text-sm font-semibold text-[#2f2922]">
-                            <Link href={stockHref(h.ticker)} onClick={(e) => e.stopPropagation()} className="underline decoration-black/20 underline-offset-2 hover:text-[#2a78d6]">
+                          <td className="px-2 py-2 text-sm font-semibold text-ink-soft">
+                            <Link href={stockHref(h.ticker)} onClick={(e) => e.stopPropagation()} className="underline decoration-black/20 underline-offset-2 hover:text-accent">
                               {h.ticker}
                             </Link>
                           </td>
-                          <td className="px-2 py-2 text-sm text-[#2f2922]">
+                          <td className="px-2 py-2 text-sm text-ink-soft">
                             <span className="block truncate" title={h.name}>
                               {h.name}
                             </span>
                             {h.industry && h.industry !== "—" ? (
-                              <span className="block truncate text-[11px] text-[#8f8676]" title={h.industry}>
+                              <span className="block truncate text-[11px] text-subtle" title={h.industry}>
                                 {h.industry}
                               </span>
                             ) : null}
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-[#2f2922]">
+                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-ink-soft">
                             {formatPercent(parsePercent(h.targetWeight))}
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-[#2f2922]">
+                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-ink-soft">
                             {formatPercent(parsePercent(h.currentWeight))}
                             {s.target > 0 && Math.abs(s.drift) >= 1 ? (
                               <span
-                                className="block text-[11px] text-[#8f8676]"
+                                className="block text-[11px] text-subtle"
                                 title={tr("Current − target, percentage points")}
                               >
                                 {s.drift > 0 ? "▲" : "▼"} {Math.abs(s.drift).toFixed(1)} {tr("pp")}
                               </span>
                             ) : null}
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-[#2f2922]">
+                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-ink-soft">
                             {h.shares}
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-[#2f2922]">
+                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-ink-soft">
                             {formatUsd(parseUsd(h.avgBuyPrice))}
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-[#2f2922]">
+                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-ink-soft">
                             {formatUsd(parseUsd(h.marketPrice))}
                           </td>
                           <td
@@ -980,10 +981,10 @@ export default function InvestingTablePage() {
                               {h.dayChangePercent ?? "—"}
                             </span>
                             {s.dayUsd != null ? (
-                              <span className="block text-[11px] text-[#8f8676]">{signedUsd(s.dayUsd)}</span>
+                              <span className="block text-[11px] text-subtle">{signedUsd(s.dayUsd)}</span>
                             ) : null}
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-[#2f2922]">
+                          <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums text-ink-soft">
                             {formatUsd(parseUsd(h.marketValue))}
                           </td>
                           <td className="whitespace-nowrap px-2 py-2 text-left text-sm tabular-nums">
@@ -994,11 +995,11 @@ export default function InvestingTablePage() {
                       )}
                     </tr>
                     {expandedRowIds[h.id] ? (
-                      <tr className="border-t border-black/5 bg-[#faf8f2]/70">
+                      <tr className="border-t border-black/5 bg-surface/70">
                         <td colSpan={mode === "edit" ? 12 : 11} className="px-4 py-3 text-sm">
                           {mode === "edit" ? (
                             <div className="grid gap-2 md:grid-cols-2">
-                              <label className="text-xs text-[#6f675b]">
+                              <label className="text-xs text-muted">
                                 {tr("Industry")}
                                 <input
                                   value={h.industry}
@@ -1020,10 +1021,10 @@ export default function InvestingTablePage() {
             </tbody>
             {holdings.length > 0 && !isFiltered ? (
               <tfoot>
-                <tr className="border-t-2 border-black/15 bg-[#f6f3ea] text-sm font-semibold text-[#1f1c17]">
+                <tr className="border-t-2 border-black/15 bg-background text-sm font-semibold text-ink">
                   <td className="px-2 py-2.5" />
                   <td className="px-2 py-2.5">{tr("Total")}</td>
-                  <td className="px-2 py-2.5 text-xs font-normal text-[#6f675b]">
+                  <td className="px-2 py-2.5 text-xs font-normal text-muted">
                     {tr("{n} positions · cost {v}", { n: holdings.length, v: formatUsd(totals.totalCost) })}
                   </td>
                   <td

@@ -25,7 +25,7 @@ export type Sort = "sections" | "in_progress" | "todo" | "done" | "name";
 export const STATUSES: { value: Status; label: string; pill: string; dot: string; border: string }[] = [
   { value: "in_progress", label: "Underway", pill: "bg-amber-100 text-amber-900 hover:bg-amber-200", dot: "bg-amber-400", border: "border-amber-300" },
   { value: "done", label: "Achieved", pill: "bg-emerald-100 text-emerald-800 hover:bg-emerald-200", dot: "bg-emerald-500", border: "border-emerald-300" },
-  { value: "todo", label: "Not yet started", pill: "bg-[#f1ece2] text-[#5f574b] hover:bg-[#e7dfcf]", dot: "bg-[#cfc6b6]", border: "border-black/5" },
+  { value: "todo", label: "Not yet started", pill: "bg-sunken text-muted hover:bg-well-2", dot: "bg-line-strong", border: "border-black/5" },
 ];
 export const statusMeta = (s: Status) => STATUSES.find((x) => x.value === s) ?? STATUSES[2];
 

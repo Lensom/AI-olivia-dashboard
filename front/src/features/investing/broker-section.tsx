@@ -15,9 +15,9 @@ import { useT } from "@/lib/i18n";
 import { newBrokerId, useBroker, type BrokerDividend } from "@/state/broker-store";
 import { useInvesting } from "@/state/investing-store";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 const input =
-  "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-[#2f2922] outline-none placeholder:text-[#b0a79a] focus:border-black/20 focus:bg-white";
+  "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20 focus:bg-white";
 const CURRENCIES = ["USD", "EUR", "RON", "UAH", "GBP", "RUB"];
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -105,14 +105,14 @@ export function BrokerCashAndDividends({ holdingsValue }: { holdingsValue: numbe
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] [&>*]:min-w-0">
             {/* Cash */}
             <article className={card}>
-              <h3 className="text-sm font-semibold text-[#1f1c17]">{t("Uninvested cash at the broker")}</h3>
-              <p className="mt-0.5 text-xs text-[#8f8676]">
+              <h3 className="text-sm font-semibold text-ink">{t("Uninvested cash at the broker")}</h3>
+              <p className="mt-0.5 text-xs text-subtle">
                 {fromBroker
                   ? t("From Freedom24, updated by itself. Counted in current value, total return and XIRR.")
                   : t("Counted in current value, total return and XIRR. Update it when you check your broker.")}
               </p>
-              <p className="mt-3 text-2xl font-semibold tabular-nums text-[#1f1c17]">{formatUsd(cashUsd)}</p>
-              <p className="text-xs text-[#6f675b]">{t("{v}% of the account (holdings + cash)", { v: cashShare.toFixed(1) })}</p>
+              <p className="mt-3 text-2xl font-semibold tabular-nums text-ink">{formatUsd(cashUsd)}</p>
+              <p className="text-xs text-muted">{t("{v}% of the account (holdings + cash)", { v: cashShare.toFixed(1) })}</p>
               <ul className="mt-3 space-y-2">
                 {cash.map((c) => (
                   <li key={c.id} className="flex items-center gap-2">
@@ -142,7 +142,7 @@ export function BrokerCashAndDividends({ holdingsValue }: { holdingsValue: numbe
 <button
                       type="button"
                       onClick={() => setCash((rows) => rows.filter((r) => r.id !== c.id))}
-                      className="text-xs text-[#8f8676] hover:text-rose-700"
+                      className="text-xs text-subtle hover:text-rose-700"
                       aria-label={t("Remove balance")}
                     >
                       ✕
@@ -161,14 +161,14 @@ export function BrokerCashAndDividends({ holdingsValue }: { holdingsValue: numbe
               </button>
 ) : null}
               {cash.some((c) => c.currency !== "USD") ? (
-                <p className="mt-2 text-[11px] text-[#8f8676]">{t("Other currencies are converted at official NBU rates.")}</p>
+                <p className="mt-2 text-[11px] text-subtle">{t("Other currencies are converted at official NBU rates.")}</p>
               ) : null}
             </article>
 
             {/* Dividends */}
             <article className={card}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#1f1c17]">{t("Dividends received")}</h3>
+                <h3 className="text-sm font-semibold text-ink">{t("Dividends received")}</h3>
                 {!fromBroker ? (
 <button
                   type="button"
@@ -191,22 +191,22 @@ export function BrokerCashAndDividends({ holdingsValue }: { holdingsValue: numbe
                   { label: t("All time (net)"), value: formatUsd(stats.allTime), sub: stats.taxAll > 0 ? t("{v} tax withheld", { v: formatUsd(stats.taxAll) }) : "" },
                 ].map((s) => (
                   <div key={s.label}>
-                    <p className="text-[11px] text-[#8f8676]">{s.label}</p>
-                    <p className="text-base font-semibold tabular-nums text-[#1f1c17]">{s.value}</p>
-                    {s.sub ? <p className="text-[11px] text-[#8f8676]">{s.sub}</p> : null}
+                    <p className="text-[11px] text-subtle">{s.label}</p>
+                    <p className="text-base font-semibold tabular-nums text-ink">{s.value}</p>
+                    {s.sub ? <p className="text-[11px] text-subtle">{s.sub}</p> : null}
                   </div>
                 ))}
                 {stats.topPayers.length ? (
                   <div>
-                    <p className="text-[11px] text-[#8f8676]">{t("Top payers, 12 months")}</p>
-                    <p className="text-xs text-[#3b352d]">{stats.topPayers.map(([tk, v]) => `${tk} ${formatUsd(v)}`).join(" · ")}</p>
+                    <p className="text-[11px] text-subtle">{t("Top payers, 12 months")}</p>
+                    <p className="text-xs text-ink-2">{stats.topPayers.map(([tk, v]) => `${tk} ${formatUsd(v)}`).join(" · ")}</p>
                   </div>
                 ) : null}
               </div>
 
               <div className={`${investingTableScrollWrap} mt-3 max-h-[360px] overflow-y-auto`}>
                 <table className="stack-table w-full min-w-[640px] border-collapse text-left text-sm">
-                  <thead className="sticky top-0 bg-[#f4efe4] text-xs text-[#7f7668]">
+                  <thead className="sticky top-0 bg-sunken text-xs text-subtle">
                     <tr>
                       <th className="px-2 py-2 font-medium">{t("Date")}</th>
                       <th className="px-2 py-2 font-medium">{t("Ticker")}</th>
@@ -220,7 +220,7 @@ export function BrokerCashAndDividends({ holdingsValue }: { holdingsValue: numbe
                   <tbody>
                     {dividends.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-3 py-6 text-center text-xs text-[#8f8676]">
+                        <td colSpan={7} className="px-3 py-6 text-center text-xs text-subtle">
                           {t("No dividends recorded yet — Add dividend for each payout your broker shows.")}
                         </td>
                       </tr>
@@ -255,13 +255,13 @@ export function BrokerCashAndDividends({ holdingsValue }: { holdingsValue: numbe
                               ))}
                             </select>
                           </td>
-                          <td className="px-2 py-1.5 text-right tabular-nums text-[#1f1c17]">{formatUsd(netUsd)}</td>
+                          <td className="px-2 py-1.5 text-right tabular-nums text-ink">{formatUsd(netUsd)}</td>
                           <td className="px-2 py-1.5 text-right">
                             {!fromBroker ? (
 <button
                               type="button"
                               onClick={() => setDividends((rows) => rows.filter((r) => r.id !== d.id))}
-                              className="text-xs text-[#8f8676] hover:text-rose-700"
+                              className="text-xs text-subtle hover:text-rose-700"
                               aria-label={t("Delete dividend")}
                             >
                               ✕
@@ -275,12 +275,12 @@ export function BrokerCashAndDividends({ holdingsValue }: { holdingsValue: numbe
                 </table>
               </div>
               {stats.years.length ? (
-                <p className="mt-2 text-xs text-[#6f675b]">
+                <p className="mt-2 text-xs text-muted">
                   {t("By year (net):")}{" "}
                   {stats.years.map(([y, v]) => `${y} ${formatUsd(v.gross - v.tax)} (${v.count})`).join(" · ")}
                 </p>
               ) : null}
-              <p className="mt-1 text-[11px] text-[#8f8676]">
+              <p className="mt-1 text-[11px] text-subtle">
                 {t("Dividends usually land in broker cash, so they’re tracked here as income and not added to current value a second time. Non-USD amounts are converted at the payment date’s rate when you save.")}
               </p>
             </article>

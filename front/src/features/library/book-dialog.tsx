@@ -1,5 +1,6 @@
 "use client";
 
+import { StarIcon } from "@/components/layout/icons";
 import { useState } from "react";
 import { errorText } from "@/features/cinema/title-dialog";
 import { splitList } from "@/features/cinema/types";
@@ -142,13 +143,13 @@ export function BookDialog({ initial, isNew, onSave, onDelete, onClose }: Props)
               type="button"
               onClick={() => void lookup(true)}
               disabled={busy !== null}
-              className="mt-1 block w-full text-center text-[11px] text-[#6f675b] underline decoration-black/15 underline-offset-2"
+              className="mt-1 block w-full text-center text-[11px] text-muted underline decoration-black/15 underline-offset-2"
             >
               {tr("Wrong book? Re-match")}
             </button>
           ) : null}
           {sourceUrl ? (
-            <a href={sourceUrl} target="_blank" rel="noreferrer" className="mt-1 block text-center text-[11px] text-[#6f675b] underline decoration-black/15 underline-offset-2">
+            <a href={sourceUrl} target="_blank" rel="noreferrer" className="mt-1 block text-center text-[11px] text-muted underline decoration-black/15 underline-offset-2">
               {tr("Open on {where} ↗", { where: t.source === "google" ? "Google Books" : "Open Library" })}
             </a>
           ) : null}
@@ -159,13 +160,13 @@ export function BookDialog({ initial, isNew, onSave, onDelete, onClose }: Props)
             {tr("Title")}
             <input value={t.title} onChange={(e) => set("title", e.target.value)} className={fieldInput} autoFocus={isNew && !t.title} />
           </label>
-          {t.original_title && t.original_title !== t.title ? <p className="-mt-1 text-xs text-[#8f8676]">{tr("Catalogue title: {v}", { v: t.original_title })}</p> : null}
+          {t.original_title && t.original_title !== t.title ? <p className="-mt-1 text-xs text-subtle">{tr("Catalogue title: {v}", { v: t.original_title })}</p> : null}
           <label className={fieldLabel}>
-            {tr("Author")} <span className="font-normal text-[#a39a89]">{tr("comma-separated")}</span>
+            {tr("Author")} <span className="font-normal text-subtle">{tr("comma-separated")}</span>
             <input value={text.authors} onChange={(e) => setField("authors", e.target.value)} className={fieldInput} />
           </label>
-          {facts.length ? <p className="text-xs text-[#6f675b]">{facts.join(" · ")}</p> : null}
-          {t.description ? <p className="line-clamp-4 text-xs leading-relaxed text-[#655d51]">{t.description}</p> : null}
+          {facts.length ? <p className="text-xs text-muted">{facts.join(" · ")}</p> : null}
+          {t.description ? <p className="line-clamp-4 text-xs leading-relaxed text-muted">{t.description}</p> : null}
 
           <div>
             <span className={fieldLabel}>{tr("Status")}</span>
@@ -177,7 +178,7 @@ export function BookDialog({ initial, isNew, onSave, onDelete, onClose }: Props)
                   onClick={() => set("status", s.value)}
                   aria-pressed={t.status === s.value}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                    t.status === s.value ? s.pill : "border-black/10 bg-white text-[#6f675b] hover:bg-[#faf8f2]"
+                    t.status === s.value ? s.pill : "border-black/10 bg-white text-muted hover:bg-surface"
                   }`}
                 >
                   <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
@@ -197,17 +198,17 @@ export function BookDialog({ initial, isNew, onSave, onDelete, onClose }: Props)
                   onClick={() => set("score", t.score === n ? null : n)}
                   aria-label={tr("{n} stars", { n })}
                   aria-pressed={t.score === n}
-                  className={`text-2xl leading-none transition hover:scale-110 ${t.score != null && n <= t.score ? "text-[#eda100]" : "text-[#e2dccf]"}`}
+                  className={`text-2xl leading-none transition hover:scale-110 ${t.score != null && n <= t.score ? "text-gold" : "text-faint"}`}
                 >
-                  ★
+                  <StarIcon className="h-6 w-6" />
                 </button>
               ))}
-              <span className="ml-2 text-xs text-[#6f675b]">{t.score != null ? `${t.score} / 5` : tr("not graded")}</span>
+              <span className="ml-2 text-xs text-muted">{t.score != null ? `${t.score} / 5` : tr("not graded")}</span>
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-[#2f2922]">
-            <input type="checkbox" checked={t.recommended} onChange={(e) => set("recommended", e.target.checked)} className="h-4 w-4 accent-[#2a78d6]" />
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
+            <input type="checkbox" checked={t.recommended} onChange={(e) => set("recommended", e.target.checked)} className="h-4 w-4 accent-accent" />
             {tr("I recommend it")}
           </label>
 
@@ -228,7 +229,7 @@ export function BookDialog({ initial, isNew, onSave, onDelete, onClose }: Props)
           {hasVolumes(t.kind) ? (
             <div className="grid grid-cols-2 gap-3">
               <label className={fieldLabel}>
-                {tr("Volumes read")} <span className="font-normal text-[#a39a89]">{tr("up to volume")}</span>
+                {tr("Volumes read")} <span className="font-normal text-subtle">{tr("up to volume")}</span>
                 <input value={text.volumes_read} onChange={(e) => setField("volumes_read", e.target.value)} inputMode="numeric" className={fieldInput} />
               </label>
               <label className={fieldLabel}>
@@ -238,7 +239,7 @@ export function BookDialog({ initial, isNew, onSave, onDelete, onClose }: Props)
             </div>
           ) : null}
           <label className={fieldLabel}>
-            {tr("Genres")} <span className="font-normal text-[#a39a89]">{tr("comma-separated")}</span>
+            {tr("Genres")} <span className="font-normal text-subtle">{tr("comma-separated")}</span>
             <input value={text.genres} onChange={(e) => setField("genres", e.target.value)} className={fieldInput} />
           </label>
           <label className={fieldLabel}>

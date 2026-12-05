@@ -23,10 +23,18 @@
 
 ## Styling
 
-Tailwind 4 utility classes inline. The palette is warm neutrals (`#1f1c17`, `#3b352d`, `#faf8f2`, `#f8f4eb`,
-`border-black/5`–`/10`, `rounded-2xl` cards). Reuse class constants like `card`, `field`, `btn`, `chip` from nearby
-pages or `lib/filter-classes.ts` instead of inventing new looks. Must work on a phone: inputs at least 16px
-(iOS zoom), tables usable when narrow.
+Tailwind 4 utility classes inline. Colours and shadows are tokens in `@theme` in `app/globals.css`: never write a
+hex value in a class (`text-[#…]`). Warm neutrals: text `text-ink` / `ink-2` / `muted` / `subtle` (darkest to
+lightest; `subtle` is the lightest grey allowed for readable text), surfaces `bg-surface` / `background` / `sunken` /
+`well`, `paper` for text on ink, `accent` for links and selection, `shadow-card` for cards, plus `border-black/5`–`/10`
+and `rounded-2xl` cards. `faint` and `line-strong` are for placeholders, disabled controls, dots and rules only.
+Chart and map colours set from JS (SVG attributes, Leaflet) stay literal there. Reuse class constants like `card`,
+`field`, `btn`, `chip` from nearby pages or `lib/filter-classes.ts` instead of inventing new looks. Must work on a
+phone: inputs at least 16px (iOS zoom), tables usable when narrow.
+
+Icons are the stroke SVGs in `components/layout/icons.tsx` (`inlineIcon` for one on a text line), never emoji.
+Emoji are fine only as user data (page icons, place categories). Labels and table heads are sentence case, not
+tracked capitals, and a page title has no small label above it.
 
 ## UX conventions
 

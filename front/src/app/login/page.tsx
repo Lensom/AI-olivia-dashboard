@@ -59,9 +59,9 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <div className="rounded-[1.75rem] border border-black/5 bg-white/90 p-6 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
-        <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">Olivia</p>
-        <h1 className="mt-2 text-2xl font-semibold text-[#1f1c17]">{t("Log in")}</h1>
+      <div className="rounded-[1.75rem] border border-black/5 bg-white/90 p-6 shadow-card">
+        <p className="text-sm font-semibold text-ink">Olivia</p>
+        <h1 className="mt-2 text-2xl font-semibold text-ink">{t("Log in")}</h1>
 
         {sessionExpired ? (
           <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
@@ -71,7 +71,7 @@ export default function LoginPage() {
 
         <form onSubmit={onSubmit} className="mt-5 space-y-3">
           <label className="block">
-            <span className="text-xs font-medium text-[#6f675b]">{t("Email")}</span>
+            <span className="text-xs font-medium text-muted">{t("Email")}</span>
             <input
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -86,9 +86,9 @@ export default function LoginPage() {
           </label>
 
           <label className="block">
-            <span className="flex items-baseline justify-between text-xs font-medium text-[#6f675b]">
+            <span className="flex items-baseline justify-between text-xs font-medium text-muted">
               {t("Password")}
-              <button type="button" onClick={() => setShowPassword((v) => !v)} className="font-medium text-[#2a78d6] hover:underline">
+              <button type="button" onClick={() => setShowPassword((v) => !v)} className="font-medium text-accent hover:underline">
                 {showPassword ? t("Hide") : t("Show")}
               </button>
             </span>
@@ -112,14 +112,14 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-full bg-[#1f1c17] px-4 py-2 text-sm font-medium text-[#f8f4eb] transition hover:bg-[#2c2923] disabled:opacity-60"
+            className="w-full rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-soft disabled:opacity-60"
           >
             {busy ? t("Please wait…") : t("Log in")}
           </button>
         </form>
 
-        <div className="mt-4 text-right text-xs text-[#6f675b]">
-          <Link href="/" className="font-medium text-[#3b352d]">
+        <div className="mt-4 text-right text-xs text-muted">
+          <Link href="/" className="font-medium text-ink-2">
             {t("Back home")}
           </Link>
         </div>

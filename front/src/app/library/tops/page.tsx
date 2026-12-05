@@ -48,7 +48,7 @@ export default function LibraryTopsPage() {
   const topItems = useMemo(() => items.map((t) => libraryTopItem(t, tr)), [items, tr]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{tr(loadError)}</p>;
-  if (!isLoaded) return <p className="text-sm text-[#8f8676]">{tr("Loading…")}</p>;
+  if (!isLoaded) return <p className="text-sm text-subtle">{tr("Loading…")}</p>;
 
   return (
     <TopsBoard

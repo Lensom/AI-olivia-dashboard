@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon, inlineIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { YearlyInvestmentsBarChart } from "@/features/investing/charts/yearly-investments-bar-chart";
@@ -31,7 +32,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { useInvesting } from "@/state/investing-store";
 
 function inputBaseClasses() {
-  return "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-[#2f2922] outline-none placeholder:text-[#b0a79a] focus:border-black/20 focus:bg-white";
+  return "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20 focus:bg-white";
 }
 
 function parseRefillYear(dateStr: string): number | null {
@@ -69,7 +70,7 @@ function yearlyInvestFromRefills(
 function toneClass(n: number): string {
   if (n > 0) return "text-emerald-700";
   if (n < 0) return "text-rose-700";
-  return "text-[#1f1c17]";
+  return "text-ink";
 }
 
 function signedPct(n: number, digits = 1): string {
@@ -94,10 +95,10 @@ function StatCard({
 }) {
   const t = useT();
   return (
-    <article className={`rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] ${wide ? "col-span-2 sm:col-span-1" : ""}`}>
-      <p className="text-xs text-[#7f7668]">{t(label)}</p>
-      <p className={`mt-1.5 text-base font-semibold tabular-nums sm:text-lg ${tone ?? "text-[#1f1c17]"}`}>{value}</p>
-      {hint ? <p className="mt-1 text-[11px] text-[#8f8676]">{t(hint)}</p> : null}
+    <article className={`rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card ${wide ? "col-span-2 sm:col-span-1" : ""}`}>
+      <p className="text-xs text-subtle">{t(label)}</p>
+      <p className={`mt-1.5 text-base font-semibold tabular-nums sm:text-lg ${tone ?? "text-ink"}`}>{value}</p>
+      {hint ? <p className="mt-1 text-[11px] text-subtle">{t(hint)}</p> : null}
     </article>
   );
 }
@@ -134,7 +135,7 @@ function FeesByDate({ rows, isOverride }: { rows: FeeRow[]; isOverride: boolean 
   }, [shown]);
   const sum = (list: FeeRow[]) => list.reduce((a, r) => a + r.usd, 0);
   const pill = (on: boolean) =>
-    ["rounded-full px-2.5 py-1 text-xs font-medium transition", on ? "bg-[#1f1c17] text-[#f8f4eb]" : "border border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"].join(" ");
+    ["rounded-full px-2.5 py-1 text-xs font-medium transition", on ? "bg-ink text-paper" : "border border-black/10 bg-white text-ink-2 hover:bg-surface"].join(" ");
   const meta = (k: FeeKind) => FEE_KINDS.find((x) => x.kind === k)!;
 
   const detail = (r: FeeRow) => {
@@ -151,7 +152,7 @@ function FeesByDate({ rows, isOverride }: { rows: FeeRow[]; isOverride: boolean 
       {open ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-[#655d51]">
+            <p className="text-xs text-muted">
               {tr("Every fee with its date: deposit fees, buy and sell commissions from Activities, fees outside the broker, margin interest. In USD.")}
             </p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("Filter fees by year")}>
@@ -173,11 +174,11 @@ function FeesByDate({ rows, isOverride }: { rows: FeeRow[]; isOverride: boolean 
             ))}
           </div>
           {isOverride ? (
-            <p className="text-[11px] text-[#8f8676]">⚠ {tr("Operating expenses use your manual total; this list shows the fees as recorded.")}</p>
+            <p className="text-[11px] text-subtle"><AlertIcon className={`${inlineIcon} mr-1`} />{tr("Operating expenses use your manual total; this list shows the fees as recorded.")}</p>
           ) : null}
           <div className={investingTableScrollWrap}>
             <table className="stack-table w-full min-w-[640px] border-collapse text-left text-sm">
-              <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+              <thead className="bg-sunken text-xs text-subtle">
                 <tr>
                   <th className="px-3 py-2 font-medium">{tr("Date")}</th>
                   <th className="px-3 py-2 font-medium">{tr("Type")}</th>
@@ -189,28 +190,28 @@ function FeesByDate({ rows, isOverride }: { rows: FeeRow[]; isOverride: boolean 
               <tbody>
                 {shown.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-center text-xs text-[#8f8676]">
+                    <td colSpan={5} className="px-3 py-4 text-center text-xs text-subtle">
                       {tr("No fees here.")}
                     </td>
                   </tr>
                 ) : (
                   shown.map((r) => (
                     <tr key={r.id} className="border-t border-black/5">
-                      <td className="whitespace-nowrap px-3 py-2 tabular-nums text-[#3b352d]">{r.ms == null ? r.date || "—" : new Date(r.ms).toLocaleDateString(locale)}</td>
+                      <td className="whitespace-nowrap px-3 py-2 tabular-nums text-ink-2">{r.ms == null ? r.date || "—" : new Date(r.ms).toLocaleDateString(locale)}</td>
                       <td className="px-3 py-2">
                         <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${meta(r.kind).pill}`}>{tr(meta(r.kind).label)}</span>
                       </td>
-                      <td className="px-3 py-2 text-[#6f675b]">{detail(r) || "—"}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-[#1f1c17]">{fmt2(r.usd)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-[#8f8676]">{fmt2(cumulative.get(r.id) ?? 0)}</td>
+                      <td className="px-3 py-2 text-muted">{detail(r) || "—"}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-ink">{fmt2(r.usd)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-subtle">{fmt2(cumulative.get(r.id) ?? 0)}</td>
                     </tr>
                   ))
                 )}
-                <tr className="border-t-2 border-black/15 bg-[#f6f3ea] font-medium">
-                  <td className="px-3 py-2 text-[#1f1c17]" colSpan={3}>
+                <tr className="border-t-2 border-black/15 bg-background font-medium">
+                  <td className="px-3 py-2 text-ink" colSpan={3}>
                     {year === "all" ? tr("Total") : tr("Total {year}", { year })} · {tr("{n} fees", { n: shown.length })}
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-[#1f1c17]">{fmt2(sum(shown))}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-ink">{fmt2(sum(shown))}</td>
                   <td className="px-3 py-2" />
                 </tr>
               </tbody>
@@ -325,11 +326,11 @@ export default function InvestingFinancePage() {
 
   return (
     <div className={investingPageStack}>
-      <p className="text-sm text-[#655d51]">
+      <p className="text-sm text-muted">
         {tr("Account refills (deposits), commissions, and performance vs. current portfolio value. Purchases and sales:")}{" "}
         <Link
           href="/investing/activities"
-          className="font-medium text-[#3b352d] underline decoration-black/15 underline-offset-2 hover:text-[#1f1c17]"
+          className="font-medium text-ink-2 underline decoration-black/15 underline-offset-2 hover:text-ink"
         >
           {tr("Activities")}
         </Link>
@@ -422,14 +423,14 @@ export default function InvestingFinancePage() {
         <StatCard label="Fees, % of topped" value={`${feesPct.toFixed(2)}%`} hint="Operating expenses / total topped." />
       </section>
 
-      <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-black/5 bg-white/90 px-4 py-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-5">
-        <p className="col-span-2 text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">
+      <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-black/5 bg-white/90 px-4 py-4 shadow-card sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-5">
+        <p className="col-span-2 text-xs font-medium text-subtle">
           {tr("{year} pace", { year: pace.year })}
         </p>
         <div>
-          <p className="text-[11px] text-[#8f8676]">{tr("Topped YTD")}</p>
-          <p className="text-base font-semibold tabular-nums text-[#1f1c17]">{formatUsd(pace.ytd)}</p>
-          <p className="text-[11px] text-[#8f8676]">
+          <p className="text-[11px] text-subtle">{tr("Topped YTD")}</p>
+          <p className="text-base font-semibold tabular-nums text-ink">{formatUsd(pace.ytd)}</p>
+          <p className="text-[11px] text-subtle">
             {tr("{n} refills", { n: pace.count })}
             {ytdVsLastPct == null ? null : (
               <>
@@ -441,25 +442,25 @@ export default function InvestingFinancePage() {
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-[#8f8676]">{tr("Avg per month")}</p>
-          <p className="text-base font-semibold tabular-nums text-[#1f1c17]">{formatUsd(pace.avgPerMonth)}</p>
-          <p className="text-[11px] text-[#8f8676]">{tr("This year so far")}</p>
+          <p className="text-[11px] text-subtle">{tr("Avg per month")}</p>
+          <p className="text-base font-semibold tabular-nums text-ink">{formatUsd(pace.avgPerMonth)}</p>
+          <p className="text-[11px] text-subtle">{tr("This year so far")}</p>
         </div>
         <div>
-          <p className="text-[11px] text-[#8f8676]">{tr("Projected {year}", { year: pace.year })}</p>
-          <p className="text-base font-semibold tabular-nums text-[#1f1c17]">{formatUsd(pace.projected)}</p>
-          <p className="text-[11px] text-[#8f8676]">{tr("At the current pace")}</p>
+          <p className="text-[11px] text-subtle">{tr("Projected {year}", { year: pace.year })}</p>
+          <p className="text-base font-semibold tabular-nums text-ink">{formatUsd(pace.projected)}</p>
+          <p className="text-[11px] text-subtle">{tr("At the current pace")}</p>
         </div>
         <div>
-          <p className="text-[11px] text-[#8f8676]">{tr("Last refill")}</p>
-          <p className="text-base font-semibold tabular-nums text-[#1f1c17]">
+          <p className="text-[11px] text-subtle">{tr("Last refill")}</p>
+          <p className="text-base font-semibold tabular-nums text-ink">
             {daysSinceLastRefill == null
               ? "—"
               : daysSinceLastRefill === 0
                 ? tr("Today")
                 : tr("{n} days ago", { n: daysSinceLastRefill })}
           </p>
-          <p className="text-[11px] text-[#8f8676]">
+          <p className="text-[11px] text-subtle">
             {pace.lastRefillMs == null ? "" : new Date(pace.lastRefillMs).toLocaleDateString(locale)}
           </p>
         </div>
@@ -475,12 +476,12 @@ export default function InvestingFinancePage() {
         />
         {isYearlyOpen ? (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-            <article className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5">
-              <h3 className="text-sm font-semibold text-[#1f1c17]">{tr("Yearly summary")}</h3>
-              <p className="mt-1 text-xs text-[#655d51]">{tr("Invest amounts aggregated by calendar year.")}</p>
+            <article className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5">
+              <h3 className="text-sm font-semibold text-ink">{tr("Yearly summary")}</h3>
+              <p className="mt-1 text-xs text-muted">{tr("Invest amounts aggregated by calendar year.")}</p>
               <div className={`${investingTableScrollWrap} mt-4`}>
                 <table className="stack-table w-full border-collapse text-left text-sm">
-                  <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+                  <thead className="bg-sunken text-xs text-subtle">
                     <tr>
                       <th className="px-3 py-2 font-medium">{tr("Year")}</th>
                       <th className="px-3 py-2 font-medium">{tr("Sum of invest")}</th>
@@ -493,22 +494,22 @@ export default function InvestingFinancePage() {
                   <tbody>
                     {yearlyTable.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-3 py-4 text-center text-xs text-[#8f8676]">
+                        <td colSpan={6} className="px-3 py-4 text-center text-xs text-subtle">
                           {tr("No dated refills yet.")}
                         </td>
                       </tr>
                     ) : (
                       yearlyTable.map((row) => (
                         <tr key={row.year} className="border-t border-black/5">
-                          <td className="px-3 py-2 font-medium text-[#1f1c17]">{row.year}</td>
-                          <td className="px-3 py-2 tabular-nums text-[#3b352d]">
+                          <td className="px-3 py-2 font-medium text-ink">{row.year}</td>
+                          <td className="px-3 py-2 tabular-nums text-ink-2">
                             {row.sum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums text-[#3b352d]">{row.count}</td>
-                          <td className="px-3 py-2 text-right tabular-nums text-[#3b352d]">{fmt2(row.commission)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums text-[#3b352d]">{fmt2(row.cumulative)}</td>
+                          <td className="px-3 py-2 text-right tabular-nums text-ink-2">{row.count}</td>
+                          <td className="px-3 py-2 text-right tabular-nums text-ink-2">{fmt2(row.commission)}</td>
+                          <td className="px-3 py-2 text-right tabular-nums text-ink-2">{fmt2(row.cumulative)}</td>
                           <td
-                            className={`px-3 py-2 text-right tabular-nums ${row.yoyPct == null ? "text-[#8f8676]" : toneClass(row.yoyPct)}`}
+                            className={`px-3 py-2 text-right tabular-nums ${row.yoyPct == null ? "text-subtle" : toneClass(row.yoyPct)}`}
                           >
                             {row.yoyPct == null ? "—" : signedPct(row.yoyPct, 0)}
                           </td>
@@ -518,16 +519,16 @@ export default function InvestingFinancePage() {
                   </tbody>
                 </table>
               </div>
-              <div className="mt-4 rounded-xl border border-black/5 bg-[#faf8f2] p-3">
-                <label className="block text-xs font-medium text-[#6f675b]" htmlFor="external-fees">
+              <div className="mt-4 rounded-xl border border-black/5 bg-surface p-3">
+                <label className="block text-xs font-medium text-muted" htmlFor="external-fees">
                   {tr("Fees outside the broker, $")}
                 </label>
-                <p className="mt-0.5 text-[11px] text-[#8f8676]">
+                <p className="mt-0.5 text-[11px] text-subtle">
                   {tr("What deposits cost before the money reached the broker (deposit services, card currency exchange). The broker never sees these, so add them here; they count in operating expenses.")}
                 </p>
                 {/* One row per deposit: date (the deposit's), fee in USD, an optional note. */}
                 <table className="stack-table mt-2 w-full border-collapse text-left text-sm">
-                  <thead className="text-[11px] text-[#8f8676]">
+                  <thead className="text-[11px] text-subtle">
                     <tr>
                       <th className="py-1 pr-2 font-medium">{tr("Date")}</th>
                       <th className="py-1 pr-2 font-medium">{tr("Fee, $")}</th>
@@ -555,7 +556,7 @@ export default function InvestingFinancePage() {
                               <button
                                 type="button"
                                 onClick={() => setExternalFees((rows) => rows.filter((r) => r.id !== f.id))}
-                                className="text-xs text-[#8f8676] hover:text-rose-700"
+                                className="text-xs text-subtle hover:text-rose-700"
                                 aria-label={tr("Delete fee")}
                               >
                                 ✕
@@ -579,14 +580,14 @@ export default function InvestingFinancePage() {
                   >
                     {tr("Add fee")}
                   </button>
-                  <span className="text-xs text-[#6f675b]">
+                  <span className="text-xs text-muted">
                     {tr("Total {v}", { v: formatUsd(parseUsd(externalFeesUsd || "0")) })} · {tr("press Save above to keep changes")}
                   </span>
                 </div>
               </div>
-              <div className="mt-3 rounded-xl border border-black/5 bg-[#faf8f2] p-3">
-                <label className="block text-xs font-medium text-[#6f675b]">{tr("Operating expenses override, $")}</label>
-                <p className="mt-0.5 text-[11px] text-[#8f8676]">
+              <div className="mt-3 rounded-xl border border-black/5 bg-surface p-3">
+                <label className="block text-xs font-medium text-muted">{tr("Operating expenses override, $")}</label>
+                <p className="mt-0.5 text-[11px] text-subtle">
                   {tr("Leave empty to use all fees: refill commissions plus buy and sell commissions from Activities. Set a total only to match another source (e.g. a broker statement).")}
                 </p>
                 <input
@@ -603,14 +604,14 @@ export default function InvestingFinancePage() {
               yAxisLabel="Sum of invest"
               xAxisLabel="Year"
             />
-            <article className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5 lg:col-span-2">
-              <h3 className="text-sm font-semibold text-[#1f1c17]">{tr("Deposits vs buys")}</h3>
-              <p className="mt-1 text-xs text-[#655d51]">
+            <article className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5 lg:col-span-2">
+              <h3 className="text-sm font-semibold text-ink">{tr("Deposits vs buys")}</h3>
+              <p className="mt-1 text-xs text-muted">
                 {tr("Where topped-up money went each year (buys and sales from Activities, in USD). Unspent = running topped − bought + sold − trade fees: cash not yet in positions.")}
               </p>
               <div className={`${investingTableScrollWrap} mt-4`}>
                 <table className="stack-table w-full min-w-[640px] border-collapse text-left text-sm tabular-nums">
-                  <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+                  <thead className="bg-sunken text-xs text-subtle">
                     <tr>
                       <th className="px-3 py-2 font-medium">{tr("Year")}</th>
                       <th className="px-3 py-2 text-right font-medium">{tr("Topped")}</th>
@@ -624,24 +625,24 @@ export default function InvestingFinancePage() {
                   <tbody>
                     {flowRows.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-3 py-4 text-center text-xs text-[#8f8676]">
+                        <td colSpan={7} className="px-3 py-4 text-center text-xs text-subtle">
                           {tr("No refills or activities yet.")}
                         </td>
                       </tr>
                     ) : (
                       flowRows.map((r) => (
                         <tr key={r.year} className="border-t border-black/5">
-                          <td className="px-3 py-2 font-medium text-[#1f1c17]">{r.year}</td>
-                          <td className="px-3 py-2 text-right text-[#3b352d]">{fmt2(r.deposited)}</td>
-                          <td className="px-3 py-2 text-right text-[#3b352d]">{fmt2(r.bought)}</td>
-                          <td className="px-3 py-2 text-right text-[#3b352d]">{fmt2(r.sold)}</td>
-                          <td className="px-3 py-2 text-right text-[#3b352d]">{fmt2(r.fees)}</td>
+                          <td className="px-3 py-2 font-medium text-ink">{r.year}</td>
+                          <td className="px-3 py-2 text-right text-ink-2">{fmt2(r.deposited)}</td>
+                          <td className="px-3 py-2 text-right text-ink-2">{fmt2(r.bought)}</td>
+                          <td className="px-3 py-2 text-right text-ink-2">{fmt2(r.sold)}</td>
+                          <td className="px-3 py-2 text-right text-ink-2">{fmt2(r.fees)}</td>
                           <td className={`px-3 py-2 text-right ${toneClass(r.netCash)}`}>
                             {r.netCash > 0 ? "+" : ""}
                             {fmt2(r.netCash)}
                           </td>
                           <td
-                            className={`px-3 py-2 text-right font-medium ${r.unspent < 0 ? "text-rose-700" : "text-[#1f1c17]"}`}
+                            className={`px-3 py-2 text-right font-medium ${r.unspent < 0 ? "text-rose-700" : "text-ink"}`}
                           >
                             {fmt2(r.unspent)}
                           </td>
@@ -652,8 +653,8 @@ export default function InvestingFinancePage() {
                 </table>
               </div>
               {flowRows.length > 0 && flowRows[flowRows.length - 1]!.unspent < 0 ? (
-                <p className="mt-2 text-[11px] text-[#8f8676]">
-                  ⚠ {tr("Negative unspent means buys exceed recorded refills — a refill or sale may be missing.")}
+                <p className="mt-2 text-[11px] text-subtle">
+                  <AlertIcon className={`${inlineIcon} mr-1`} />{tr("Negative unspent means buys exceed recorded refills — a refill or sale may be missing.")}
                 </p>
               ) : null}
             </article>
@@ -670,7 +671,7 @@ export default function InvestingFinancePage() {
         {isRefillsOpen ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-[#655d51]">
+              <p className="text-xs text-muted">
                 {tr("Date (DD.MM.YYYY or YYYY-MM-DD), invest amount, commission in USD.")}
               </p>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("Filter refills by year")}>
@@ -682,8 +683,8 @@ export default function InvestingFinancePage() {
                     className={[
                       "rounded-full px-2.5 py-1 text-xs font-medium transition",
                       refillYearFilter === y
-                        ? "bg-[#1f1c17] text-[#f8f4eb]"
-                        : "border border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]",
+                        ? "bg-ink text-paper"
+                        : "border border-black/10 bg-white text-ink-2 hover:bg-surface",
                     ].join(" ")}
                   >
                     {y === "all" ? tr("All") : y}
@@ -693,7 +694,7 @@ export default function InvestingFinancePage() {
             </div>
             <div className={investingTableScrollWrap}>
               <table className="stack-table w-full min-w-[720px] border-collapse text-left text-sm">
-                <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+                <thead className="bg-sunken text-xs text-subtle">
                   <tr>
                     <th className="px-2 py-2 font-medium">{tr("Date")}</th>
                     <th className="px-2 py-2 font-medium">{tr("Invest")}</th>
@@ -732,7 +733,7 @@ export default function InvestingFinancePage() {
                           placeholder="0"
                         />
                       </td>
-                      <td className="px-2 py-2 pt-3 text-right tabular-nums text-[#8f8676]">{fmt2(cumulative)}</td>
+                      <td className="px-2 py-2 pt-3 text-right tabular-nums text-subtle">{fmt2(cumulative)}</td>
                       <td className="px-2 py-2">
                         {!refillsFromBroker ? (
                         <button
@@ -746,12 +747,12 @@ export default function InvestingFinancePage() {
                       </td>
                     </tr>
                   ))}
-                  <tr className="border-t-2 border-black/15 bg-[#f6f3ea] font-medium">
-                    <td className="px-2 py-2 text-[#1f1c17]">
+                  <tr className="border-t-2 border-black/15 bg-background font-medium">
+                    <td className="px-2 py-2 text-ink">
                       {refillYearFilter === "all" ? tr("Total") : tr("Total {year}", { year: refillYearFilter })}
                     </td>
-                    <td className="px-2 py-2 tabular-nums text-[#1f1c17]">{fmt2(filteredTotals.invest)}</td>
-                    <td className="px-2 py-2 tabular-nums text-[#1f1c17]">{fmt2(filteredTotals.commission)}</td>
+                    <td className="px-2 py-2 tabular-nums text-ink">{fmt2(filteredTotals.invest)}</td>
+                    <td className="px-2 py-2 tabular-nums text-ink">{fmt2(filteredTotals.commission)}</td>
                     <td className="px-2 py-2" />
                     <td className="px-2 py-2" />
                   </tr>

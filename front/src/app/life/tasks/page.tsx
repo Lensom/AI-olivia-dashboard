@@ -1,5 +1,6 @@
 "use client";
 
+import { PencilIcon } from "@/components/layout/icons";
 import { useEffect, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { BottomSheet, CheckIcon, SheetItem } from "@/components/layout/bottom-sheet";
@@ -14,10 +15,10 @@ type TaskStatus = "todo" | "hold" | "in_progress" | "completed";
 type Task = { id: string; title: string; status: TaskStatus; created_at: string; completed_at: string };
 
 const COLUMNS: { status: TaskStatus; label: string; dot: string; tint: string }[] = [
-  { status: "todo", label: "To do", dot: "bg-stone-400", tint: "bg-[#f6f3ec]" },
-  { status: "hold", label: "Hold", dot: "bg-amber-500", tint: "bg-[#fbf4e4]" },
-  { status: "in_progress", label: "In progress", dot: "bg-sky-500", tint: "bg-[#eef5fb]" },
-  { status: "completed", label: "Completed", dot: "bg-emerald-500", tint: "bg-[#edf7f1]" },
+  { status: "todo", label: "To do", dot: "bg-stone-400", tint: "bg-background" },
+  { status: "hold", label: "Hold", dot: "bg-amber-500", tint: "bg-warning-soft" },
+  { status: "in_progress", label: "In progress", dot: "bg-sky-500", tint: "bg-accent-soft" },
+  { status: "completed", label: "Completed", dot: "bg-emerald-500", tint: "bg-positive-soft" },
 ];
 const columnOf = (s: TaskStatus) => COLUMNS.find((c) => c.status === s) ?? COLUMNS[0]!;
 
@@ -97,10 +98,10 @@ function TaskCard({
       }}
       className="group relative"
     >
-      {dropBefore ? <span aria-hidden className="absolute -top-1.5 left-1 right-1 h-0.5 rounded bg-[#2a78d6]" /> : null}
+      {dropBefore ? <span aria-hidden className="absolute -top-1.5 left-1 right-1 h-0.5 rounded bg-accent" /> : null}
       <div
-        className={`flex items-start gap-2.5 rounded-xl border border-black/5 bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(18,16,13,0.06)] transition ${
-          dragging ? "opacity-40" : "hover:shadow-[0_4px_12px_rgba(18,16,13,0.08)]"
+        className={`flex items-start gap-2.5 rounded-xl border border-black/5 bg-white px-3 py-2.5 shadow-hairline transition ${
+          dragging ? "opacity-40" : "hover:shadow-lift"
         } ${editing ? "" : "sm:cursor-grab sm:active:cursor-grabbing"}`}
       >
         {/* One tap to complete (or reopen) — no dragging needed. */}
@@ -135,7 +136,7 @@ function TaskCard({
           <span
             onDoubleClick={() => setEditing(true)}
             title={t("Double-click to rename")}
-            className={`min-w-0 flex-1 break-words text-sm ${done ? "text-[#8f8676] line-through decoration-black/20" : "text-[#1f1c17]"}`}
+            className={`min-w-0 flex-1 break-words text-sm ${done ? "text-subtle line-through decoration-black/20" : "text-ink"}`}
           >
             {task.title}
           </span>
@@ -144,10 +145,10 @@ function TaskCard({
           <>
             {/* Wider screens: rename and delete on hover (moving is the circle or a drag). */}
             <span className="hidden shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 sm:flex">
-              <button type="button" onClick={() => setEditing(true)} aria-label={t("Rename “{title}”", { title: task.title })} className="rounded px-1 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17]">
-                ✎
+              <button type="button" onClick={() => setEditing(true)} aria-label={t("Rename “{title}”", { title: task.title })} className="rounded px-1 text-xs text-subtle hover:bg-sunken hover:text-ink">
+                <PencilIcon className="h-3.5 w-3.5" />
               </button>
-              <button type="button" onClick={onDelete} aria-label={t("Delete “{title}”", { title: task.title })} className="rounded px-1 text-xs text-[#8f8676] hover:bg-rose-50 hover:text-rose-700">
+              <button type="button" onClick={onDelete} aria-label={t("Delete “{title}”", { title: task.title })} className="rounded px-1 text-xs text-subtle hover:bg-rose-50 hover:text-rose-700">
                 ✕
               </button>
             </span>
@@ -157,7 +158,7 @@ function TaskCard({
               onClick={() => setMenu(true)}
               aria-label={t("Actions for “{title}”", { title: task.title })}
               aria-haspopup="dialog"
-              className="-my-1 -mr-1.5 shrink-0 rounded-lg px-2 py-1 text-base leading-none text-[#8f8676] active:bg-black/5 sm:hidden"
+              className="-my-1 -mr-1.5 shrink-0 rounded-lg px-2 py-1 text-base leading-none text-subtle active:bg-black/5 sm:hidden"
             >
               ⋯
             </button>
@@ -170,7 +171,7 @@ function TaskCard({
           {(close) => (
             <div className="space-y-3">
               <div>
-                <p className="px-3 pb-1 text-[11px] text-[#8f8676]">{t("Move to")}</p>
+                <p className="px-3 pb-1 text-[11px] text-subtle">{t("Move to")}</p>
                 <div className="space-y-1">
                   {COLUMNS.map((c) => (
                     <SheetItem
@@ -198,7 +199,7 @@ function TaskCard({
                   }}
                 >
                   {t("Rename")}
-                  <span aria-hidden>✎</span>
+                  <PencilIcon className="h-3.5 w-3.5" />
                 </SheetItem>
                 <SheetItem
                   danger
@@ -299,14 +300,26 @@ export default function TasksPage() {
   }
 
   const doneCount = tasks.filter((x) => x.status === "completed").length;
+  // Under the title, where things stand: what's moving, what waits, what's parked. Empty columns are left out.
+  const standing = (
+    [
+      ["in_progress", "{n} in progress"],
+      ["todo", "{n} to do"],
+      ["hold", "{n} on hold"],
+    ] as const
+  )
+    .map(([status, label]) => ({ label, n: tasks.filter((x) => x.status === status).length }))
+    .filter((x) => x.n > 0);
 
   return (
     <RequireAuth>
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Life")}</p>
-            <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Task manager")}</h1>
+            <h1 className="text-3xl font-semibold text-ink">{t("Tasks")}</h1>
+            {loaded && standing.length ? (
+              <p className="mt-1 text-sm text-muted">{standing.map((x) => t(x.label, { n: x.n })).join(" · ")}</p>
+            ) : null}
           </div>
           {doneCount ? (
             <button
@@ -341,11 +354,11 @@ export default function TasksPage() {
         {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(error)}</p> : null}
 
         {!loaded ? (
-          <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>
+          <p className="text-sm text-subtle">{t("Loading…")}</p>
         ) : (
           <>
             {/* Phones: one column at a time, picked here. */}
-            <div role="tablist" aria-label={t("Task manager")} className="sticky top-[72px] z-10 -mx-1 grid grid-cols-4 gap-1 rounded-2xl bg-[#ece7dc]/90 p-1 backdrop-blur sm:hidden">
+            <div role="tablist" aria-label={t("Task manager")} className="sticky top-[72px] z-10 -mx-1 grid grid-cols-4 gap-1 rounded-2xl bg-well/90 p-1 backdrop-blur sm:hidden">
               {COLUMNS.map((c) => {
                 const n = tasks.filter((x) => x.status === c.status).length;
                 const active = tab === c.status;
@@ -358,8 +371,8 @@ export default function TasksPage() {
                     onClick={() => setTab(c.status)}
                     className={`flex flex-col items-center rounded-xl px-1 py-1.5 transition ${active ? "bg-white shadow-sm" : "active:bg-white/50"}`}
                   >
-                    <span className={`text-base font-semibold tabular-nums ${active ? "text-[#1f1c17]" : "text-[#6f675b]"}`}>{n}</span>
-                    <span className="flex items-center gap-1 text-[11px] leading-tight text-[#6f675b]">
+                    <span className={`text-base font-semibold tabular-nums ${active ? "text-ink" : "text-muted"}`}>{n}</span>
+                    <span className="flex items-center gap-1 text-[11px] leading-tight text-muted">
                       <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} />
                       <span className="truncate">{t(c.label)}</span>
                     </span>
@@ -390,10 +403,10 @@ export default function TasksPage() {
                         }}
                         className={`flex-col rounded-2xl p-3 transition ${tab === c.status ? "flex" : "hidden sm:flex"} ${
                           open ? "sm:min-h-[260px]" : "sm:self-start"
-                        } ${c.tint} ${isOver ? "ring-2 ring-[#2a78d6]/40" : ""}`}
+                        } ${c.tint} ${isOver ? "ring-2 ring-accent/40" : ""}`}
                       >
                         {/* Wider screens: the column title (and collapse toggle); phones use the tabs above. */}
-                        <h2 className={`${open ? "mb-3" : ""} hidden text-sm font-semibold text-[#1f1c17] sm:block`}>
+                        <h2 className={`${open ? "mb-3" : ""} hidden text-sm font-semibold text-ink sm:block`}>
                           <button
                             type="button"
                             onClick={toggle}
@@ -403,8 +416,8 @@ export default function TasksPage() {
                           >
                             <span aria-hidden className={`h-2 w-2 rounded-full ${c.dot}`} />
                             {t(c.label)}
-                            <span className="ml-auto rounded-full bg-white/80 px-2 text-xs font-medium tabular-nums text-[#6f675b]">{list.length}</span>
-                            <svg viewBox="0 0 16 16" className={`h-4 w-4 shrink-0 text-[#8f8676] transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden>
+                            <span className="ml-auto rounded-full bg-white/80 px-2 text-xs font-medium tabular-nums text-muted">{list.length}</span>
+                            <svg viewBox="0 0 16 16" className={`h-4 w-4 shrink-0 text-subtle transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden>
                               <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
                           </button>
@@ -433,7 +446,7 @@ export default function TasksPage() {
                           {!list.length ? (
                             <li
                               className={`flex flex-1 items-center justify-center rounded-xl border border-dashed px-3 py-6 text-center text-xs ${
-                                isOver ? "border-[#2a78d6]/50 text-[#2a78d6]" : "border-black/10 text-[#a39a89]"
+                                isOver ? "border-accent/50 text-accent" : "border-black/10 text-subtle"
                               }`}
                             >
                               {dragId ? t("Drop here") : c.status === "todo" ? t("Add a task above") : t("Nothing here yet")}
@@ -453,7 +466,7 @@ export default function TasksPage() {
       {undo ? (
         <div
           role="status"
-          className="sheet-up fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-[#1f1c17] px-4 py-3 text-sm text-[#f8f4eb] shadow-[0_12px_40px_rgba(18,16,13,0.3)]"
+          className="sheet-up fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-paper shadow-float"
         >
           <span className="min-w-0 truncate">{undo.text}</span>
           <button
@@ -463,7 +476,7 @@ export default function TasksPage() {
               setUndo(null);
               void commit(() => prev);
             }}
-            className="shrink-0 rounded-full px-2 py-0.5 font-semibold text-[#9cc3f0] active:bg-white/10"
+            className="shrink-0 rounded-full px-2 py-0.5 font-semibold text-accent-light active:bg-white/10"
           >
             {t("Undo")}
           </button>

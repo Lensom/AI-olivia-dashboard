@@ -23,11 +23,11 @@ export const INVESTING: Record<string, string | string[]> = {
   Write: "Писати",
   Preview: "Попередній перегляд",
 
-  // Investing home
-  "Drag tiles (or use the arrows) to set the order. It applies to the sidebar and the Stocks tabs.":
-    "Перетягуйте плитки (або тисніть стрілки), щоб задати порядок. Він застосовується до бічного меню й вкладок Акцій.",
-  "What needs your attention, and your investing pages in sidebar order.":
-    "Що потребує уваги, і ваші сторінки інвестицій у порядку меню.",
+  // Investing pages
+  "Drag tiles (or use the arrows) to set the order inside each group. It applies to the menu and the Stocks tabs.":
+    "Перетягуйте плитки (або тисніть стрілки), щоб задати порядок у кожній групі. Він застосовується до меню й вкладок Акцій.",
+  "Your investing pages in menu order. Reorder them, or add a page of your own.":
+    "Ваші сторінки інвестицій у порядку меню. Змініть порядок або додайте власну сторінку.",
   Reorder: "Змінити порядок",
   "Investing pages": "Сторінки інвестицій",
   "Custom page": "Власна сторінка",
@@ -109,9 +109,9 @@ export const INVESTING: Record<string, string | string[]> = {
   "{ticker} is in your strong-buy zone":
     "{ticker} у вашій зоні активної купівлі",
   "{ticker} is in your may-buy zone": "{ticker} у вашій зоні можливої купівлі",
-  "Save your Total page to start tracking net worth":
-    "Збережіть сторінку «Разом», щоб почати відстежувати капітал",
-  "Record {month} on Total": "Запишіть {month} на сторінці «Разом»",
+  "Save your Net worth page to start tracking it":
+    "Збережіть сторінку «Капітал», щоб почати його відстежувати",
+  "Record {month} on Net worth": "Запишіть {month} на сторінці «Капітал»",
   "Enter your broker cash balance": "Внесіть залишок кешу в брокера",
   "Until then, returns ignore uninvested cash.":
     "До того дохідність не враховує неінвестований кеш.",
@@ -1438,6 +1438,8 @@ export const INVESTING: Record<string, string | string[]> = {
   Employees: "Працівники",
   Website: "Сайт",
   "Show more": "Показати більше",
+  "Total, {n} shown": "Разом, показано {n}",
+  "Total, {n} trades": "Разом, угод: {n}",
   "Current quarter": "Поточний квартал",
   "Next quarter": "Наступний квартал",
   "Current year": "Поточний рік",

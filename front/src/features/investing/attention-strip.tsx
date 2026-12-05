@@ -1,7 +1,8 @@
 "use client";
 
+import { AlertIcon, CalendarIcon, StarIcon, TasksIcon } from "@/components/layout/icons";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { attentionItems, type AttentionKind } from "@/features/investing/attention";
 import { calendarEvents, eventAttention, useTickerEvents } from "@/features/investing/events";
 import { parseCryptoAmount, yahooCryptoPair } from "@/features/investing/crypto-format";
@@ -23,11 +24,11 @@ type TotalDoc = {
   updated_at: string | null;
 };
 
-const KIND_STYLE: Record<AttentionKind, { icon: string; label: string; cls: string }> = {
-  warn: { icon: "⚠", label: "Rule", cls: "bg-amber-50 text-amber-900 border-amber-200" },
-  opportunity: { icon: "★", label: "Opportunity", cls: "bg-emerald-50 text-emerald-900 border-emerald-200" },
-  event: { icon: "◷", label: "Event", cls: "bg-violet-50 text-violet-900 border-violet-200" },
-  todo: { icon: "○", label: "To do", cls: "bg-sky-50 text-sky-900 border-sky-200" },
+const KIND_STYLE: Record<AttentionKind, { icon: ReactNode; label: string; cls: string }> = {
+  warn: { icon: <AlertIcon className="h-3.5 w-3.5" />, label: "Rule", cls: "bg-amber-50 text-amber-900 border-amber-200" },
+  opportunity: { icon: <StarIcon className="h-3.5 w-3.5" />, label: "Opportunity", cls: "bg-emerald-50 text-emerald-900 border-emerald-200" },
+  event: { icon: <CalendarIcon className="h-3.5 w-3.5" />, label: "Event", cls: "bg-violet-50 text-violet-900 border-violet-200" },
+  todo: { icon: <TasksIcon className="h-3.5 w-3.5" />, label: "To do", cls: "bg-sky-50 text-sky-900 border-sky-200" },
 };
 
 const RULE_FIELDS: { key: keyof AttentionRules; label: string; suffix: string }[] = [
@@ -154,12 +155,12 @@ export function AttentionStrip() {
   }
 
   return (
-    <section className="rounded-2xl border border-black/5 bg-white/90 p-5 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
+    <section className="rounded-2xl border border-black/5 bg-white/90 p-5 shadow-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[#1f1c17]">
+        <h2 className="text-sm font-semibold text-ink">
           {t("Needs attention")}{" "}
           {!loading ? (
-            <span className="font-normal text-[#8f8676]">
+            <span className="font-normal text-subtle">
               · {t("{n} rules", { n: counts.warn })} · {t("{n} opportunities", { n: counts.opportunity })}
               {counts.event ? ` · ${t("{n} events", { n: counts.event })}` : ""} · {t("{n} to do", { n: counts.todo })}
             </span>
@@ -171,26 +172,26 @@ export function AttentionStrip() {
             setDraft(rules);
             setEditing((v) => !v);
           }}
-          className="text-xs text-[#6f675b] underline decoration-black/15 underline-offset-2 hover:text-[#1f1c17]"
+          className="text-xs text-muted underline decoration-black/15 underline-offset-2 hover:text-ink"
         >
           {editing ? t("Close thresholds") : t("Thresholds")}
         </button>
       </div>
 
       {editing ? (
-        <div className="mt-3 rounded-xl bg-[#faf8f2] p-4">
+        <div className="mt-3 rounded-xl bg-surface p-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {RULE_FIELDS.map((f) => (
-              <label key={f.key} className="text-[11px] text-[#6f675b]">
+              <label key={f.key} className="text-[11px] text-muted">
                 {t(f.label)}
                 <span className="mt-1 flex items-center gap-1">
                   <input
                     value={String(draft[f.key])}
                     onChange={(e) => setDraft((d) => ({ ...d, [f.key]: Number(e.target.value.replace(",", ".")) || 0 }))}
-                    className="w-full rounded-lg border border-black/10 bg-white px-2 py-1 text-sm tabular-nums text-[#2f2922] outline-none focus:border-black/20"
+                    className="w-full rounded-lg border border-black/10 bg-white px-2 py-1 text-sm tabular-nums text-ink-soft outline-none focus:border-black/20"
                     inputMode="decimal"
                   />
-                  <span className="text-xs text-[#8f8676]">{f.suffix}</span>
+                  <span className="text-xs text-subtle">{f.suffix}</span>
                 </span>
               </label>
             ))}
@@ -207,7 +208,7 @@ export function AttentionStrip() {
       ) : null}
 
       {loading ? (
-        <p className="mt-3 text-sm text-[#8f8676]">{t("Checking your rules…")}</p>
+        <p className="mt-3 text-sm text-subtle">{t("Checking your rules…")}</p>
       ) : items.length === 0 ? (
         <p className="mt-3 text-sm text-emerald-800">✓ {t("All clear — every rule is within its limit and this month is recorded.")}</p>
       ) : (
@@ -235,7 +236,7 @@ export function AttentionStrip() {
         </ul>
       )}
       {!loading && items.length > 6 ? (
-        <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 text-xs text-[#6f675b] underline decoration-black/15 underline-offset-2">
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 text-xs text-muted underline decoration-black/15 underline-offset-2">
           {showAll ? t("Show fewer") : t("Show all {n}", { n: items.length })}
         </button>
       ) : null}

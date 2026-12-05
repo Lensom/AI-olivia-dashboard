@@ -15,7 +15,7 @@ import { useAuth } from "@/state/auth-store";
 import { useCategories, type Category } from "@/state/categories-store";
 import { useInvesting } from "@/state/investing-store";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
+const card = "rounded-2xl border border-black/5 bg-white/90 shadow-card";
 
 type Stat = { value: string; label: string; tone?: "up" | "down" };
 
@@ -74,10 +74,10 @@ function StatRow({ stats }: { stats: Stat[] | null }) {
       {stats.map((s) => (
         <div key={s.label} className="min-w-0">
           <dt className="sr-only">{s.label}</dt>
-          <dd className={`truncate text-base font-semibold tabular-nums sm:text-xl ${s.tone === "up" ? "text-emerald-700" : s.tone === "down" ? "text-rose-700" : "text-[#1f1c17]"}`}>
+          <dd className={`truncate text-base font-semibold tabular-nums sm:text-xl ${s.tone === "up" ? "text-emerald-700" : s.tone === "down" ? "text-rose-700" : "text-ink"}`}>
             {s.value}
           </dd>
-          <dd className="truncate text-[11px] text-[#8f8676]" aria-hidden>
+          <dd className="truncate text-[11px] text-subtle" aria-hidden>
             {s.label}
           </dd>
         </div>
@@ -97,8 +97,8 @@ function SectionCard({ cat, stats, links }: { cat: Category; stats: Stat[] | nul
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tile}`}>
           <Icon className="h-5 w-5" />
         </span>
-        <h2 className="flex-1 text-base font-semibold text-[#1f1c17]">{t(cat.name)}</h2>
-        <ChevronIcon className="h-4 w-4 text-[#b5ad9f] transition group-hover:translate-x-0.5 group-hover:text-[#1f1c17]" />
+        <h2 className="flex-1 text-base font-semibold text-ink">{t(cat.name)}</h2>
+        <ChevronIcon className="h-4 w-4 text-subtle transition group-hover:translate-x-0.5 group-hover:text-ink" />
       </Link>
       <div className="mt-3 flex-1 sm:mt-4">
         {stats === undefined ? null : <StatRow stats={stats} />}
@@ -109,7 +109,7 @@ function SectionCard({ cat, stats, links }: { cat: Category; stats: Stat[] | nul
             <Link
               key={l.key}
               href={l.href}
-              className="rounded-full bg-[#f4efe4] px-2.5 py-1 text-[11px] font-medium text-[#5f584d] transition hover:bg-[#1f1c17] hover:text-[#f8f4eb]"
+              className="rounded-full bg-sunken px-2.5 py-1 text-[11px] font-medium text-muted transition hover:bg-ink hover:text-paper"
             >
               {t(l.name)}
             </Link>
@@ -149,7 +149,7 @@ function AddCategory() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-[64px] flex-col items-center sm:min-h-[148px] justify-center gap-2 rounded-2xl border border-dashed border-black/15 text-sm font-medium text-[#8f8676] transition hover:border-black/30 hover:bg-white/50 hover:text-[#1f1c17]"
+        className="flex min-h-[64px] flex-col items-center sm:min-h-[148px] justify-center gap-2 rounded-2xl border border-dashed border-black/15 text-sm font-medium text-subtle transition hover:border-black/30 hover:bg-white/50 hover:text-ink"
       >
         <PlusIcon className="h-5 w-5" />
         {t("Add category")}
@@ -159,7 +159,7 @@ function AddCategory() {
   return (
     <form onSubmit={onAdd} className={`${card} flex flex-col justify-center gap-2 p-4 sm:p-5`}>
       <label>
-        <span className="text-xs font-medium text-[#6f675b]">{t("Category name")}</span>
+        <span className="text-xs font-medium text-muted">{t("Category name")}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -170,7 +170,7 @@ function AddCategory() {
       </label>
       {error ? <p className="text-xs text-rose-700">{error}</p> : null}
       <div className="flex gap-2">
-        <button type="submit" className="rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-xs font-medium text-[#f8f4eb] hover:bg-[#2c2923]">
+        <button type="submit" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper hover:bg-ink-soft">
           {t("Create")}
         </button>
         <button
@@ -180,7 +180,7 @@ function AddCategory() {
             setName("");
             setError(null);
           }}
-          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]"
+          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface"
         >
           {t("Cancel")}
         </button>
@@ -253,11 +253,11 @@ export default function Home() {
     <RequireAuth>
       <div className="space-y-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">
+          <p className="text-xs font-medium text-subtle">
             {now.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}
           </p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t(greetingKey(now.getHours()))}</h1>
-          <p className="mt-1.5 text-sm text-[#655d51]">{t("Here’s where everything stands.")}</p>
+          <h1 className="mt-1.5 text-3xl font-semibold text-ink">{t(greetingKey(now.getHours()))}</h1>
+          <p className="mt-1.5 text-sm text-muted">{t("Here’s where everything stands.")}</p>
         </div>
 
         {isCategoryVisible("life") ? <ThisMonthCard token={token} /> : null}

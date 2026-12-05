@@ -160,7 +160,7 @@ export function TitleDialog({ initial, isNew, tmdbEnabled, onSave, onDelete, onC
               href={`https://www.themoviedb.org/${t.tmdb_media}/${t.tmdb_id}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 block text-center text-[11px] text-[#6f675b] underline decoration-black/15 underline-offset-2"
+              className="mt-2 block text-center text-[11px] text-muted underline decoration-black/15 underline-offset-2"
             >
               {tr("Open on TMDB ↗")}
             </a>
@@ -170,7 +170,7 @@ export function TitleDialog({ initial, isNew, tmdbEnabled, onSave, onDelete, onC
               type="button"
               onClick={() => void refreshFromTmdb(true)}
               disabled={busy !== null}
-              className="mt-1 block w-full text-center text-[11px] text-[#6f675b] underline decoration-black/15 underline-offset-2"
+              className="mt-1 block w-full text-center text-[11px] text-muted underline decoration-black/15 underline-offset-2"
               title={tr("Search TMDB again by this title and release year")}
             >
               {tr("Wrong title? Re-match")}
@@ -181,7 +181,7 @@ export function TitleDialog({ initial, isNew, tmdbEnabled, onSave, onDelete, onC
               href={`https://www.imdb.com/title/${t.imdb_id}/`}
               target="_blank"
               rel="noreferrer"
-              className="mt-1 block text-center text-[11px] text-[#6f675b] underline decoration-black/15 underline-offset-2"
+              className="mt-1 block text-center text-[11px] text-muted underline decoration-black/15 underline-offset-2"
             >
               {tr("Open on IMDb ↗")}
             </a>
@@ -194,10 +194,10 @@ export function TitleDialog({ initial, isNew, tmdbEnabled, onSave, onDelete, onC
             <input value={t.title} onChange={(e) => set("title", e.target.value)} className={fieldInput} autoFocus={isNew && !t.title} />
           </label>
           {t.original_title && t.original_title !== t.title ? (
-            <p className="-mt-1 text-xs text-[#8f8676]">{tr("Original: {v}", { v: t.original_title })}</p>
+            <p className="-mt-1 text-xs text-subtle">{tr("Original: {v}", { v: t.original_title })}</p>
           ) : null}
-          {facts.length ? <p className="text-xs text-[#6f675b]">{facts.join(" · ")}</p> : null}
-          {t.overview ? <p className="line-clamp-4 text-xs leading-relaxed text-[#655d51]">{t.overview}</p> : null}
+          {facts.length ? <p className="text-xs text-muted">{facts.join(" · ")}</p> : null}
+          {t.overview ? <p className="line-clamp-4 text-xs leading-relaxed text-muted">{t.overview}</p> : null}
 
           <div>
             <span className={fieldLabel}>{tr("Status")}</span>
@@ -209,7 +209,7 @@ export function TitleDialog({ initial, isNew, tmdbEnabled, onSave, onDelete, onC
                   onClick={() => set("status", s.value as CinemaStatus)}
                   aria-pressed={t.status === s.value}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                    t.status === s.value ? s.pill : "border-black/10 bg-white text-[#6f675b] hover:bg-[#faf8f2]"
+                    t.status === s.value ? s.pill : "border-black/10 bg-white text-muted hover:bg-surface"
                   }`}
                 >
                   <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
@@ -229,22 +229,22 @@ export function TitleDialog({ initial, isNew, tmdbEnabled, onSave, onDelete, onC
                   onClick={() => set("score", t.score === n ? null : n)}
                   aria-pressed={t.score === n}
                   className={`h-7 w-7 rounded-md text-xs font-semibold tabular-nums transition ${
-                    t.score != null && n <= t.score ? "bg-[#1f1c17] text-[#f8f4eb]" : "border border-black/10 bg-white text-[#6f675b] hover:bg-[#faf8f2]"
+                    t.score != null && n <= t.score ? "bg-ink text-paper" : "border border-black/10 bg-white text-muted hover:bg-surface"
                   }`}
                 >
                   {n}
                 </button>
               ))}
-              {t.score != null && !Number.isInteger(t.score) ? <span className="self-center text-xs text-[#6f675b]">{t.score}</span> : null}
+              {t.score != null && !Number.isInteger(t.score) ? <span className="self-center text-xs text-muted">{t.score}</span> : null}
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-[#2f2922]">
-            <input type="checkbox" checked={t.recommended} onChange={(e) => set("recommended", e.target.checked)} className="h-4 w-4 accent-[#2a78d6]" />
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
+            <input type="checkbox" checked={t.recommended} onChange={(e) => set("recommended", e.target.checked)} className="h-4 w-4 accent-accent" />
             {tr("I recommend it")}
           </label>
           {showsInCinema(t.kind) ? (
-            <label className="flex items-center gap-2 text-sm text-[#2f2922]">
+            <label className="flex items-center gap-2 text-sm text-ink-soft">
               <input type="checkbox" checked={t.in_cinema} onChange={(e) => set("in_cinema", e.target.checked)} className="h-4 w-4 accent-emerald-600" />
               {tr("Watched in the cinema")}
             </label>
@@ -263,14 +263,14 @@ export function TitleDialog({ initial, isNew, tmdbEnabled, onSave, onDelete, onC
           {isSeries(t.kind) ? (
             <label className={fieldLabel}>
               {tr("Seasons watched")}{" "}
-              <span className="font-normal text-[#a39a89]">
+              <span className="font-normal text-subtle">
                 {tr("up to season")}
                 {t.seasons ? ` · ${tr("{n} released", { n: t.seasons })}` : ""}
               </span>
               <span className="mt-1 flex items-center gap-2">
                 <input value={watchedSeasons} onChange={(e) => setWatchedSeasons(e.target.value)} inputMode="numeric" className={`${fieldInput} mt-0 w-24`} />
                 {t.seasons ? (
-                  <button type="button" onClick={() => setWatchedSeasons(String(t.seasons))} className="text-xs text-[#6f675b] underline decoration-black/15 underline-offset-2">
+                  <button type="button" onClick={() => setWatchedSeasons(String(t.seasons))} className="text-xs text-muted underline decoration-black/15 underline-offset-2">
                     {tr("All {n}", { n: t.seasons })}
                   </button>
                 ) : null}
@@ -278,7 +278,7 @@ export function TitleDialog({ initial, isNew, tmdbEnabled, onSave, onDelete, onC
             </label>
           ) : null}
           <label className={fieldLabel}>
-            {tr("Genres")} <span className="font-normal text-[#a39a89]">{tr("comma-separated")}</span>
+            {tr("Genres")} <span className="font-normal text-subtle">{tr("comma-separated")}</span>
             <input value={lists.genres} onChange={(e) => setLists((l) => ({ ...l, genres: e.target.value }))} className={fieldInput} />
           </label>
           <label className={fieldLabel}>

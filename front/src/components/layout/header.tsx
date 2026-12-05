@@ -29,7 +29,7 @@ function LangSwitch() {
           aria-pressed={lang === l.value}
           title={l.name}
           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-            lang === l.value ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#6f675b] hover:text-[#1f1c17]"
+            lang === l.value ? "bg-ink text-paper" : "text-muted hover:text-ink"
           }`}
         >
           {l.label}
@@ -73,21 +73,21 @@ function AccountMenu({ email, onLogout }: { email: string | null; onLogout: () =
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("Your account")}
-        className="flex items-center gap-2 rounded-full border border-black/10 bg-white py-0.5 pl-0.5 pr-2.5 text-xs font-medium text-[#3b352d] transition hover:bg-[#faf8f2]"
+        className="flex items-center gap-2 rounded-full border border-black/10 bg-white py-0.5 pl-0.5 pr-2.5 text-xs font-medium text-ink-2 transition hover:bg-surface"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1f1c17] text-[11px] font-semibold text-[#f8f4eb]" aria-hidden>
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-paper" aria-hidden>
           {initial}
         </span>
         <span className="hidden max-w-[180px] truncate lg:inline">{email}</span>
-        <span aria-hidden className={`text-[10px] text-[#8f8676] transition-transform ${open ? "rotate-180" : ""}`}>
+        <span aria-hidden className={`text-[10px] text-subtle transition-transform ${open ? "rotate-180" : ""}`}>
           ▾
         </span>
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 top-[calc(100%+8px)] w-64 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_16px_40px_rgba(18,16,13,0.12)]">
+        <div role="menu" className="absolute right-0 top-[calc(100%+8px)] w-64 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-overlay">
           <div className="border-b border-black/5 px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{t("Signed in as")}</p>
-            <p className="mt-0.5 truncate text-sm font-medium text-[#1f1c17]">{email ?? "…"}</p>
+            <p className="text-[11px] font-medium text-subtle">{t("Signed in as")}</p>
+            <p className="mt-0.5 truncate text-sm font-medium text-ink">{email ?? "…"}</p>
           </div>
           <button
             type="button"
@@ -132,7 +132,7 @@ function MobileNav() {
         onClick={() => setOpen(true)}
         aria-label={t("Open menu")}
         aria-expanded={open}
-        className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-white text-[#3b352d] md:hidden"
+        className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-white text-ink-2 md:hidden"
       >
         <MenuIcon className="h-4.5 w-4.5" />
       </button>
@@ -140,15 +140,15 @@ function MobileNav() {
       {open
         ? createPortal(
             <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label={t("Menu")}>
-              <button type="button" aria-label={t("Close menu")} onClick={() => setOpen(false)} className="absolute inset-0 bg-[#1f1c17]/30 backdrop-blur-[2px]" />
-              <div className="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-[#f6f3ea] shadow-2xl">
+              <button type="button" aria-label={t("Close menu")} onClick={() => setOpen(false)} className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
+              <div className="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-background shadow-2xl">
                 <div className="flex items-center justify-between border-b border-black/5 px-4 py-3">
-                  <span className="text-sm font-semibold text-[#1f1c17]">Olivia</span>
+                  <span className="text-sm font-semibold text-ink">Olivia</span>
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
                     aria-label={t("Close menu")}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6f675b] hover:bg-black/5"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-black/5"
                   >
                     <CloseIcon />
                   </button>
@@ -171,15 +171,15 @@ export function Header() {
   const t = useT();
 
   return (
-    <header className="sticky top-0 z-20 border-b border-black/5 bg-[#f6f3ea]/80 backdrop-blur-lg">
+    <header className="sticky top-0 z-20 border-b border-black/5 bg-background/80 backdrop-blur-lg">
       <div className="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-3 px-4 py-3 md:px-5">
         <div className="flex shrink-0 items-center gap-2.5">
           {token ? <MobileNav /> : null}
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1f1c17] text-xs font-semibold text-[#f8f4eb]">OL</div>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-xs font-semibold text-paper">OL</div>
             <div>
-              <p className="hidden text-[10px] font-medium uppercase tracking-[0.18em] text-[#8f8676] sm:block">{t("Personal dashboard")}</p>
-              <p className="text-sm font-semibold text-[#1f1c17]">Olivia</p>
+              <p className="hidden text-[10px] font-medium text-subtle sm:block">{t("Personal dashboard")}</p>
+              <p className="text-sm font-semibold text-ink">Olivia</p>
             </div>
           </Link>
         </div>
@@ -202,7 +202,7 @@ export function Header() {
           ) : status === "loading" ? null : (
             <Link
               href="/login"
-              className="rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-xs font-medium text-[#f8f4eb] transition hover:bg-[#2c2923]"
+              className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper transition hover:bg-ink-soft"
             >
               {t("Login")}
             </Link>

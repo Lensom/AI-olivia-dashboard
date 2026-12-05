@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useFranchises, type Franchise } from "@/features/cinema/franchises";
 import { isSeries, watchedMinutes, type CinemaTitle } from "@/features/cinema/types";
-import { AchievementsCard as Card, grade, mostCommon, type Achievement, type AchievementDef } from "@/features/shared/achievements";
+import { grade, mostCommon, type Achievement, type AchievementDef } from "@/features/shared/achievements";
 import { useCinema } from "@/state/cinema-store";
 
 export const GROUPS = ["Titles", "Time", "Variety", "Scores", "People", "Franchises"] as const;
@@ -90,10 +90,4 @@ export function useAchievements(): { achievements: Achievement[]; isLoading: boo
     return DEFS.map((d) => grade(d, ctx));
   }, [items, franchises]);
   return { achievements, isLoading };
-}
-
-/** Overview card: medal counts and the three achievements closest to their next medal. */
-export function AchievementsCard() {
-  const { achievements } = useAchievements();
-  return <Card achievements={achievements} href="/cinematography/achievements" />;
 }

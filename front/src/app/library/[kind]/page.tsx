@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CheckIcon, ChevronIcon, CloseIcon, FilterIcon, inlineIcon } from "@/components/layout/icons";
+import { NO_LIBRARY_FILTERS, useLibraryFilters } from "@/features/library/kind-filters";
+import { useStoredState } from "@/features/shared/url-filters";
 import { errorText } from "@/features/cinema/title-dialog";
 import { Poster, Tags } from "@/features/cinema/ui";
 import { AddBookDialog } from "@/features/library/add-dialog";
@@ -15,7 +18,6 @@ import {
   READ_STATUSES,
   type LibraryDetails,
   type LibraryItem,
-  type LibraryStatus,
 } from "@/features/library/types";
 import { ReadersRating, ReadStatusPill, Stars } from "@/features/library/ui";
 import { useLinkedItem } from "@/features/shared/linked-item";
@@ -43,28 +45,61 @@ const SORTS: { value: SortKey; label: string }[] = [
   { value: "added", label: "Recently added" },
 ];
 
-function sortItems(list: LibraryItem[], key: SortKey): LibraryItem[] {
+type SortDir = "asc" | "desc";
+
+/** Rows drawn at first, and added by each "Show more". */
+const PAGE = 100;
+
+const menuItem =
+  "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink-2 hover:bg-surface disabled:text-faint disabled:hover:bg-transparent";
+
+/** The direction a sort starts in: best scores and newest dates first, titles and authors A–Z. A second click flips it. */
+const defaultDir = (key: SortKey): SortDir => (key === "title" || key === "author" ? "asc" : "desc");
+
+/** Values in the given direction; books without one go last either way, so they don't crowd the top. */
+function byValue<V extends number | string>(a: V | null, b: V | null, dir: SortDir): number {
+  const empty = (v: V | null) => v == null || v === "";
+  if (empty(a) || empty(b)) return empty(a) && empty(b) ? 0 : empty(a) ? 1 : -1;
+  const c = typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
+  return dir === "asc" ? c : -c;
+}
+
+function sortItems(list: LibraryItem[], key: SortKey, dir: SortDir): LibraryItem[] {
   const byTitle = (a: LibraryItem, b: LibraryItem) => a.title.localeCompare(b.title);
-  const num = (a: number | null, b: number | null) => (b ?? -Infinity) - (a ?? -Infinity);
   return [...list].sort((a, b) => {
     switch (key) {
       case "title":
-        return byTitle(a, b);
+        return (dir === "asc" ? 1 : -1) * byTitle(a, b);
       case "author":
-        return (a.authors[0] ?? "￿").localeCompare(b.authors[0] ?? "￿") || byTitle(a, b);
+        return byValue(a.authors[0] ?? null, b.authors[0] ?? null, dir) || byTitle(a, b);
       case "finished":
-        return b.finish_date.localeCompare(a.finish_date) || byTitle(a, b);
+        return byValue(a.finish_date, b.finish_date, dir) || byTitle(a, b);
       case "added":
-        return b.added_at.localeCompare(a.added_at) || byTitle(a, b);
+        return byValue(a.added_at, b.added_at, dir) || byTitle(a, b);
       case "year":
-        return num(a.year, b.year) || byTitle(a, b);
+        return byValue(a.year, b.year, dir) || byTitle(a, b);
       case "pages":
-        return num(a.pages, b.pages) || byTitle(a, b);
+        return byValue(a.pages, b.pages, dir) || byTitle(a, b);
       default:
         // Like the Notion table: best score first, then most recently finished.
-        return num(a.score, b.score) || b.finish_date.localeCompare(a.finish_date) || byTitle(a, b);
+        return byValue(a.score, b.score, dir) || byValue(a.finish_date, b.finish_date, "desc") || byTitle(a, b);
     }
   });
+}
+
+/** A column header that sorts the table by its column; clicking it again flips the direction. */
+function SortHeader({ label, sortKey, sort, dir, onSort }: { label: string; sortKey: SortKey; sort: SortKey; dir: SortDir; onSort: (key: SortKey) => void }) {
+  const active = sort === sortKey;
+  return (
+    <th className="px-3 py-2 font-medium" aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => onSort(sortKey)} className={`inline-flex items-center gap-1 hover:text-ink ${active ? "text-ink" : ""}`}>
+        {label}
+        <span aria-hidden className={active ? "" : "opacity-0"}>
+          {dir === "asc" && active ? "↑" : "↓"}
+        </span>
+      </button>
+    </th>
+  );
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -82,20 +117,41 @@ export default function LibraryKindPage() {
   const tr = useT();
   const locale = useLocale();
 
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<LibraryStatus | "all">("all");
-  const [genre, setGenre] = useState("");
-  const [finishedYear, setFinishedYear] = useState("");
-  const [onlyRecommended, setOnlyRecommended] = useState(false);
-  const [onlyMissing, setOnlyMissing] = useState(false);
-  const [sort, setSort] = useState<SortKey>("score");
-  const [view, setView] = useState<"table" | "covers">("table");
+  // Filters, sort and view are remembered per type (kind-filters.ts); the filters are in the address too.
+  const [f, setFilters] = useLibraryFilters(params.kind);
+  const { q: query, status, genre, finished: finishedYear, rec: onlyRecommended, missing: onlyMissing } = f;
+  const [sortState, setSortState] = useStoredState<{ key: SortKey; dir: SortDir }>(`olivia.library.${params.kind}.sort`, { key: "score", dir: "desc" });
+  const { key: sort, dir: sortDir } = sortState;
+  // Another column starts in its natural direction; the same one again flips it.
+  const sortBy = (key: SortKey) => setSortState(key === sort ? { key, dir: sortDir === "asc" ? "desc" : "asc" } : { key, dir: defaultDir(key) });
+  const [viewState, setViewState] = useStoredState<{ view: "table" | "covers" }>(`olivia.library.${params.kind}.view`, { view: "table" });
+  const view = viewState.view;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [importing, setImporting] = useState(false);
   const [fill, setFill] = useState({ open: false, replace: false, done: 0, total: 0, running: false });
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // The More menu closes on a click outside it and on Escape, like any menu.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
 
   const mine = useMemo(() => (meta ? items.filter((t) => t.kind === meta.kind) : []), [items, meta]);
   // A book opened from global search (?open=<id>).
@@ -104,10 +160,10 @@ export default function LibraryKindPage() {
   // Whether a book passes the filters; `skip` leaves one out, for that filter's own counts (see facetCounts).
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (t: LibraryItem, skip?: "status" | "genre") =>
+    return (t: LibraryItem, skip?: "status" | "genre" | "finished") =>
       (skip === "status" || status === "all" || t.status === status) &&
       (skip === "genre" || !genre || t.genres.includes(genre)) &&
-      (!finishedYear || t.finish_date.startsWith(finishedYear)) &&
+      (skip === "finished" || !finishedYear || t.finish_date.startsWith(finishedYear)) &&
       (!onlyRecommended || t.recommended) &&
       (!onlyMissing || !t.source_id) &&
       (!q || [t.title, t.original_title, ...t.authors, ...t.genres, t.publisher].some((s) => s.toLowerCase().includes(q)));
@@ -117,15 +173,35 @@ export default function LibraryKindPage() {
     () => [...facetCounts(mine, (t) => matches(t, "genre"), (t) => t.genres, genre)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     [mine, matches, genre],
   );
-  const years = useMemo(() => [...new Set(mine.map((t) => t.finish_date.slice(0, 4)).filter(Boolean))].sort().reverse(), [mine]);
+  // Years finished, newest first, with how many books each would show.
+  const years = useMemo(
+    () =>
+      [...facetCounts(mine, (t) => matches(t, "finished"), (t) => [t.finish_date.slice(0, 4) || null], finishedYear || null)].sort((a, b) =>
+        b[0].localeCompare(a[0]),
+      ),
+    [mine, matches, finishedYear],
+  );
   const statusCounts = useMemo(() => facetCounts(mine, (t) => matches(t, "status"), (t) => [t.status]), [mine, matches]);
   const statusTotal = useMemo(() => [...statusCounts.values()].reduce((a, n) => a + n, 0), [statusCounts]);
 
-  const visible = useMemo(() => sortItems(mine.filter((t) => matches(t)), sort), [mine, matches, sort]);
+  const visible = useMemo(() => sortItems(mine.filter((t) => matches(t)), sort, sortDir), [mine, matches, sort, sortDir]);
+  // A long list draws its first hundred, then a hundred more at a time; changing a filter or the sort starts over.
+  const listKey = JSON.stringify([f, sort, sortDir]);
+  const [more, setMore] = useState({ key: listKey, n: PAGE });
+  const limit = more.key === listKey ? more.n : PAGE;
+  const shown = visible.slice(0, limit);
+  // The filters behind the Filters button, each shown as a chip you can remove when it's on.
+  const activeExtra = [
+    genre ? { label: tr("Genre: {v}", { v: genre }), clear: { genre: "" } } : null,
+    finishedYear ? { label: tr("Finished in {year}", { year: finishedYear }), clear: { finished: "" } } : null,
+    onlyRecommended ? { label: tr("Recommended"), clear: { rec: false } } : null,
+    onlyMissing ? { label: tr("No details"), clear: { missing: false } } : null,
+  ].filter((x) => x != null);
+  const anyFilter = activeExtra.length > 0 || status !== "all" || query.trim() !== "";
 
   if (!meta) {
     return (
-      <p className="text-sm text-[#655d51]">
+      <p className="text-sm text-muted">
         {tr("Unknown page.")} <Link href="/library" className="underline">{tr("Back to Library")}</Link>
       </p>
     );
@@ -223,40 +299,77 @@ export default function LibraryKindPage() {
   }
 
   const chip = (active: boolean) =>
-    `rounded-full border px-3 py-1 text-xs font-medium transition ${
-      active ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"
+    `inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+      active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"
     }`;
+  // A select in the Filters panel turns dark while it narrows the list, like a chip that's on.
+  const pickClass = (active: boolean) =>
+    `rounded-full border px-3 py-1 text-xs ${active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2"}`;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* The count is on the tab already; these are the two numbers the tab doesn't say. */}
         <div className={scrollRow}>
-          <span className={investingMetaBadge}>
-            {tr(meta.count, { n: mine.length })}
-          </span>
           {avg != null ? <span className={investingMetaBadge}>{tr("Average ★ {v}", { v: avg.toFixed(1) })}</span> : null}
           <span className={investingMetaBadge}>{tr("{n} recommended", { n: mine.filter((t) => t.recommended).length })}</span>
         </div>
-        <div className={scrollRow}>
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={importing} className={investingToolbarBtn}>
-            {importing ? tr("Reading…") : tr("Import CSV / XLSX")}
-          </button>
+        <div className="flex items-center gap-2">
+          {/* Import and the catalogue fill are occasional: one menu, so "Add" is the only button that asks for attention. */}
+          <div ref={moreRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((o) => !o)}
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              className={investingToolbarBtn}
+              title={unmatched ? tr("{n} without covers or details", { n: unmatched }) : undefined}
+            >
+              {importing ? tr("Reading…") : tr("More")}
+              {unmatched ? <span className="ml-1.5 tabular-nums text-subtle">{unmatched}</span> : null}
+              <ChevronIcon className={`${inlineIcon} ml-1 transition-transform ${moreOpen ? "-rotate-90" : "rotate-90"}`} />
+            </button>
+            {moreOpen ? (
+              <div role="menu" className="absolute right-0 z-20 mt-1.5 w-60 rounded-xl border border-black/10 bg-white p-1 shadow-pop">
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={importing}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    fileRef.current?.click();
+                  }}
+                  className={menuItem}
+                >
+                  {tr("Import CSV / XLSX")}
+                </button>
+                {mine.length ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      setFill((x) => ({ ...x, open: true }));
+                    }}
+                    className={menuItem}
+                  >
+                    {tr("Fill covers & details")}
+                    {unmatched ? <span className="tabular-nums text-subtle">{unmatched}</span> : null}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
           <input
             ref={fileRef}
             type="file"
             accept=".csv,.xlsx,.xlsm"
             className="hidden"
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void onImportFile(f);
+              const file = e.target.files?.[0];
+              if (file) void onImportFile(file);
             }}
           />
-          {mine.length ? (
-            <button type="button" onClick={() => setFill((f) => ({ ...f, open: !f.open }))} className={investingToolbarBtn}>
-              {tr("Fill covers & details")}
-              {unmatched ? ` (${unmatched})` : ""}
-            </button>
-          ) : null}
           <button type="button" onClick={() => setDialog({ mode: "add" })} className={investingPrimarySaveActive}>
             + {tr(meta.add)}
           </button>
@@ -268,17 +381,17 @@ export default function LibraryKindPage() {
         <p className={`flex items-start justify-between gap-3 rounded-xl px-4 py-2.5 text-sm ${notice.tone === "ok" ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-800"}`}>
           <span>{notice.text}</span>
           <button type="button" onClick={() => setNotice(null)} aria-label={tr("Dismiss")} className="opacity-60 hover:opacity-100">
-            ×
+            <CloseIcon className="h-4 w-4" />
           </button>
         </p>
       ) : null}
 
       {preview ? (
-        <div className="rounded-2xl border border-black/5 bg-[#faf8f2] p-4">
-          <p className="text-sm font-medium text-[#1f1c17]">
+        <div className="rounded-2xl border border-black/5 bg-surface p-4">
+          <p className="text-sm font-medium text-ink">
             {preview.fileName}: {tr("{n} new titles", { n: preview.fresh.length })}
           </p>
-          <p className="mt-0.5 text-xs text-[#6f675b]">
+          <p className="mt-0.5 text-xs text-muted">
             {[
               preview.duplicates ? tr("{n} already in your library (skipped)", { n: preview.duplicates }) : "",
               preview.skipped ? tr("{n} rows without a title", { n: preview.skipped }) : "",
@@ -287,7 +400,7 @@ export default function LibraryKindPage() {
               .join(" · ") || tr("Nothing to skip.")}
           </p>
           {preview.fresh.length ? (
-            <p className="mt-2 line-clamp-2 text-xs text-[#8f8676]">
+            <p className="mt-2 line-clamp-2 text-xs text-subtle">
               {preview.fresh.slice(0, 12).map((t) => t.title).join(" · ")}
               {preview.fresh.length > 12 ? " …" : ""}
             </p>
@@ -304,22 +417,22 @@ export default function LibraryKindPage() {
       ) : null}
 
       {fill.open ? (
-        <div className="rounded-2xl border border-black/5 bg-[#faf8f2] p-4">
-          <p className="text-sm font-medium text-[#1f1c17]">{tr("Fill covers, pages, year and descriptions")}</p>
-          <p className="mt-0.5 text-xs text-[#6f675b]">
+        <div className="rounded-2xl border border-black/5 bg-surface p-4">
+          <p className="text-sm font-medium text-ink">{tr("Fill covers, pages, year and descriptions")}</p>
+          <p className="mt-0.5 text-xs text-muted">
             {tr("Matched by title and author on {where}. Your score, status, date, ✓ and notes are never changed.", {
               where: googleEnabled ? "Google Books + Open Library" : "Open Library",
             })}
             {" " + tr("Translated titles no catalogue knows get a second try under their original title, found by Wikidata or Gemini.")}
             {googleEnabled ? "" : " " + tr("Adding GOOGLE_BOOKS_API_KEY to back/.env helps with Ukrainian editions.")}
           </p>
-          <label className="mt-2 flex items-center gap-2 text-xs text-[#3b352d]">
+          <label className="mt-2 flex items-center gap-2 text-xs text-ink-2">
             <input
               type="checkbox"
               checked={fill.replace}
               onChange={(e) => setFill((f) => ({ ...f, replace: e.target.checked }))}
               disabled={fill.running}
-              className="accent-[#2a78d6]"
+              className="accent-accent"
             />
             {tr("Also refresh titles already matched, and replace my authors and genres with the catalogue’s")}
           </label>
@@ -338,108 +451,168 @@ export default function LibraryKindPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={tr("Search title, author, genre…")}
-          className="w-full rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs outline-none focus:border-black/25 sm:w-60"
-        />
-        <div className={`${scrollRow} sm:contents`}>
-        <button type="button" onClick={() => setStatus("all")} className={chip(status === "all")}>
-          {tr("All")} {statusTotal}
-        </button>
-        {READ_STATUSES.filter((s) => statusCounts.get(s.value) || status === s.value).map((s) => (
-          <button key={s.value} type="button" onClick={() => setStatus(s.value)} className={chip(status === s.value)}>
-            {tr(s.label)} {statusCounts.get(s.value) ?? 0}
-          </button>
-        ))}
-        <button type="button" onClick={() => setOnlyRecommended((v) => !v)} className={chip(onlyRecommended)} aria-pressed={onlyRecommended}>
-          ✓ {tr("Recommended")}
-        </button>
-        {mine.some((t) => !t.source_id) || onlyMissing ? (
-          <button
-            type="button"
-            onClick={() => setOnlyMissing((v) => !v)}
-            className={chip(onlyMissing)}
-            aria-pressed={onlyMissing}
-            title={tr("Not matched in a catalogue: no cover, pages or description")}
-          >
-            {tr("No details")} {mine.filter((t) => !t.source_id).length}
-          </button>
-        ) : null}
-        {genres.length ? (
-          <select value={genre} onChange={(e) => setGenre(e.target.value)} className="rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-[#3b352d]" aria-label={tr("Genre")}>
-            <option value="">{tr("All genres")}</option>
-            {genres.map(([g, n]) => (
-              <option key={g} value={g}>
-                {g} ({n})
-              </option>
-            ))}
-          </select>
-        ) : null}
-        {years.length ? (
-          <select value={finishedYear} onChange={(e) => setFinishedYear(e.target.value)} className="rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-[#3b352d]" aria-label={tr("Year finished")}>
-            <option value="">{tr("Any year")}</option>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {tr("Finished in {year}", { year: y })}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        <span className="ml-auto flex items-center gap-2">
-          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-[#3b352d]" aria-label={tr("Sort by")}>
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {tr("Sort: {v}", { v: tr(s.label) })}
-              </option>
-            ))}
-          </select>
-          <span className="inline-flex rounded-full border border-black/10 bg-white p-0.5">
-            {(["table", "covers"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setView(v)}
-                aria-pressed={view === v}
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${view === v ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#6f675b]"}`}
-              >
-                {v === "table" ? tr("Table") : tr("Covers")}
+      {/* Row one is what you reach for every visit; the rest waits behind Filters, and shows as chips while it's on. */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={query}
+            onChange={(e) => setFilters({ q: e.target.value })}
+            placeholder={tr("Search title, author, genre…")}
+            aria-label={tr("Search title, author, genre…")}
+            className="w-full rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-base outline-none focus:border-black/25 sm:w-60 sm:text-xs"
+          />
+          <div className={`${scrollRow} sm:contents`}>
+            <button type="button" onClick={() => setFilters({ status: "all" })} className={chip(status === "all")} aria-pressed={status === "all"}>
+              {tr("All")} <span className="ml-1 tabular-nums opacity-60">{statusTotal}</span>
+            </button>
+            {READ_STATUSES.filter((s) => statusCounts.get(s.value) || status === s.value).map((s) => (
+              <button key={s.value} type="button" onClick={() => setFilters({ status: s.value })} className={chip(status === s.value)} aria-pressed={status === s.value}>
+                {tr(s.label)} <span className="ml-1 tabular-nums opacity-60">{statusCounts.get(s.value) ?? 0}</span>
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((o) => !o)}
+              aria-expanded={filtersOpen}
+              aria-controls="kind-filters"
+              className={chip(filtersOpen)}
+            >
+              <FilterIcon className={`${inlineIcon} mr-1`} />
+              {tr("Filters")}
+              {activeExtra.length ? <span className="ml-1 tabular-nums opacity-60">{activeExtra.length}</span> : null}
+            </button>
+          </div>
+          <span className="ml-auto flex items-center gap-2">
+            <select
+              value={sort}
+              onChange={(e) => {
+                const key = e.target.value as SortKey;
+                setSortState({ key, dir: defaultDir(key) });
+              }}
+              className="rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-ink-2"
+              aria-label={tr("Sort by")}
+            >
+              {SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {tr("Sort: {v}", { v: tr(s.label) })}
+                </option>
+              ))}
+            </select>
+            {/* Covers and phones have no column headers to click: the direction lives here too. */}
+            <button
+              type="button"
+              onClick={() => setSortState({ key: sort, dir: sortDir === "asc" ? "desc" : "asc" })}
+              className="rounded-full border border-black/10 bg-white px-2.5 py-1 text-xs text-ink-2 hover:bg-surface"
+              aria-label={sortDir === "asc" ? tr("Ascending: tap for descending") : tr("Descending: tap for ascending")}
+              title={sortDir === "asc" ? tr("Ascending: tap for descending") : tr("Descending: tap for ascending")}
+            >
+              {sortDir === "asc" ? "↑" : "↓"}
+            </button>
+            <span className="inline-flex rounded-full border border-black/10 bg-white p-0.5">
+              {(["table", "covers"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setViewState({ view: v })}
+                  aria-pressed={view === v}
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${view === v ? "bg-ink text-paper" : "text-muted"}`}
+                >
+                  {v === "table" ? tr("Table") : tr("Covers")}
+                </button>
+              ))}
+            </span>
           </span>
-        </span>
         </div>
+
+        {filtersOpen ? (
+          <div id="kind-filters" className="flex flex-wrap items-center gap-2 rounded-2xl border border-black/5 bg-surface p-3">
+            {genres.length ? (
+              <select value={genre} onChange={(e) => setFilters({ genre: e.target.value })} className={pickClass(!!genre)} aria-label={tr("Genre")}>
+                <option value="">{tr("All genres")}</option>
+                {genres.map(([g, n]) => (
+                  <option key={g} value={g}>
+                    {g} ({n})
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            {years.length ? (
+              <select value={finishedYear} onChange={(e) => setFilters({ finished: e.target.value })} className={pickClass(!!finishedYear)} aria-label={tr("Year finished")}>
+                <option value="">{tr("Any year")}</option>
+                {years.map(([y, n]) => (
+                  <option key={y} value={y}>
+                    {tr("Finished in {year}", { year: y })} ({n})
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <button type="button" onClick={() => setFilters({ rec: !onlyRecommended })} className={chip(onlyRecommended)} aria-pressed={onlyRecommended}>
+              <CheckIcon className={`${inlineIcon} mr-1`} />
+              {tr("Recommended")}
+            </button>
+            {unmatched || onlyMissing ? (
+              <button
+                type="button"
+                onClick={() => setFilters({ missing: !onlyMissing })}
+                className={chip(onlyMissing)}
+                aria-pressed={onlyMissing}
+                title={tr("Not matched in a catalogue: no cover, pages or description")}
+              >
+                {tr("No details")} <span className="ml-1 tabular-nums opacity-60">{unmatched}</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {anyFilter ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeExtra.map((x) => (
+              <button
+                key={x.label}
+                type="button"
+                onClick={() => setFilters(x.clear)}
+                className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-deep hover:bg-accent-light"
+                aria-label={tr("Remove filter {v}", { v: x.label })}
+              >
+                {x.label}
+                <CloseIcon className="h-3 w-3" />
+              </button>
+            ))}
+            <span className="text-xs tabular-nums text-muted">{tr("{n} shown", { n: visible.length })}</span>
+            <button type="button" onClick={() => setFilters(NO_LIBRARY_FILTERS)} className="text-xs font-medium text-accent hover:underline">
+              {tr("Clear all")}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {!isLoaded ? (
-        <p className="text-sm text-[#8f8676]">{tr("Loading…")}</p>
+        <p className="text-sm text-subtle">{tr("Loading…")}</p>
       ) : !mine.length ? (
         <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">
-          <p className="text-sm font-medium text-[#1f1c17]">{tr("Nothing here yet")}</p>
-          <p className="mx-auto mt-1 max-w-md text-xs text-[#6f675b]">
+          <p className="text-sm font-medium text-ink">{tr("Nothing here yet")}</p>
+          <p className="mx-auto mt-1 max-w-md text-xs text-muted">
             {tr("Add one from the search, or import your Notion table: ••• → Export → Markdown & CSV, then upload the .csv here. Title, Genre (Jenre), Status, Score (⭐), Author, Finish date and the checkbox are recognised.")}
           </p>
         </div>
       ) : !visible.length ? (
-        <p className="text-sm text-[#8f8676]">{tr("Nothing matches these filters.")}</p>
+        <p className="text-sm text-subtle">{tr("Nothing matches these filters.")}</p>
       ) : view === "table" ? (
         <>
         {/* Phones: a compact card per title instead of the table. Tap to open it. */}
         <ul className="space-y-2 sm:hidden">
-          {visible.map((t) => (
+          {shown.map((t) => (
             <li key={t.id}>
               <button
                 type="button"
                 onClick={() => setDialog({ mode: "edit", item: t, isNew: false })}
-                className="flex w-full gap-3 rounded-2xl border border-black/5 bg-white/90 p-2.5 text-left shadow-[0_4px_16px_rgba(18,16,13,0.04)] active:bg-[#faf8f2]"
+                className="flex w-full gap-3 rounded-2xl border border-black/5 bg-white/90 p-2.5 text-left shadow-lift active:bg-surface"
               >
                 <Poster src={t.cover} title={t.title} className="h-[84px] w-14 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-sm font-medium leading-snug text-[#1f1c17]">{t.title}</span>
-                  {t.authors.length ? <span className="block truncate text-[11px] text-[#8f8676]">{t.authors.join(", ")}</span> : null}
-                  <span className="mt-1 block truncate text-xs text-[#6f675b]">
+                  <span className="line-clamp-2 text-sm font-medium leading-snug text-ink">{t.title}</span>
+                  {t.authors.length ? <span className="block truncate text-[11px] text-subtle">{t.authors.join(", ")}</span> : null}
+                  <span className="mt-1 block truncate text-xs text-muted">
                     {[
                       formatDate(t.finish_date, locale),
                       volumes
@@ -458,7 +631,10 @@ export default function LibraryKindPage() {
                     <ReadStatusPill status={t.status} />
                     <Stars score={t.score} />
                     {t.recommended ? (
-                      <span className="rounded-md bg-[#2a78d6] px-1.5 py-0.5 text-[10px] font-semibold text-white">✓ {tr("Rec.")}</span>
+                      <span className="inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                        <CheckIcon className="h-3 w-3" />
+                        {tr("Rec.")}
+                      </span>
                     ) : null}
                   </span>
                 </span>
@@ -468,41 +644,46 @@ export default function LibraryKindPage() {
         </ul>
         <div className={`${investingTableScrollWrap} hidden sm:block`}>
           <table className="w-full min-w-[1000px] text-left text-sm">
-            <thead className="bg-[#faf8f2] text-[11px] uppercase tracking-wide text-[#8f8676]">
+            <thead className="bg-surface text-[11px] text-subtle">
               <tr>
                 <th className="w-10 px-3 py-2 font-medium" title={tr("I recommend it")}>
-                  <span className="sr-only">{tr("Recommended")}</span>✓
+                  <span className="sr-only">{tr("Recommended")}</span>
+                  <CheckIcon className="h-3.5 w-3.5" />
                 </th>
-                <th className="px-3 py-2 font-medium">{tr("Title")}</th>
+                <SortHeader label={tr("Title")} sortKey="title" sort={sort} dir={sortDir} onSort={sortBy} />
                 <th className="px-3 py-2 font-medium">{tr("Genre")}</th>
                 <th className="px-3 py-2 font-medium">{tr("Status")}</th>
-                <th className="px-3 py-2 font-medium">{tr("Score")}</th>
-                <th className="px-3 py-2 font-medium">{tr("Author")}</th>
-                <th className="px-3 py-2 font-medium">{tr("Finished")}</th>
-                <th className="px-3 py-2 font-medium">{volumes ? tr("Volumes") : tr("Pages")}</th>
+                <SortHeader label={tr("Score")} sortKey="score" sort={sort} dir={sortDir} onSort={sortBy} />
+                <SortHeader label={tr("Author")} sortKey="author" sort={sort} dir={sortDir} onSort={sortBy} />
+                <SortHeader label={tr("Finished")} sortKey="finished" sort={sort} dir={sortDir} onSort={sortBy} />
+                {volumes ? (
+                  <th className="px-3 py-2 font-medium">{tr("Volumes")}</th>
+                ) : (
+                  <SortHeader label={tr("Pages")} sortKey="pages" sort={sort} dir={sortDir} onSort={sortBy} />
+                )}
                 <th className="px-3 py-2 font-medium" title={tr("Readers’ average on the catalogue")}>
                   {tr("Readers")}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5 bg-white">
-              {visible.map((t) => (
-                <tr key={t.id} className="cursor-pointer align-top transition hover:bg-[#fcfbf7]" onClick={() => setDialog({ mode: "edit", item: t, isNew: false })}>
+              {shown.map((t) => (
+                <tr key={t.id} className="cursor-pointer align-top transition hover:bg-surface" onClick={() => setDialog({ mode: "edit", item: t, isNew: false })}>
                   <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       checked={t.recommended}
                       onChange={() => void toggleRecommended(t)}
                       aria-label={tr("Recommend {title}", { title: t.title })}
-                      className="h-4 w-4 cursor-pointer accent-[#2a78d6]"
+                      className="h-4 w-4 cursor-pointer accent-accent"
                     />
                   </td>
                   <td className="px-3 py-2.5">
                     <span className="flex items-start gap-2.5">
                       <Poster src={t.cover} title={t.title} className="h-12 w-8 shrink-0" />
                       <span className="min-w-0">
-                        <span className="block font-medium text-[#1f1c17]">{t.title}</span>
-                        {t.notes ? <span className="mt-0.5 line-clamp-1 block text-xs text-[#6f675b]">{t.notes}</span> : null}
+                        <span className="block font-medium text-ink">{t.title}</span>
+                        {t.notes ? <span className="mt-0.5 line-clamp-1 block text-xs text-muted">{t.notes}</span> : null}
                       </span>
                     </span>
                   </td>
@@ -515,9 +696,9 @@ export default function LibraryKindPage() {
                   <td className="px-3 py-2.5">
                     <Stars score={t.score} />
                   </td>
-                  <td className="max-w-[180px] px-3 py-2.5 text-[#2f2922]">{t.authors.join(", ") || <span className="text-[#b5ad9f]">—</span>}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-[#3b352d]">{formatDate(t.finish_date, locale) || "—"}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-[#3b352d]">
+                  <td className="max-w-[180px] px-3 py-2.5 text-ink-soft">{t.authors.join(", ") || <span className="text-subtle">—</span>}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-ink-2">{formatDate(t.finish_date, locale) || "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-ink-2">
                     {volumes
                       ? t.volumes_read != null
                         ? `${t.volumes_read}${t.volumes_total ? ` / ${t.volumes_total}` : ""}`
@@ -535,17 +716,20 @@ export default function LibraryKindPage() {
         </>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
-          {visible.map((t) => (
+          {shown.map((t) => (
             <li key={t.id}>
               <button type="button" onClick={() => setDialog({ mode: "edit", item: t, isNew: false })} className="group block w-full text-left">
                 <span className="relative block">
                   <Poster src={t.cover} title={t.title} className="aspect-[2/3] w-full text-2xl shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md" />
                   {t.recommended ? (
-                    <span className="absolute right-1.5 top-1.5 rounded-md bg-[#2a78d6] px-1.5 py-0.5 text-[11px] font-semibold text-white">✓ {tr("Rec.")}</span>
+                    <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                      <CheckIcon className="h-3 w-3" />
+                      {tr("Rec.")}
+                    </span>
                   ) : null}
                 </span>
-                <span className="mt-1.5 block truncate text-sm font-medium text-[#1f1c17]">{t.title}</span>
-                <span className="block truncate text-xs text-[#8f8676]">{t.authors.join(", ")}</span>
+                <span className="mt-1.5 block truncate text-sm font-medium text-ink">{t.title}</span>
+                <span className="block truncate text-xs text-subtle">{t.authors.join(", ")}</span>
                 <span className="mt-0.5 block">
                   <Stars score={t.score} />
                 </span>
@@ -554,6 +738,15 @@ export default function LibraryKindPage() {
           ))}
         </ul>
       )}
+
+      {isLoaded && shown.length < visible.length ? (
+        <div className="flex items-center justify-center gap-3">
+          <button type="button" onClick={() => setMore({ key: listKey, n: limit + PAGE })} className={investingToolbarBtn}>
+            {tr("Show more")}
+          </button>
+          <span className="text-xs tabular-nums text-subtle">{tr("{shown} of {total}", { shown: shown.length, total: visible.length })}</span>
+        </div>
+      ) : null}
 
       {dialog?.mode === "add" ? (
         <AddBookDialog

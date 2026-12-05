@@ -8,7 +8,7 @@ export function TickerLogo({ ticker, size = 32 }: { ticker: string; size?: numbe
   const box = "flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-black/5 bg-white";
   if (!ticker || failed === ticker) {
     return (
-      <span className={`${box} bg-[#f4efe4] font-semibold text-[#6f675b]`} style={{ width: size, height: size, fontSize: size * 0.34 }} aria-hidden>
+      <span className={`${box} bg-sunken font-semibold text-muted`} style={{ width: size, height: size, fontSize: size * 0.34 }} aria-hidden>
         {ticker.slice(0, 2) || "?"}
       </span>
     );

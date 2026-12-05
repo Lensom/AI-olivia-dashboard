@@ -110,7 +110,7 @@ export function AddActivityDialog({ initialType, onClose }: { initialType: "buy"
               onClick={() => setType(t)}
               className={[
                 "rounded-full px-4 py-1.5 text-xs font-medium transition",
-                type === t ? (t === "sell" ? "bg-amber-50 text-amber-800" : "bg-sky-50 text-sky-800") : "text-[#6f675b] hover:bg-[#faf8f2]",
+                type === t ? (t === "sell" ? "bg-amber-50 text-amber-800" : "bg-sky-50 text-sky-800") : "text-muted hover:bg-surface",
               ].join(" ")}
             >
               {t === "buy" ? tr("Buy") : tr("Sell")}
@@ -197,7 +197,7 @@ export function AddActivityDialog({ initialType, onClose }: { initialType: "buy"
           ) : null}
         </div>
 
-        <p className="text-[11px] text-[#8f8676]">{tr("Amounts are in the trade’s currency; USD and the FX rate are calculated on save.")}</p>
+        <p className="text-[11px] text-subtle">{tr("Amounts are in the trade’s currency; USD and the FX rate are calculated on save.")}</p>
         {error ? <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">{error}</p> : null}
 
         <div className="flex justify-end gap-2">

@@ -85,13 +85,13 @@ _DEFAULTS: dict[str, list[tuple[str, str]]] = {
         ("Overview", "dashboard"),
         ("Portfolio", "table"),
         ("Watchlist", "picking"),
+        ("Calendar", "calendar"),
         ("Finance", "finance"),
         ("Activities", "activities"),
         ("Analytics", "analytics"),
-        ("Calendar", "calendar"),
-        ("Notes", "notes"),
         ("Crypto", "crypto"),
-        ("Total", "total"),
+        ("Net worth", "total"),
+        ("Notes", "notes"),
     ],
     "cinematography": [
         ("Films", "films"),
@@ -101,10 +101,9 @@ _DEFAULTS: dict[str, list[tuple[str, str]]] = {
         ("Anime", "anime"),
         ("TV shows", "tv-shows"),
         ("Coming up", "upcoming"),
-        ("Year in film", "year"),
+        ("Stats", "stats"),
         ("People", "people"),
         ("Achievements", "achievements"),
-        ("Franchises", "franchises"),
         ("Tops", "tops"),
     ],
     "library": [
@@ -116,10 +115,19 @@ _DEFAULTS: dict[str, list[tuple[str, str]]] = {
         ("Book series", "series"),
         ("Tops", "tops"),
     ],
-    "life": [("Tasks", "tasks"), ("Games", "games"), ("Career", "career"), ("Collecting", "collection"), ("Must visit", "places"), ("Improvements", "improvements"), ("Purchases", "purchases"), ("Plans", "plans")],
+    "life": [
+        ("Tasks", "tasks"),
+        ("Plans", "plans"),
+        ("Improvements", "improvements"),
+        ("Career", "career"),
+        ("Purchases", "purchases"),
+        ("Collecting", "collection"),
+        ("Must visit", "places"),
+        ("Games", "games"),
+    ],
 }
 # Investing rows created with the old default names are renamed; names the user changed are left alone.
-_LEGACY_NAMES = {"dashboard": ("Dashboard",), "table": ("Holdings",), "picking": ("Picking", "Allocation rules")}
+_LEGACY_NAMES = {"dashboard": ("Dashboard",), "table": ("Holdings",), "picking": ("Picking", "Allocation rules"), "total": ("Total",)}
 
 # (id, category_id, name, slug, sort_order)
 SubRow = tuple[int, int, str, str, int]
@@ -164,6 +172,13 @@ def _ensure_defaults(conn: Connection, *, user_id: int, category_id: int, slug: 
         conn.execute("UPDATE subcategories SET name = 'Series', slug = 'series' WHERE id = %s", (by_slug["tv-shows"][0],))
         by_slug["series"] = by_slug.pop("tv-shows")
         changed = True
+    if slug == "cinematography":
+        # Year in film became the year view of Stats, and Franchises a part of Achievements: their own entries go.
+        # Only the entries; the pages redirect, and nothing they showed is stored apart from the titles.
+        for merged in ("year", "franchises"):
+            if merged in by_slug:
+                conn.execute("DELETE FROM subcategories WHERE id = %s", (by_slug.pop(merged)[0],))
+                changed = True
     if slug == "life" and "jobs" in by_slug:
         # Jobs became a tab of Career: its own menu entry goes. Only the entry; the vacancies stay.
         conn.execute("DELETE FROM subcategories WHERE id = %s", (by_slug.pop("jobs")[0],))

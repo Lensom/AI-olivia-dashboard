@@ -35,21 +35,21 @@ const TONES: Record<Tone, { cls: string; icon: string }> = {
   good: { cls: "bg-emerald-50 text-emerald-800", icon: "✓" },
   warn: { cls: "bg-amber-50 text-amber-800", icon: "◐" },
   bad: { cls: "bg-rose-50 text-rose-800", icon: "✕" },
-  none: { cls: "bg-[#f4efe4] text-[#6f675b]", icon: "–" },
+  none: { cls: "bg-sunken text-muted", icon: "–" },
 };
 
-const label = "text-[11px] font-semibold uppercase tracking-wide text-[#8f8676]";
+const label = "text-[11px] font-semibold text-subtle";
 
 function Check({ title, tone, value, children }: { title: string; tone: Tone; value: string; children?: React.ReactNode }) {
   const s = TONES[tone];
   return (
-    <div className="min-w-0 rounded-xl border border-black/5 bg-[#faf8f2] px-3.5 py-3">
+    <div className="min-w-0 rounded-xl border border-black/5 bg-surface px-3.5 py-3">
       <p className={label}>{title}</p>
       <p className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${s.cls}`}>
         <span aria-hidden>{s.icon}</span>
         {value}
       </p>
-      {children ? <div className="mt-1.5 space-y-0.5 text-xs leading-snug text-[#5f584d]">{children}</div> : null}
+      {children ? <div className="mt-1.5 space-y-0.5 text-xs leading-snug text-muted">{children}</div> : null}
     </div>
   );
 }
@@ -77,7 +77,7 @@ function PriceDetails({ fit }: { fit: StockFit }) {
       {fit.price != null && next ? <p className="tabular-nums">{t("Today {price}: {pct} vs your level", { price: priceText(fit.price), pct: signedPct((fit.price / next - 1) * 100) })}</p> : null}
       {fit.zone === "unset" ? (
         <p>
-          <Link href="/investing/picking" className="font-medium text-[#2a78d6] hover:underline">
+          <Link href="/investing/picking" className="font-medium text-accent hover:underline">
             {fit.on_watchlist ? t("Set them on the Watchlist") : t("Add it to the Watchlist")}
           </Link>
         </p>
@@ -102,7 +102,7 @@ function RoomDetails({ fit }: { fit: StockFit }) {
       {fit.room === "room" && fit.room_usd != null ? <p className="tabular-nums">{t("Room {v}", { v: compactMoney(fit.room_usd) })}</p> : null}
       {fit.cash != null ? <p className="tabular-nums">{t("Cash {v}", { v: priceText(fit.cash) })}</p> : null}
       {fit.max_buy_usd != null ? (
-        <p className="font-medium tabular-nums text-[#1f1c17]">
+        <p className="font-medium tabular-nums text-ink">
           {t("Up to {v} now", { v: priceText(fit.max_buy_usd) })}
           {fit.max_buy_shares != null ? ` · ${t("{n} shares", { n: fit.max_buy_shares })}` : ""}
         </p>
@@ -178,14 +178,14 @@ export function AiReview({
   const outdated = !!(current && fit && (current.fit.zone !== fit.zone || current.fit.room !== fit.room));
 
   return (
-    <section className="rounded-2xl border border-violet-200/70 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5" aria-labelledby="stock-decision">
+    <section className="rounded-2xl border border-violet-200/70 bg-white/90 p-4 shadow-card sm:p-5" aria-labelledby="stock-decision">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="stock-decision" className="flex items-center gap-2 text-sm font-semibold text-[#1f1c17]">
+        <h2 id="stock-decision" className="flex items-center gap-2 text-sm font-semibold text-ink">
           <SparkIcon className="h-3.5 w-3.5 text-violet-500" />
           {t("Should I buy now?")}
         </h2>
         {r && !busy ? (
-          <button type="button" onClick={run} className="text-xs font-medium text-[#2a78d6] hover:underline">
+          <button type="button" onClick={run} className="text-xs font-medium text-accent hover:underline">
             {t("Re-analyze")}
           </button>
         ) : null}
@@ -219,7 +219,7 @@ export function AiReview({
 
       {busy ? (
         <div className="mt-4 space-y-2" role="status" aria-live="polite">
-          <p className="flex items-center gap-2 text-xs text-[#6f675b]">
+          <p className="flex items-center gap-2 text-xs text-muted">
             <span className="h-3 w-3 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" aria-hidden />
             {t("Reviewing {ticker}: financials, valuation, news, your prices and your portfolio…", { ticker })}
           </p>
@@ -231,9 +231,9 @@ export function AiReview({
         <div className="mt-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-3 py-1 text-sm font-semibold ${verdict.cls}`}>{t(verdict.label)}</span>
-            <span className="text-[11px] text-[#8f8676]">{t(CONFIDENCE[r.confidence])}</span>
+            <span className="text-[11px] text-subtle">{t(CONFIDENCE[r.confidence])}</span>
           </div>
-          <p className="mt-2 text-sm font-medium leading-snug text-[#1f1c17]">{r.headline}</p>
+          <p className="mt-2 text-sm font-medium leading-snug text-ink">{r.headline}</p>
 
           {current.fit.stale_data && !fit?.stale_data ? <StaleDataNote message={t(STALE_REVIEW)} /> : null}
 
@@ -244,7 +244,7 @@ export function AiReview({
           ) : null}
 
           <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-700">{t("Suggested next step")}</p>
+            <p className="text-[11px] font-semibold text-violet-700">{t("Suggested next step")}</p>
             <p className="mt-1 text-sm leading-snug text-violet-950">{r.action}</p>
             <p className="mt-1.5 text-xs leading-snug text-violet-900/80">
               {t("What would change this:")} {r.change_mind}
@@ -254,19 +254,19 @@ export function AiReview({
           <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2 [&>*]:min-w-0">
             <div>
               <p className={label}>{t("State of the company")}</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#3b352d]">{r.company_state}</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-2">{r.company_state}</p>
             </div>
             <div>
               <p className={label}>{t("Valuation")}</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#3b352d]">{r.valuation}</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-2">{r.valuation}</p>
             </div>
             <div>
               <p className={label}>{t("Your price")}</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#3b352d]">{r.price_check}</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-2">{r.price_check}</p>
             </div>
             <div>
               <p className={label}>{t("Your portfolio")}</p>
-              <p className="mt-1 text-xs leading-relaxed text-[#3b352d]">{r.portfolio_check}</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-2">{r.portfolio_check}</p>
             </div>
             <div>
               <p className={label}>{t("Strengths")}</p>
@@ -278,7 +278,7 @@ export function AiReview({
             </div>
           </div>
 
-          <p className="mt-3 text-[11px] leading-snug text-[#8f8676]">
+          <p className="mt-3 text-[11px] leading-snug text-subtle">
             {[
               modelName(current.model),
               new Date(current.created_at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
@@ -292,14 +292,14 @@ export function AiReview({
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-2xl text-xs leading-snug text-[#6f675b]">
+          <p className="max-w-2xl text-xs leading-snug text-muted">
             {loadingSaved ? t("Loading…") : t("Gemini weighs the company’s financials, valuation and news against your buy prices and portfolio, then says whether to buy today.")}
           </p>
           <button
             type="button"
             onClick={run}
             disabled={loadingSaved || !token}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1f1c17] px-4 py-2 text-xs font-semibold text-[#f8f4eb] transition hover:bg-[#2c2923] disabled:opacity-50 max-sm:w-full"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2 text-xs font-semibold text-paper transition hover:bg-ink-soft disabled:opacity-50 max-sm:w-full"
           >
             <SparkIcon />
             {t("Analyze")}

@@ -51,15 +51,15 @@ function Card({ id, more }: { id: string; more: number }) {
       onKeyDown={(e) => {
         if (e.key === "Escape") dismissRate(id);
       }}
-      className="fixed inset-x-3 bottom-3 z-40 rounded-2xl border border-black/10 bg-white p-4 shadow-[0_18px_60px_rgba(18,16,13,0.18)] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[440px]"
+      className="fixed inset-x-3 bottom-3 z-40 rounded-2xl border border-black/10 bg-white p-4 shadow-overlay sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[440px]"
     >
       <div className="flex gap-3">
         <Poster src={title.poster} title={title.title} className="aspect-[2/3] w-14 shrink-0 text-sm" />
         <div className="min-w-0 flex-1">
-          <p id="rate-prompt-title" className="text-sm font-semibold text-[#1f1c17]">
+          <p id="rate-prompt-title" className="text-sm font-semibold text-ink">
             {t("How was “{title}”?", { title: title.title })}
           </p>
-          <p className="text-xs text-[#6f675b]">{t("Your score now, while you remember it.")}</p>
+          <p className="text-xs text-muted">{t("Your score now, while you remember it.")}</p>
           <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={t("Your score")}>
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
               <button
@@ -68,7 +68,7 @@ function Card({ id, more }: { id: string; more: number }) {
                 onClick={() => setScore(score === n ? null : n)}
                 aria-pressed={score === n}
                 className={`h-7 w-7 rounded-md text-xs font-semibold tabular-nums transition ${
-                  score != null && n <= score ? "bg-[#1f1c17] text-[#f8f4eb]" : "border border-black/10 bg-white text-[#6f675b] hover:bg-[#faf8f2]"
+                  score != null && n <= score ? "bg-ink text-paper" : "border border-black/10 bg-white text-muted hover:bg-surface"
                 }`}
               >
                 {n}
@@ -96,7 +96,7 @@ function Card({ id, more }: { id: string; more: number }) {
         <button type="button" onClick={() => dismissRate(id)} className={investingToolbarBtn}>
           {t("Not now")}
         </button>
-        {more > 0 ? <span className="ml-auto text-[11px] text-[#8f8676]">{t("{n} more to rate", { n: more })}</span> : null}
+        {more > 0 ? <span className="ml-auto text-[11px] text-subtle">{t("{n} more to rate", { n: more })}</span> : null}
       </div>
     </section>
   );

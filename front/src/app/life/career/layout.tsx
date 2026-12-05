@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { useJobsNews } from "@/features/life/career/jobs-news";
-import { CareerProvider, useCareer } from "@/features/life/career/store";
+import { weekFor } from "@/features/life/career/plan";
+import { CareerProvider, stageIndex, useCareer } from "@/features/life/career/store";
 import { useT } from "@/lib/i18n";
 
 const TABS = [
@@ -19,14 +20,26 @@ const TABS = [
 function Shell({ children }: { children: React.ReactNode }) {
   const t = useT();
   const pathname = usePathname();
-  const { loaded, error } = useCareer();
+  const { data, loaded, error } = useCareer();
+  // Under the title: which week of the plan this is, and how the applications are going.
+  const now = weekFor(new Date().toISOString().slice(0, 10));
+  const apps = data.applications.length;
+  const interviewing = data.applications.filter((a) => stageIndex(a.stage) > 0).length;
+  const standing = [
+    now.state === "during" ? now.week.label : null,
+    apps ? t("{n} applications", { n: apps }) : null,
+    interviewing ? t("{n} past the first step", { n: interviewing }) : null,
+  ].filter(Boolean);
   const news = useJobsNews();
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Life")}</p>
-        <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Career")}</h1>
-        <p className="mt-1 text-sm text-[#6f675b]">{t("A Senior Frontend / Product Engineer offer from a sponsor in the Netherlands: the weekly plan, your applications and what to learn.")}</p>
+        <h1 className="text-3xl font-semibold text-ink">{t("Career")}</h1>
+        <p className="mt-1 text-sm text-muted">
+          {loaded && standing.length
+            ? standing.join(" · ")
+            : t("A Senior Frontend / Product Engineer offer from a sponsor in the Netherlands: the weekly plan, your applications and what to learn.")}
+        </p>
       </div>
       <nav className="flex flex-wrap gap-1.5" aria-label={t("Career")}>
         {TABS.map((tab) => {
@@ -36,11 +49,11 @@ function Shell({ children }: { children: React.ReactNode }) {
               key={tab.href}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium ${active ? "bg-[#1f1c17] text-[#f8f4eb]" : "border border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"}`}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium ${active ? "bg-ink text-paper" : "border border-black/10 bg-white text-ink-2 hover:bg-surface"}`}
             >
               {t(tab.label)}
               {tab.href === "/life/career/jobs" && news ? (
-                <span className="ml-1.5 rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold text-white" aria-label={t("{n} new worth a look", { n: news })}>
+                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-white" aria-label={t("{n} new worth a look", { n: news })}>
                   {news}
                 </span>
               ) : null}
@@ -49,7 +62,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         })}
       </nav>
       {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800" role="alert">{t(error)}</p> : null}
-      {loaded ? children : <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>}
+      {loaded ? children : <p className="text-sm text-subtle">{t("Loading…")}</p>}
     </div>
   );
 }

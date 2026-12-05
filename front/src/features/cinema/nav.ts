@@ -42,15 +42,17 @@ export const cinemaKindMeta = (kind: CinemaKind) => CINEMA_KINDS.find((k) => k.k
 /** Pages that aren't a kind of title. */
 export const CINEMA_EXTRA_PAGES = [
   { slug: "upcoming", label: "Coming up" },
-  { slug: "year", label: "Year in film" },
+  { slug: "stats", label: "Stats" },
   { slug: "people", label: "People" },
   { slug: "achievements", label: "Achievements" },
-  { slug: "franchises", label: "Franchises" },
   { slug: "tops", label: "Tops" },
 ];
 
+/** Former tabs: their pages now redirect (Year in film to Stats, Franchises to Achievements). */
+const MERGED_PAGES = ["year", "franchises"];
+
 const isBuiltInCinemaPage = (slug: string) =>
-  CINEMA_KINDS.some((k) => k.slug === slug) || CINEMA_EXTRA_PAGES.some((p) => p.slug === slug);
+  CINEMA_KINDS.some((k) => k.slug === slug) || CINEMA_EXTRA_PAGES.some((p) => p.slug === slug) || MERGED_PAGES.includes(slug);
 
 export const cinemaPageHref = (slug: string) =>
   isBuiltInCinemaPage(slug) ? `/cinematography/${slug}` : `/c/cinematography/${slug}`;

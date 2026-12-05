@@ -65,8 +65,8 @@ function autoTops(items: TopItem[], dim: TopDimension, kind: string, n = 5): Aut
     .sort((a, b) => (dim.newestFirst ? b.key.localeCompare(a.key) : b.count - a.count || b.avg - a.avg));
 }
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
-const smallBtn = "rounded-md px-1.5 text-xs text-[#6f675b] hover:bg-[#f3efe5] hover:text-[#1f1c17] disabled:opacity-30";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
+const smallBtn = "rounded-md px-1.5 text-xs text-muted hover:bg-sunken hover:text-ink disabled:opacity-30";
 
 const errorText = (e: unknown, fallback: string) => {
   const msg = (e as { message?: string })?.message;
@@ -80,22 +80,22 @@ const errorText = (e: unknown, fallback: string) => {
 function EntryRow({ n, entry, item }: { n: number; entry?: RankedListEntry; item?: TopItem }) {
   return (
     <li className="flex items-center gap-2.5 py-1.5">
-      <span className="w-5 shrink-0 text-right text-sm tabular-nums text-[#8f8676]">{n}.</span>
+      <span className="w-5 shrink-0 text-right text-sm tabular-nums text-subtle">{n}.</span>
       {!entry ? (
-        <span className="text-sm text-[#c4bcae]">—</span>
+        <span className="text-sm text-subtle">—</span>
       ) : item ? (
         <>
           <Poster src={item.cover} title={item.title} className="h-10 w-7 shrink-0" />
           <Link href={item.href} className="min-w-0 flex-1 hover:underline">
-            <span className="block truncate text-sm font-medium text-[#1f1c17]">{item.title}</span>
-            <span className="block truncate text-[11px] text-[#8f8676]">{entry.note || item.subtitle}</span>
+            <span className="block truncate text-sm font-medium text-ink">{item.title}</span>
+            <span className="block truncate text-[11px] text-subtle">{entry.note || item.subtitle}</span>
           </Link>
           <span className="flex shrink-0 items-center gap-2">{item.badges}</span>
         </>
       ) : (
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-[#1f1c17]">{entry.text}</span>
-          {entry.note ? <span className="block truncate text-[11px] text-[#8f8676]">{entry.note}</span> : null}
+          <span className="block truncate text-sm font-medium text-ink">{entry.text}</span>
+          {entry.note ? <span className="block truncate text-[11px] text-subtle">{entry.note}</span> : null}
         </span>
       )}
     </li>
@@ -135,19 +135,19 @@ function EntryPicker({ items, exclude, onAdd }: { items: TopItem[]; exclude: Set
         <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border border-black/10 bg-white p-1 shadow-lg">
           {matches.map((m) => (
             <li key={m.id}>
-              <button type="button" onClick={() => add(entryFor(m))} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-[#faf8f2]">
+              <button type="button" onClick={() => add(entryFor(m))} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface">
                 <Poster src={m.cover} title={m.title} className="h-9 w-6 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-[#1f1c17]">{m.title}</span>
-                  <span className="block text-[11px] text-[#8f8676]">{m.subtitle}</span>
+                  <span className="block truncate text-sm text-ink">{m.title}</span>
+                  <span className="block text-[11px] text-subtle">{m.subtitle}</span>
                 </span>
                 {m.badges}
               </button>
             </li>
           ))}
           <li>
-            <button type="button" onClick={addText} className="w-full rounded-lg px-2 py-1.5 text-left text-xs text-[#6f675b] hover:bg-[#faf8f2]">
-              {t("Add “{text}” as text", { text: q.trim() })} <span className="text-[#a39a89]">{t("— a series, a character…")}</span>
+            <button type="button" onClick={addText} className="w-full rounded-lg px-2 py-1.5 text-left text-xs text-muted hover:bg-surface">
+              {t("Add “{text}” as text", { text: q.trim() })} <span className="text-subtle">{t("— a series, a character…")}</span>
             </button>
           </li>
         </ul>
@@ -181,8 +181,8 @@ function ListCard({
     return (
       <section className={`${card} group`}>
         <div className="mb-1 flex items-baseline justify-between gap-2">
-          <h3 className="text-lg font-semibold text-[#1f1c17]">{list.title}</h3>
-          <button type="button" onClick={() => setDraft(list)} className="text-xs text-[#8f8676] opacity-0 transition hover:text-[#1f1c17] group-hover:opacity-100 focus:opacity-100">
+          <h3 className="text-lg font-semibold text-ink">{list.title}</h3>
+          <button type="button" onClick={() => setDraft(list)} className="text-xs text-subtle opacity-0 transition hover:text-ink group-hover:opacity-100 focus:opacity-100">
             {t("Edit")}
           </button>
         </div>
@@ -220,12 +220,12 @@ function ListCard({
   }
 
   return (
-    <section className={`${card} ring-2 ring-[#2a78d6]/30`}>
+    <section className={`${card} ring-2 ring-accent/30`}>
       <input
         value={draft.title}
         onChange={(e) => setDraft({ ...draft, title: e.target.value })}
         placeholder={t("List name — e.g. Top thrillers")}
-        className="w-full rounded-lg border border-black/10 px-2.5 py-1.5 text-lg font-semibold text-[#1f1c17] outline-none focus:border-black/25"
+        className="w-full rounded-lg border border-black/10 px-2.5 py-1.5 text-lg font-semibold text-ink outline-none focus:border-black/25"
         autoFocus={!list.title}
       />
       <ol className="mt-3 space-y-1">
@@ -241,20 +241,20 @@ function ListCard({
                 if (dragIdx != null) move(dragIdx, i);
                 setDragIdx(null);
               }}
-              className={`flex items-center gap-2 rounded-lg px-1 py-1 ${dragIdx === i ? "bg-[#f3efe5]" : "hover:bg-[#faf8f2]"}`}
+              className={`flex items-center gap-2 rounded-lg px-1 py-1 ${dragIdx === i ? "bg-sunken" : "hover:bg-surface"}`}
             >
-              <span aria-hidden className="cursor-grab select-none text-[#b5ad9f]" title={t("Drag to reorder")}>
+              <span aria-hidden className="cursor-grab select-none text-subtle" title={t("Drag to reorder")}>
                 ⠿
               </span>
-              <span className="w-5 shrink-0 text-right text-sm tabular-nums text-[#8f8676]">{i + 1}.</span>
+              <span className="w-5 shrink-0 text-right text-sm tabular-nums text-subtle">{i + 1}.</span>
               {item ? <Poster src={item.cover} title={item.title} className="h-9 w-6 shrink-0" /> : null}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-[#1f1c17]">{item?.title ?? e.text}</span>
+                <span className="block truncate text-sm text-ink">{item?.title ?? e.text}</span>
                 <input
                   value={e.note}
                   onChange={(ev) => setEntries(draft.entries.map((x) => (x.id === e.id ? { ...x, note: ev.target.value } : x)))}
                   placeholder={item ? t("Note — e.g. the character") : t("Note")}
-                  className="w-full bg-transparent text-[11px] text-[#6f675b] outline-none placeholder:text-[#c4bcae]"
+                  className="w-full rounded bg-transparent text-[11px] text-muted outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-accent/40"
                 />
               </span>
               <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} className={smallBtn} aria-label={t("Move up")}>
@@ -273,7 +273,7 @@ function ListCard({
       <div className="mt-2">
         <EntryPicker items={items} exclude={new Set(draft.entries.map((e) => e.title_id).filter(Boolean))} onAdd={(e) => setEntries([...draft.entries, e])} />
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#6f675b]">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
         {t("Slots")}
         <button type="button" onClick={() => setDraft({ ...draft, size: Math.max(1, draft.size - 1) })} className={investingToolbarBtn} aria-label={t("Fewer slots")}>
           −
@@ -344,8 +344,8 @@ export function TopsBoard({ items, lists, updateLists, dimensions, kinds, tieBre
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-[#1f1c17]">{t("My tops")}</h2>
-            <p className="text-xs text-[#6f675b]">{t("Lists you rank yourself. Hover a list and press Edit to reorder, add or rename.")}</p>
+            <h2 className="text-xl font-semibold text-ink">{t("My tops")}</h2>
+            <p className="text-xs text-muted">{t("Lists you rank yourself. Hover a list and press Edit to reorder, add or rename.")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void addLists([{ id: newEntryId(), title: "", size: 5, entries: [] }])} className={investingPrimarySaveActive}>
@@ -361,7 +361,7 @@ export function TopsBoard({ items, lists, updateLists, dimensions, kinds, tieBre
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-8 text-center text-sm text-[#6f675b]">
+          <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-8 text-center text-sm text-muted">
             {t("No lists yet. Start a new one, or copy one of the tops below.")}
           </div>
         )}
@@ -369,8 +369,8 @@ export function TopsBoard({ items, lists, updateLists, dimensions, kinds, tieBre
 
       <section className="space-y-3">
         <div>
-          <h2 className="text-xl font-semibold text-[#1f1c17]">{t("Built from your ratings")}</h2>
-          <p className="text-xs text-[#6f675b]">{t("Your best-scored titles in each group ({tieBreak}). Updates by itself as you grade.", { tieBreak: t(tieBreak) })}</p>
+          <h2 className="text-xl font-semibold text-ink">{t("Built from your ratings")}</h2>
+          <p className="text-xs text-muted">{t("Your best-scored titles in each group ({tieBreak}). Updates by itself as you grade.", { tieBreak: t(tieBreak) })}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {dimensions.map((d) => (
@@ -383,13 +383,13 @@ export function TopsBoard({ items, lists, updateLists, dimensions, kinds, tieBre
               }}
               aria-pressed={dim.value === d.value}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                dim.value === d.value ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"
+                dim.value === d.value ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"
               }`}
             >
               {t(d.label)}
             </button>
           ))}
-          <select value={kind} onChange={(e) => setKind(e.target.value)} className="ml-auto rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-[#3b352d]" aria-label={t("Which titles")}>
+          <select value={kind} onChange={(e) => setKind(e.target.value)} className="ml-auto rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-ink-2" aria-label={t("Which titles")}>
             <option value="all">{t("All titles")}</option>
             {kinds.map((k) => (
               <option key={k.value} value={k.value}>
@@ -403,16 +403,16 @@ export function TopsBoard({ items, lists, updateLists, dimensions, kinds, tieBre
             {shown.map((g) => (
               <section key={g.key} className={`${card} group`}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="truncate text-base font-semibold text-[#1f1c17]">{heading(g.key)}</h3>
+                  <h3 className="truncate text-base font-semibold text-ink">{heading(g.key)}</h3>
                   <button
                     type="button"
                     onClick={() => void addLists([{ id: newEntryId(), title: t("Top: {v}", { v: heading(g.key) }), size: 5, entries: g.top.map(entryFor) }])}
-                    className="shrink-0 text-xs text-[#8f8676] opacity-0 transition hover:text-[#1f1c17] group-hover:opacity-100 focus:opacity-100"
+                    className="shrink-0 text-xs text-subtle opacity-0 transition hover:text-ink group-hover:opacity-100 focus:opacity-100"
                   >
                     {t("Copy to my lists")}
                   </button>
                 </div>
-                <p className="text-[11px] text-[#8f8676]">
+                <p className="text-[11px] text-subtle">
                   {t("{n} graded", { n: g.count })} · {t("avg {v}", { v: g.avg.toFixed(1) })}
                 </p>
                 <ol className="mt-1">
@@ -424,10 +424,10 @@ export function TopsBoard({ items, lists, updateLists, dimensions, kinds, tieBre
             ))}
           </div>
         ) : (
-          <p className="text-sm text-[#8f8676]">{t("Not enough graded titles for this yet.")}</p>
+          <p className="text-sm text-subtle">{t("Not enough graded titles for this yet.")}</p>
         )}
         {tops.length > 9 ? (
-          <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs text-[#6f675b] underline decoration-black/15 underline-offset-2">
+          <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs text-muted underline decoration-black/15 underline-offset-2">
             {showAll ? t("Show fewer") : t("Show all {n}", { n: tops.length })}
           </button>
         ) : null}

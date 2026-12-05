@@ -55,13 +55,13 @@ export function BottomSheet({
         type="button"
         aria-label={t("Close")}
         onClick={close}
-        className={`${closing ? "sheet-fade-out" : "sheet-fade"} absolute inset-0 bg-[#1f1c17]/35`}
+        className={`${closing ? "sheet-fade-out" : "sheet-fade"} absolute inset-0 bg-ink/35`}
       />
       <div
-        className={`${closing ? "sheet-down" : "sheet-up"} absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-3xl bg-[#f8f4eb] px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-12px_40px_rgba(18,16,13,0.18)]`}
+        className={`${closing ? "sheet-down" : "sheet-up"} absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-3xl bg-paper px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 shadow-sheet`}
       >
         <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-black/15" aria-hidden />
-        <p className="truncate px-3 pb-2 text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{title}</p>
+        <p className="truncate px-3 pb-2 text-xs font-medium text-subtle">{title}</p>
         {children(close)}
       </div>
     </div>,
@@ -90,7 +90,7 @@ export function SheetItem({
       disabled={disabled}
       aria-current={active ? "true" : undefined}
       className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left text-[15px] disabled:opacity-40 ${
-        active ? "bg-[#1f1c17] font-semibold text-[#f8f4eb]" : danger ? "text-rose-700 active:bg-rose-50" : "text-[#1f1c17] active:bg-black/5"
+        active ? "bg-ink font-semibold text-paper" : danger ? "text-rose-700 active:bg-rose-50" : "text-ink active:bg-black/5"
       }`}
     >
       {children}

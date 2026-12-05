@@ -85,8 +85,8 @@ export function MonthlyTotalChart({ data }: { data: MonthlyTotalPoint[] }) {
             transform: hover > data.length / 2 ? "translateX(-105%)" : "translateX(5%)",
           }}
         >
-          <p className="font-semibold text-[#1f1c17]">{hovered.label}</p>
-          <p className="tabular-nums text-[#3b352d]">{formatUsd(hovered.value)}</p>
+          <p className="font-semibold text-ink">{hovered.label}</p>
+          <p className="tabular-nums text-ink-2">{formatUsd(hovered.value)}</p>
           {hovered.change != null ? (
             <p className={`tabular-nums ${hovered.change >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
               {hovered.change >= 0 ? "+" : ""}

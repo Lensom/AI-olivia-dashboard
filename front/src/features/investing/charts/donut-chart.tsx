@@ -76,6 +76,7 @@ export function DonutChart({
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
+        aria-hidden
         onClick={onChartClick}
         className={onChartClick ? "cursor-pointer" : ""}
       >
@@ -97,7 +98,7 @@ export function DonutChart({
           x={cx}
           y={cy - 2}
           textAnchor="middle"
-          className="fill-[#1f1c17] text-[11px] font-semibold"
+          className="fill-ink text-[11px] font-semibold"
         >
           {hoveredLabel ?? tr("Total")}
         </text>
@@ -105,7 +106,7 @@ export function DonutChart({
           x={cx}
           y={cy + 14}
           textAnchor="middle"
-          className="fill-[#7f7668] text-[10px] font-medium"
+          className="fill-subtle text-[10px] font-medium"
         >
           {hoveredLabel
             ? `${(
@@ -117,14 +118,14 @@ export function DonutChart({
       </svg>
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{tr(title)}</p>
+        <p className="text-xs font-medium text-subtle">{tr(title)}</p>
         <ul className="mt-2 space-y-1.5">
           {normalized.map((s) => (
             <li
               key={s.label}
               className={[
                 "flex items-center justify-between gap-4 rounded-md px-1.5 py-0.5 text-sm transition",
-                hoveredLabel === s.label ? "bg-[#f4efe4]" : "",
+                hoveredLabel === s.label ? "bg-sunken" : "",
               ].join(" ")}
             >
               <span className="flex min-w-0 items-center gap-2">
@@ -134,9 +135,9 @@ export function DonutChart({
                   onMouseEnter={() => setHover(s.label)}
                   onMouseLeave={() => setHover(null)}
                 />
-                <span className="truncate text-[#2f2922]">{s.label}</span>
+                <span className="truncate text-ink-soft">{s.label}</span>
               </span>
-              <span className="shrink-0 text-xs font-medium text-[#6f675b]">
+              <span className="shrink-0 text-xs font-medium text-muted">
                 {((s.value / total) * 100).toFixed(1)}%
               </span>
             </li>

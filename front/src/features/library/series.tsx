@@ -1,5 +1,6 @@
 "use client";
 
+import { inlineIcon, StarIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FranchiseBadge, tierOf, type FranchiseTier } from "@/features/cinema/franchises";
@@ -12,7 +13,7 @@ import { useAuth } from "@/state/auth-store";
 import { useLibrary } from "@/state/library-store";
 import { CollapseToggle, useCardOpen } from "@/features/investing/dashboard/widgets";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 export type SeriesBook = LibrarySeriesPart & { mine: LibraryItem | null };
 
@@ -177,10 +178,10 @@ export function BooksStrip({ s, plan, adding, size = 64 }: { s: BookSeries; plan
               {status === "read" ? <span className="absolute right-1 top-1 rounded bg-emerald-600 px-1 text-[10px] font-semibold text-white">✓</span> : null}
               {p.index ? <span className="absolute left-1 top-1 rounded bg-black/55 px-1 text-[10px] font-semibold text-white">{p.index}</span> : null}
             </span>
-            <span className="mt-1 block truncate text-[11px] text-[#3b352d]" title={p.title}>
+            <span className="mt-1 block truncate text-[11px] text-ink-2" title={p.title}>
               {p.title}
             </span>
-            <span className="block text-[10px] text-[#8f8676]">
+            <span className="block text-[10px] text-subtle">
               {status === "read"
                 ? p.mine?.score != null
                   ? `★ ${p.mine.score}`
@@ -198,7 +199,7 @@ export function BooksStrip({ s, plan, adding, size = 64 }: { s: BookSeries; plan
                 type="button"
                 onClick={() => plan(s, p)}
                 disabled={adding !== null}
-                className="mt-0.5 rounded-full border border-black/10 bg-white px-2 py-0.5 text-[10px] font-medium text-[#3b352d] hover:bg-[#faf8f2] disabled:opacity-50"
+                className="mt-0.5 rounded-full border border-black/10 bg-white px-2 py-0.5 text-[10px] font-medium text-ink-2 hover:bg-surface disabled:opacity-50"
                 title={t("Add to Want to read")}
               >
                 {adding === p.wikidata_id ? "…" : `+ ${t("Want")}`}
@@ -225,13 +226,13 @@ export function LibrarySeriesCard() {
     <section className={card} aria-labelledby="series-title">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 id="series-title" className="text-sm font-semibold text-[#1f1c17]">
+          <h2 id="series-title" className="text-sm font-semibold text-ink">
             <CollapseToggle open={open} onToggle={() => setOpen(!open)}>{t("Book series")}</CollapseToggle>
           </h2>
-          {open ? (<p className="text-xs text-[#6f675b]">{t("{done} of {n} complete · closest to finishing:", { done, n: series.length })}</p>) : null}
+          {open ? (<p className="text-xs text-muted">{t("{done} of {n} complete · closest to finishing:", { done, n: series.length })}</p>) : null}
         </div>
         {open ? (<>
-        <Link href="/library/series" className="text-xs text-[#6f675b] hover:text-[#1f1c17]">
+        <Link href="/library/series" className="text-xs text-muted hover:text-ink">
           {t("All series →")}
         </Link>
       </>) : null}
@@ -245,8 +246,8 @@ export function LibrarySeriesCard() {
               <SeriesBadge s={s} size={64} />
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-sm font-medium text-[#1f1c17]">{s.name}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-[#6f675b]">{t("{r} / {n} read", { r: s.read, n: s.total })}</span>
+                  <span className="truncate text-sm font-medium text-ink">{s.name}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted">{t("{r} / {n} read", { r: s.read, n: s.total })}</span>
                 </p>
                 <div className="mt-1.5">
                   <BooksStrip s={s} plan={(x, p) => void plan(x, p)} adding={adding} size={48} />
@@ -256,7 +257,7 @@ export function LibrarySeriesCard() {
           ))}
         </ul>
       ) : (
-        <p className="text-xs font-medium text-amber-700">★ {t("Every series you've started is complete.")}</p>
+        <p className="text-xs font-medium text-amber-700"><StarIcon className={`${inlineIcon} mr-1`} />{t("Every series you've started is complete.")}</p>
       )}
     </>) : null}
 </section>

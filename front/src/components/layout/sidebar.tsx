@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { categoryLook, ChevronIcon, HomeIcon } from "@/components/layout/icons";
 import { categoryHref } from "@/lib/category-href";
 import { isCategoryVisible } from "@/lib/features";
@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { cinemaPageHref } from "@/features/cinema/nav";
 import { libraryPageHref } from "@/features/library/nav";
-import { lifePageHref } from "@/features/life/nav";
+import { lifeNavOrder, lifePageHref } from "@/features/life/nav";
 import { investingNavItems, isBuiltInInvestingPage } from "@/features/investing/nav";
 import { useCategories, type Category, type Subcategory } from "@/state/categories-store";
 
@@ -19,8 +19,8 @@ const OPEN_KEY = "olivia.sidebar.open.v1";
 const SINGLE_PAGE = new Set(["tasks"]);
 
 const rowBase = "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium transition";
-const rowActive = "bg-[#1f1c17]/[0.06] text-[#1f1c17]";
-const rowIdle = "text-[#5f584d] hover:bg-black/[0.035] hover:text-[#1f1c17]";
+const rowActive = "bg-ink/[0.06] text-ink";
+const rowIdle = "text-muted hover:bg-black/[0.035] hover:text-ink";
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -28,20 +28,23 @@ function isActive(pathname: string, href: string) {
 }
 
 /** The category's own page first (so the title can toggle instead of navigate), then its pages. */
-export function childLinks(cat: Category, subs: Subcategory[]): { key: string; name: string; href: string; exact?: boolean }[] {
+export function childLinks(
+  cat: Category,
+  subs: Subcategory[],
+): { key: string; name: string; href: string; exact?: boolean; groupStart?: boolean }[] {
   if (cat.slug === "investing") {
-    // Built-in pages share names/order with the Stocks tabs; custom subcategories follow.
+    // No home page of its own (/investing opens Overview). Built-in pages share names, order and groups with
+    // the Stocks tabs; custom subcategories follow as a group of their own.
     return [
-      { key: "home", name: "Investing home", href: "/investing", exact: true },
-      ...investingNavItems(subs).map((item) => ({ key: item.slug, name: item.label, href: item.href })),
+      ...investingNavItems(subs).map((item) => ({ key: item.slug, name: item.label, href: item.href, groupStart: item.groupStart })),
       ...subs
         .filter((s) => !isBuiltInInvestingPage(s.slug))
-        .map((s) => ({ key: String(s.id), name: s.name, href: `/c/${cat.slug}/${s.slug}` })),
+        .map((s, i) => ({ key: String(s.id), name: s.name, href: `/c/${cat.slug}/${s.slug}`, groupStart: i === 0 })),
     ];
   }
   if (cat.slug === "life") {
-    // No overview: just its pages (/life opens the first one).
-    return subs.map((s) => ({ key: String(s.id), name: s.name, href: lifePageHref(s.slug) }));
+    // No overview: just its pages, in groups (/life opens the first one).
+    return lifeNavOrder(subs).map((s) => ({ key: String(s.id), name: s.name, href: lifePageHref(s.slug), groupStart: s.groupStart }));
   }
   const own = { key: "home", name: ["cinematography", "library"].includes(cat.slug) ? "Overview" : "All pages", href: categoryHref(cat.slug), exact: true };
   return [
@@ -93,14 +96,14 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="space-y-0.5" aria-label={t("Categories")}>
       <Link href="/" onClick={onNavigate} aria-current={pathname === "/" ? "page" : undefined} className={`${rowBase} ${pathname === "/" ? rowActive : rowIdle}`}>
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#1f1c17] text-[#f8f4eb]">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-ink text-paper">
           <HomeIcon className="h-3.5 w-3.5" />
         </span>
         <span>{t("Home")}</span>
       </Link>
 
       {!token ? (
-        <p className="px-2.5 pt-2 text-xs text-[#8f8676]">{t("Login to see your categories")}</p>
+        <p className="px-2.5 pt-2 text-xs text-subtle">{t("Login to see your categories")}</p>
       ) : isLoading && categories.length === 0 ? (
         <div className="space-y-1.5 px-2.5 pt-2" aria-hidden>
           {[0, 1, 2, 3].map((i) => (
@@ -138,11 +141,11 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 onClick={() => toggle(cat.slug, open)}
                 aria-expanded={open}
                 aria-controls={panelId}
-                className={`${rowBase} ${inside ? "text-[#1f1c17]" : rowIdle} ${inside && !open ? rowActive : ""}`}
+                className={`${rowBase} ${inside ? "text-ink" : rowIdle} ${inside && !open ? rowActive : ""}`}
               >
                 {icon}
                 <span className="flex-1 truncate">{t(cat.name)}</span>
-                <ChevronIcon className={`h-3.5 w-3.5 text-[#a39a89] transition-transform ${open ? "rotate-90" : ""}`} />
+                <ChevronIcon className={`h-3.5 w-3.5 text-subtle transition-transform ${open ? "rotate-90" : ""}`} />
               </button>
 
               {open ? (
@@ -150,20 +153,22 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                   {links.map((sub) => {
                     const childActive = sub.exact ? pathname === sub.href : isActive(pathname, sub.href);
                     return (
+                      <Fragment key={sub.key}>
+                      {sub.groupStart ? <div aria-hidden className="mx-2 my-1.5 h-px bg-black/[0.06]" /> : null}
                       <Link
-                        key={sub.key}
                         href={sub.href}
                         onClick={onNavigate}
                         aria-current={childActive ? "page" : undefined}
                         className={[
                           "relative block rounded-lg px-2 py-1.5 text-[13px] transition",
                           childActive
-                            ? "bg-[#1f1c17]/[0.06] font-medium text-[#1f1c17] before:absolute before:-left-[13px] before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-[#1f1c17]"
-                            : "text-[#7f7668] hover:bg-black/[0.035] hover:text-[#1f1c17]",
+                            ? "bg-ink/[0.06] font-medium text-ink before:absolute before:-left-[13px] before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-ink"
+                            : "text-subtle hover:bg-black/[0.035] hover:text-ink",
                         ].join(" ")}
                       >
                         {t(sub.name)}
                       </Link>
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -179,7 +184,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 export function Sidebar() {
   return (
     <aside className="hidden w-60 shrink-0 md:block">
-      <div className="sticky top-[76px] max-h-[calc(100vh-96px)] overflow-y-auto rounded-2xl border border-black/5 bg-white/60 p-2.5 shadow-[0_8px_30px_rgba(18,16,13,0.04)]">
+      <div className="sticky top-[76px] max-h-[calc(100vh-96px)] overflow-y-auto rounded-2xl border border-black/5 bg-white/60 p-2.5 shadow-card">
         <SidebarNav />
       </div>
     </aside>

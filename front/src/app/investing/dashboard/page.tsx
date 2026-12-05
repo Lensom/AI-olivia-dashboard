@@ -35,7 +35,7 @@ import {
   investingToolbarBtnSm,
 } from "@/features/investing/ui/investing-classes";
 
-const cellInput = "rounded-lg border border-black/10 bg-white px-2 py-1.5 text-sm outline-none";
+const cellInput = "rounded-lg border border-black/10 bg-white px-2 py-1.5 text-sm outline-none focus:border-black/30 focus:ring-2 focus:ring-black/5";
 
 export default function InvestingDashboardPage() {
   const {
@@ -121,7 +121,7 @@ export default function InvestingDashboardPage() {
 
   if (positions.length === 0) {
     return (
-      <div className={`${dashCard} text-sm text-[#655d51]`}>
+      <div className={`${dashCard} text-sm text-muted`}>
         {isHoldingsLoading ? t("Loading portfolio…") : t("No holdings yet — add them or import an XLSX on the Portfolio tab.")}
       </div>
     );
@@ -129,7 +129,7 @@ export default function InvestingDashboardPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6f675b]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>
           {totals.hasQuotes ? t("Live prices") : t("Last saved prices")}
           {totals.hasQuotes && quotesSource === "freedom24" ? " · Freedom24" : ""}
@@ -176,7 +176,7 @@ export default function InvestingDashboardPage() {
                 </span>{" "}
                 {t("on {v} topped", { v: formatUsd(topped) })}
                 {cashUsd > 0 ? ` · ${t("incl. {v} cash", { v: formatUsd(cashUsd) })}` : ""}
-                <span className="mt-0.5 block text-[#8f8676]">
+                <span className="mt-0.5 block text-subtle">
                   {t("Positions vs cost: {v}", { v: `${signedUsd(totals.pnl)} (${signedPct(totals.pnlPct, 1)})` })}
                 </span>
               </>
@@ -226,7 +226,7 @@ export default function InvestingDashboardPage() {
       >
         {metricsDraft ? (
           <>
-            <label className="flex items-center justify-between text-xs text-[#7f7668] sm:block">
+            <label className="flex items-center justify-between text-xs text-subtle sm:block">
               {t("Div yield")}
               <input
                 value={metricsDraft.divYieldPercent}
@@ -235,7 +235,7 @@ export default function InvestingDashboardPage() {
                 placeholder="1.5%"
               />
             </label>
-            <label className="flex items-center justify-between text-xs text-[#7f7668] sm:block">
+            <label className="flex items-center justify-between text-xs text-subtle sm:block">
               {t("Beta")}
               <input
                 value={metricsDraft.beta}
@@ -256,7 +256,7 @@ export default function InvestingDashboardPage() {
         ) : (
           <>
             <div className="flex items-center justify-between pb-1.5 sm:hidden">
-              <p className="text-xs font-medium text-[#7f7668]">{t("Income & risk")}</p>
+              <p className="text-xs font-medium text-subtle">{t("Income & risk")}</p>
               <button
                 type="button"
                 onClick={() => setMetricsDraft({ divYieldPercent: metrics.divYieldPercent, beta: metrics.beta })}
@@ -277,8 +277,8 @@ export default function InvestingDashboardPage() {
                 key={label}
                 className="flex items-baseline justify-between gap-3 border-t border-black/5 py-2 sm:block sm:border-0 sm:py-0"
               >
-                <p className="text-xs text-[#8f8676] sm:text-[11px]">{t(label)}</p>
-                <p className="text-right text-sm font-semibold tabular-nums text-[#1f1c17] sm:text-left">{value}</p>
+                <p className="text-xs text-subtle sm:text-[11px]">{t(label)}</p>
+                <p className="text-right text-sm font-semibold tabular-nums text-ink sm:text-left">{value}</p>
               </div>
             ))}
             <button
@@ -316,7 +316,7 @@ export default function InvestingDashboardPage() {
             <DonutChart title="By holding" slices={allocationSlices} size={180} />
           </div>
           <div className="mt-5 border-t border-black/5 pt-4">
-            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("By industry")}</p>
+            <p className="text-xs font-medium text-subtle">{t("By industry")}</p>
             <SectorBars positions={positions} />
           </div>
         </CollapsibleCard>
@@ -375,11 +375,11 @@ export default function InvestingDashboardPage() {
             {capitalEntries.map((d) =>
               isEditingEntries ? (
                 <li key={d.id} className={`${mobileRowCard} grid grid-cols-2 gap-2`}>
-                  <label className="col-span-2 text-[11px] text-[#8f8676]">
+                  <label className="col-span-2 text-[11px] text-subtle">
                     {t("Date")}
                     <input value={d.date} onChange={(e) => updateCapitalEntry(d.id, { date: e.target.value })} className={`${cellInput} mt-0.5 w-full`} />
                   </label>
-                  <label className="text-[11px] text-[#8f8676]">
+                  <label className="text-[11px] text-subtle">
                     {t("Invested sum")}
                     <input
                       value={d.deposit}
@@ -388,7 +388,7 @@ export default function InvestingDashboardPage() {
                       inputMode="decimal"
                     />
                   </label>
-                  <label className="text-[11px] text-[#8f8676]">
+                  <label className="text-[11px] text-subtle">
                     {t("Total value")}
                     <input
                       value={d.total_value}
@@ -404,7 +404,7 @@ export default function InvestingDashboardPage() {
               ) : (
                 <li key={d.id} className={mobileRowCard}>
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm font-medium text-[#1f1c17]">{d.date}</span>
+                    <span className="text-sm font-medium text-ink">{d.date}</span>
                     <span className={`text-sm font-semibold tabular-nums ${toneClass(parsePercent(d.roi_percent))}`}>{d.roi_percent || "—"}</span>
                   </div>
                   <dl className="mt-1.5 grid grid-cols-3 gap-2 text-[11px] tabular-nums">
@@ -416,8 +416,8 @@ export default function InvestingDashboardPage() {
                       ] as const
                     ).map(([label, value, tone]) => (
                       <div key={label} className="min-w-0">
-                        <dt className="text-[#8f8676]">{t(label)}</dt>
-                        <dd className={`truncate font-medium ${tone || "text-[#2f2922]"}`}>{value || "—"}</dd>
+                        <dt className="text-subtle">{t(label)}</dt>
+                        <dd className={`truncate font-medium ${tone || "text-ink-soft"}`}>{value || "—"}</dd>
                       </div>
                     ))}
                   </dl>
@@ -427,7 +427,7 @@ export default function InvestingDashboardPage() {
           </ul>
           <div className="mt-4 hidden overflow-x-auto rounded-xl border border-black/5 sm:block">
             <table className="w-full border-collapse text-left">
-              <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+              <thead className="bg-sunken text-xs text-subtle">
                 <tr>
                   <th className="px-3 py-2.5 font-medium">{t("Date")}</th>
                   <th className="px-3 py-2.5 text-right font-medium">{t("Invested sum")}</th>
@@ -440,7 +440,7 @@ export default function InvestingDashboardPage() {
               <tbody>
                 {capitalEntries.map((d) => (
                   <tr key={d.id} className="border-t border-black/5 text-sm">
-                    <td className="px-3 py-2.5 text-[#2f2922]">
+                    <td className="px-3 py-2.5 text-ink-soft">
                       {isEditingEntries ? (
                         <input
                           value={d.date}
@@ -451,7 +451,7 @@ export default function InvestingDashboardPage() {
                         d.date
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-[#2f2922]">
+                    <td className="px-3 py-2.5 text-right tabular-nums text-ink-soft">
                       {isEditingEntries ? (
                         <input
                           value={d.deposit}
@@ -462,7 +462,7 @@ export default function InvestingDashboardPage() {
                         d.deposit
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-[#2f2922]">
+                    <td className="px-3 py-2.5 text-right tabular-nums text-ink-soft">
                       {isEditingEntries ? (
                         <input
                           value={d.total_value}
@@ -473,8 +473,8 @@ export default function InvestingDashboardPage() {
                         d.total_value
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-[#2f2922]">{d.roi_percent}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-[#2f2922]">{d.one_year_percent}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-ink-soft">{d.roi_percent}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-ink-soft">{d.one_year_percent}</td>
                     {isEditingEntries ? (
                       <td className="px-3 py-2.5 text-right">
                         <button type="button" onClick={() => deleteCapitalEntry(d.id)} className={investingToolbarBtn}>

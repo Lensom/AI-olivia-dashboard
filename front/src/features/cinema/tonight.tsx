@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n";
 import { useCinema } from "@/state/cinema-store";
 import { CollapseToggle, useCardOpen } from "@/features/investing/dashboard/widgets";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 /** Max minutes for a film (series are judged by one episode). */
 const TIMES = [
@@ -21,7 +21,7 @@ const TIMES = [
   { value: 160, label: "Up to 2 h 40" },
 ];
 
-const select = "rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-[#3b352d]";
+const select = "rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-ink-2";
 
 /** Better-rated and recommended titles come up more often, but anything in the pool can. */
 function weight(t: CinemaTitle): number {
@@ -90,10 +90,10 @@ export function TonightPicker() {
     <section className={card} aria-labelledby="tonight-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="tonight-title" className="text-sm font-semibold text-[#1f1c17]">
+          <h2 id="tonight-title" className="text-sm font-semibold text-ink">
             <CollapseToggle open={open} onToggle={() => setOpen(!open)}>{t("What to watch tonight")}</CollapseToggle>
           </h2>
-          {open ? (<p className="text-xs text-[#6f675b]">{t("A pick from your watchlist and the series you're watching; higher-rated titles come up more often.")}</p>) : null}
+          {open ? (<p className="text-xs text-muted">{t("A pick from your watchlist and the series you're watching; higher-rated titles come up more often.")}</p>) : null}
         </div>
         {open ? (<>
         <div className="flex flex-wrap items-center gap-2">
@@ -131,15 +131,15 @@ export function TonightPicker() {
       {open ? (<>
 
       {!pool.length ? (
-        <p className="mt-3 text-xs text-[#8f8676]">{t("Nothing on your list fits these filters.")}</p>
+        <p className="mt-3 text-xs text-subtle">{t("Nothing on your list fits these filters.")}</p>
       ) : picked ? (
         <div className="mt-4 flex gap-4">
           <Poster src={picked.poster} title={picked.title} className="aspect-[2/3] w-24 shrink-0 text-xl sm:w-28" />
           <div className="min-w-0 flex-1">
-            <p className="text-base font-semibold text-[#1f1c17]">
-              {picked.title} {picked.year ? <span className="font-normal text-[#8f8676]">({picked.year})</span> : null}
+            <p className="text-base font-semibold text-ink">
+              {picked.title} {picked.year ? <span className="font-normal text-subtle">({picked.year})</span> : null}
             </p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[#6f675b]">
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
               <span>{t(cinemaKindMeta(picked.kind).label)}</span>
               {picked.runtime ? <span>· {isSeries(picked.kind) ? t("{n} min per episode", { n: picked.runtime }) : t("{n} min", { n: picked.runtime })}</span> : null}
               {picked.status === "watching" && picked.watched_seasons ? <span>· {t("on season {n}", { n: picked.watched_seasons })}</span> : null}
@@ -152,7 +152,7 @@ export function TonightPicker() {
             <div className="mt-1.5">
               <Tags items={picked.genres} max={4} />
             </div>
-            {picked.overview ? <p className="mt-2 line-clamp-3 max-w-3xl text-xs leading-relaxed text-[#3b352d]">{picked.overview}</p> : null}
+            {picked.overview ? <p className="mt-2 line-clamp-3 max-w-3xl text-xs leading-relaxed text-ink-2">{picked.overview}</p> : null}
             <div className="mt-3 flex flex-wrap gap-2">
               {picked.status === "planned" ? (
                 <button type="button" onClick={() => void start(picked)} className={investingToolbarBtn}>
@@ -167,7 +167,7 @@ export function TonightPicker() {
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-xs text-[#8f8676]">{t("{n} titles to choose from.", { n: pool.length })}</p>
+        <p className="mt-3 text-xs text-subtle">{t("{n} titles to choose from.", { n: pool.length })}</p>
       )}
     </>) : null}
 </section>

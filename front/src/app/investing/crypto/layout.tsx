@@ -15,9 +15,8 @@ export default function CryptoLayout({ children }: { children: React.ReactNode }
         <div className={investingPageStack}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Investing")}</p>
-              <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Crypto")}</h1>
-              <p className="mt-1.5 max-w-2xl text-sm text-[#655d51]">
+              <h1 className="text-3xl font-semibold text-ink">{t("Crypto")}</h1>
+              <p className="mt-1.5 max-w-2xl text-sm text-muted">
                 {t("Your buys, what the coins are worth now, and where the next deposit should go.")}
               </p>
             </div>

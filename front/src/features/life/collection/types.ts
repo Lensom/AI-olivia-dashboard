@@ -20,7 +20,7 @@ export type Collection = { categories: Category[] };
 export const STATUSES: { value: Status; label: string; pill: string; dot: string }[] = [
   { value: "collecting", label: "Collecting now", pill: "bg-amber-100 text-amber-900", dot: "bg-amber-400" },
   { value: "done", label: "Collected", pill: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500" },
-  { value: "idea", label: "To decide", pill: "bg-[#f1ece2] text-[#5f574b]", dot: "bg-[#cfc6b6]" },
+  { value: "idea", label: "To decide", pill: "bg-sunken text-muted", dot: "bg-line-strong" },
   { value: "dropped", label: "Declined", pill: "bg-rose-100 text-rose-800", dot: "bg-rose-400" },
 ];
 export const statusMeta = (s: Status) => STATUSES.find((x) => x.value === s) ?? STATUSES[2];

@@ -16,7 +16,7 @@ type AppShellProps = {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#f6f3ea]">
+    <div className="flex min-h-screen flex-col bg-background">
       <AuthProvider>
         <SessionScope>
           <CategoriesProvider>

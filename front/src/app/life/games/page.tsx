@@ -1,5 +1,6 @@
 "use client";
 
+import { PencilIcon } from "@/components/layout/icons";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
@@ -56,23 +57,23 @@ function GameRow({ game, onSave, onDelete }: { game: Game; onSave: (g: Game) => 
           aria-label={t("Year")}
           className="w-20 rounded-md border border-black/10 px-2 py-1 text-sm tabular-nums outline-none focus:border-black/25"
         />
-        <button type="button" onClick={finish} className="rounded-md px-2 py-1 text-xs font-medium text-[#1f1c17] hover:bg-[#f3efe5]">
+        <button type="button" onClick={finish} className="rounded-md px-2 py-1 text-xs font-medium text-ink hover:bg-sunken">
           {t("Save")}
         </button>
       </li>
     );
   }
   return (
-    <li className="group flex items-baseline gap-2 px-4 py-2 hover:bg-[#fcfbf7]">
-      <span className="min-w-0 flex-1 truncate text-sm text-[#1f1c17]" onDoubleClick={() => setEditing(true)}>
+    <li className="group flex items-baseline gap-2 px-4 py-2 hover:bg-surface">
+      <span className="min-w-0 flex-1 truncate text-sm text-ink" onDoubleClick={() => setEditing(true)}>
         {game.title}
       </span>
-      <span className={`shrink-0 text-sm tabular-nums ${game.year ? "text-rose-600" : "text-[#c5bdb0]"}`}>{game.year ?? "—"}</span>
+      <span className={`shrink-0 text-sm tabular-nums ${game.year ? "text-rose-600" : "text-subtle"}`}>{game.year ?? "—"}</span>
       <span className="flex shrink-0 gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-        <button type="button" onClick={() => setEditing(true)} aria-label={t("Edit “{title}”", { title: game.title })} className="rounded px-1 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17]">
-          ✎
+        <button type="button" onClick={() => setEditing(true)} aria-label={t("Edit “{title}”", { title: game.title })} className="rounded px-1 text-xs text-subtle hover:bg-sunken hover:text-ink">
+          <PencilIcon className="h-3.5 w-3.5" />
         </button>
-        <button type="button" onClick={onDelete} aria-label={t("Delete “{title}”", { title: game.title })} className="rounded px-1 text-xs text-[#8f8676] hover:bg-rose-50 hover:text-rose-700">
+        <button type="button" onClick={onDelete} aria-label={t("Delete “{title}”", { title: game.title })} className="rounded px-1 text-xs text-subtle hover:bg-rose-50 hover:text-rose-700">
           ✕
         </button>
       </span>
@@ -146,7 +147,7 @@ function GamesPage({ initialQuery }: { initialQuery: string }) {
       type="button"
       onClick={() => setSort(s)}
       aria-pressed={sort === s}
-      className={`rounded-full px-3 py-1 text-xs font-medium ${sort === s ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#6f675b] hover:text-[#1f1c17]"}`}
+      className={`rounded-full px-3 py-1 text-xs font-medium ${sort === s ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
     >
       {t(label)}
     </button>
@@ -156,10 +157,9 @@ function GamesPage({ initialQuery }: { initialQuery: string }) {
     <RequireAuth>
       <div className="mx-auto max-w-3xl space-y-5">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Life")}</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Games completed")}</h1>
+          <h1 className="text-3xl font-semibold text-ink">{t("Games")}</h1>
           {loaded && games.length ? (
-            <p className="mt-1 text-sm text-[#6f675b]">
+            <p className="mt-1 text-sm text-muted">
               {t("{n} games", { n: games.length })} · {t("{n} in {year}", { n: games.filter((g) => g.year === thisYear).length, year: thisYear })}
             </p>
           ) : null}
@@ -196,9 +196,9 @@ function GamesPage({ initialQuery }: { initialQuery: string }) {
         {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(error)}</p> : null}
 
         {!loaded ? (
-          <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>
+          <p className="text-sm text-subtle">{t("Loading…")}</p>
         ) : !games.length ? (
-          <p className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center text-sm text-[#6f675b]">{t("Add the first game you've finished above.")}</p>
+          <p className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center text-sm text-muted">{t("Add the first game you've finished above.")}</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -214,15 +214,15 @@ function GamesPage({ initialQuery }: { initialQuery: string }) {
               </span>
             </div>
             {!shownCount ? (
-              <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p>
+              <p className="text-sm text-subtle">{t("Nothing matches these filters.")}</p>
             ) : (
               <div className="space-y-3">
                 {groups.map((g) => (
                   <CollapseScope key={g.key} id={`games-${g.key}`}>
                   {(open, toggle) => (
-                  <section className="overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
+                  <section className="overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card">
                     {g.label ? (
-                      <h2 className={`bg-[#faf8f2] text-xs ${open ? "border-b border-black/5" : ""}`}>
+                      <h2 className={`bg-surface text-xs ${open ? "border-b border-black/5" : ""}`}>
                         <button
                           type="button"
                           onClick={toggle}
@@ -230,9 +230,9 @@ function GamesPage({ initialQuery }: { initialQuery: string }) {
                           title={open ? t("Collapse") : t("Expand")}
                           className="flex w-full items-center gap-2 px-4 py-2 text-left"
                         >
-                          <span className="font-semibold text-[#1f1c17]">{g.label}</span>
-                          <span className="ml-auto text-[#8f8676]">{t("{n} games", { n: g.list.length })}</span>
-                          <svg viewBox="0 0 16 16" className={`h-4 w-4 shrink-0 text-[#8f8676] transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden>
+                          <span className="font-semibold text-ink">{g.label}</span>
+                          <span className="ml-auto text-subtle">{t("{n} games", { n: g.list.length })}</span>
+                          <svg viewBox="0 0 16 16" className={`h-4 w-4 shrink-0 text-subtle transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden>
                           <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                         </button>

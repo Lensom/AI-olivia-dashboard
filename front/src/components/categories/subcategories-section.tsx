@@ -57,21 +57,21 @@ export function SubcategoriesSection({ categorySlug }: SubcategoriesSectionProps
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-[#1f1c17]">{t("Subcategories")}</p>
+        <p className="text-sm font-semibold text-ink">{t("Subcategories")}</p>
         <button
           type="button"
           onClick={() => setAdding((v) => !v)}
-          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]"
+          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface"
         >
           {t("Add subcategory")}
         </button>
       </div>
 
       {isAdding ? (
-        <div className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
+        <div className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <label className="flex-1">
-              <span className="text-xs font-medium text-[#6f675b]">{t("Subcategory name")}</span>
+              <span className="text-xs font-medium text-muted">{t("Subcategory name")}</span>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -83,7 +83,7 @@ export function SubcategoriesSection({ categorySlug }: SubcategoriesSectionProps
               <button
                 type="button"
                 onClick={onAdd}
-                className="rounded-full bg-[#1f1c17] px-3.5 py-2 text-xs font-medium text-[#f8f4eb] transition hover:bg-[#2c2923]"
+                className="rounded-full bg-ink px-3.5 py-2 text-xs font-medium text-paper transition hover:bg-ink-soft"
               >
                 {t("Create")}
               </button>
@@ -94,7 +94,7 @@ export function SubcategoriesSection({ categorySlug }: SubcategoriesSectionProps
                   setName("");
                   setError(null);
                 }}
-                className="rounded-full border border-black/10 bg-white px-3.5 py-2 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]"
+                className="rounded-full border border-black/10 bg-white px-3.5 py-2 text-xs font-medium text-ink-2 hover:bg-surface"
               >
                 {t("Cancel")}
               </button>
@@ -109,14 +109,14 @@ export function SubcategoriesSection({ categorySlug }: SubcategoriesSectionProps
           <Link
             key={s.id}
             href={hrefForSubcategory(categorySlug, s.slug)}
-            className="rounded-2xl border border-black/5 bg-white/90 p-5 shadow-[0_8px_30px_rgba(18,16,13,0.05)] transition hover:-translate-y-0.5 hover:bg-white"
+            className="rounded-2xl border border-black/5 bg-white/90 p-5 shadow-card transition hover:-translate-y-0.5 hover:bg-white"
           >
-            <h3 className="text-lg font-semibold text-[#1f1c17]">{t(s.name)}</h3>
-            <p className="mt-2 text-sm text-[#655d51]">{t("Open →")}</p>
+            <h3 className="text-lg font-semibold text-ink">{t(s.name)}</h3>
+            <p className="mt-2 text-sm text-muted">{t("Open →")}</p>
           </Link>
         ))}
         {subs.length === 0 ? (
-          <div className="rounded-2xl border border-black/5 bg-white/70 p-4 text-sm text-[#655d51]">
+          <div className="rounded-2xl border border-black/5 bg-white/70 p-4 text-sm text-muted">
             {t("No subcategories yet.")}
           </div>
         ) : null}

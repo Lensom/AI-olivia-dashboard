@@ -21,6 +21,9 @@ import {
 } from "@/state/investing-store";
 import { useLocale, useT } from "@/lib/i18n";
 
+/** Trades drawn at once: a broker import can bring thousands, and the edit view is a row of inputs each. */
+const PAGE = 100;
+
 function importErrorMessage(err: unknown): string {
   const raw = (err as { message?: string })?.message ?? "Unknown error";
   try {
@@ -33,13 +36,13 @@ function importErrorMessage(err: unknown): string {
 }
 
 function inputBaseClasses() {
-  return "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-[#2f2922] outline-none placeholder:text-[#b0a79a] focus:border-black/20 focus:bg-white";
+  return "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20 focus:bg-white";
 }
 
 function toneClass(n: number): string {
   if (n > 0) return "text-emerald-700";
   if (n < 0) return "text-rose-700";
-  return "text-[#6f675b]";
+  return "text-muted";
 }
 
 function signedUsd(n: number): string {
@@ -60,7 +63,7 @@ type TypeFilter = "all" | "buy" | "sell";
 const chip = (active: boolean) =>
   [
     "rounded-full px-3 py-1.5 text-xs font-medium transition",
-    active ? "bg-[#1f1c17] text-[#f8f4eb]" : "border border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]",
+    active ? "bg-ink text-paper" : "border border-black/10 bg-white text-ink-2 hover:bg-surface",
   ].join(" ");
 
 export default function InvestingActivitiesPage() {
@@ -207,12 +210,17 @@ export default function InvestingActivitiesPage() {
   }, [withMeta]);
 
   const isFiltered = search.trim() !== "" || typeFilter !== "all" || yearFilter !== "all";
+  // A new filter or mode starts again from the first page; "Show more" grows only the list it was pressed on.
+  const listKey = [search, typeFilter, yearFilter, mode].join("|");
+  const [more, setMore] = useState({ key: listKey, n: PAGE });
+  const limit = more.key === listKey ? more.n : PAGE;
+  const shown = visible.length > limit ? visible.slice(0, limit) : visible;
   const colCount = mode === "edit" ? 13 : 9;
 
   return (
     <div className={investingPageStack}>
       {addType ? <AddActivityDialog key={addType} initialType={addType} onClose={() => setAddType(null)} /> : null}
-      <p className="text-sm text-[#655d51]">
+      <p className="text-sm text-muted">
         {fromBroker
           ? tr("Every buy and sell, straight from Freedom24 — new trades appear by themselves. Nothing to import or type in.")
           : tr("Every buy and sell. USD amounts and FX rates are calculated when you save.")}
@@ -256,7 +264,7 @@ export default function InvestingActivitiesPage() {
                 onClick={() => setMode(m)}
                 className={[
                   "rounded-full px-3 py-1.5 text-xs font-medium capitalize transition",
-                  mode === m ? "bg-[#f3efe5] text-[#1f1c17]" : "text-[#6f675b] hover:bg-[#faf8f2]",
+                  mode === m ? "bg-sunken text-ink" : "text-muted hover:bg-surface",
                 ].join(" ")}
               >
                 {m === "view" ? tr("View") : tr("Edit")}
@@ -345,7 +353,7 @@ export default function InvestingActivitiesPage() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder={tr("Search ticker, name, category…")}
           aria-label={tr("Search activities")}
-          className="w-full rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm text-[#2f2922] outline-none placeholder:text-[#b0a79a] focus:border-black/20 sm:max-w-xs"
+          className="w-full rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20 sm:max-w-xs"
         />
         <div className={`${scrollRow} sm:contents`}>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("Filter by type")}>
@@ -374,7 +382,7 @@ export default function InvestingActivitiesPage() {
       </div>
 
       {/* Summary of what is shown */}
-      <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-black/5 bg-white/90 px-4 py-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:flex sm:flex-wrap sm:gap-x-8 sm:px-5">
+      <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-black/5 bg-white/90 px-4 py-4 shadow-card sm:flex sm:flex-wrap sm:gap-x-8 sm:px-5">
         {[
           {
             label: isFiltered ? "Trades shown" : "Trades",
@@ -394,9 +402,9 @@ export default function InvestingActivitiesPage() {
           },
         ].map((s) => (
           <div key={s.label}>
-            <p className="text-[11px] text-[#8f8676]">{tr(s.label)}</p>
-            <p className={`text-base font-semibold tabular-nums ${s.tone ?? "text-[#1f1c17]"}`}>{s.value}</p>
-            {s.sub ? <p className="text-[11px] text-[#8f8676]">{s.sub}</p> : null}
+            <p className="text-[11px] text-subtle">{tr(s.label)}</p>
+            <p className={`text-base font-semibold tabular-nums ${s.tone ?? "text-ink"}`}>{s.value}</p>
+            {s.sub ? <p className="text-[11px] text-subtle">{s.sub}</p> : null}
           </div>
         ))}
       </section>
@@ -404,7 +412,7 @@ export default function InvestingActivitiesPage() {
       {/* Trade log */}
       <div className={investingTableScrollWrap}>
         <table className={`stack-table w-full ${mode === "edit" ? "min-w-[1180px]" : "min-w-[860px]"} border-collapse text-left text-sm`}>
-          <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+          <thead className="bg-sunken text-xs text-subtle">
             {mode === "view" ? (
               <tr>
                 <th className="px-3 py-2 font-medium">{tr("Date")}</th>
@@ -438,18 +446,18 @@ export default function InvestingActivitiesPage() {
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={colCount} className="px-3 py-8 text-center text-sm text-[#8f8676]">
+                <td colSpan={colCount} className="px-3 py-8 text-center text-sm text-subtle">
                   {activities.length === 0 ? tr("No trades yet — press Add purchase to record one.") : tr("No trades match these filters.")}
                 </td>
               </tr>
             ) : null}
-            {visible.map(({ row }) => {
+            {shown.map(({ row }) => {
               const u = usd(row);
               const isSell = row.type === "sell";
               if (mode === "view") {
                 return (
-                  <tr key={row.id} className="border-t border-black/5 hover:bg-[#faf8f2]">
-                    <td className="whitespace-nowrap px-3 py-2 tabular-nums text-[#3b352d]">{row.date || "—"}</td>
+                  <tr key={row.id} className="border-t border-black/5 hover:bg-surface">
+                    <td className="whitespace-nowrap px-3 py-2 tabular-nums text-ink-2">{row.date || "—"}</td>
                     <td className="px-3 py-2">
                       <span
                         className={[
@@ -462,33 +470,33 @@ export default function InvestingActivitiesPage() {
                       </span>
                     </td>
                     <td className="stack-title px-3 py-2">
-                      <span className="font-semibold text-[#1f1c17]">{row.ticker || "—"}</span>
+                      <span className="font-semibold text-ink">{row.ticker || "—"}</span>
                       {row.name && row.name.toUpperCase() !== row.ticker.toUpperCase() ? (
-                        <span className="block max-w-[220px] truncate text-[11px] text-[#8f8676]" title={row.name}>
+                        <span className="block max-w-[220px] truncate text-[11px] text-subtle" title={row.name}>
                           {row.name}
                         </span>
                       ) : null}
                     </td>
-                    <td className="max-w-[180px] truncate px-3 py-2 text-xs text-[#6f675b]" title={row.category}>
+                    <td className="max-w-[180px] truncate px-3 py-2 text-xs text-muted" title={row.category}>
                       {row.category || "—"}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-[#3b352d]">{row.count}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#3b352d]">
+                    <td className="px-3 py-2 text-right tabular-nums text-ink-2">{row.count}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink-2">
                       {parseUsd(row.price).toLocaleString(locale, { maximumFractionDigits: 4 })}{" "}
-                      <span className="text-[11px] text-[#8f8676]">{row.currency || "USD"}</span>
+                      <span className="text-[11px] text-subtle">{row.currency || "USD"}</span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#1f1c17]">
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink">
                       {formatUsd(u.amount)}
                       {row.currency && row.currency !== "USD" ? (
-                        <span className="block text-[11px] text-[#8f8676]">
+                        <span className="block text-[11px] text-subtle">
                           {parseUsd(row.amount).toLocaleString(locale)} {row.currency}
                         </span>
                       ) : null}
                     </td>
-                    <td className={`whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums ${isSell ? toneClass(u.pnl) : "text-[#b0a79a]"}`}>
+                    <td className={`whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums ${isSell ? toneClass(u.pnl) : "text-subtle"}`}>
                       {isSell ? signedUsd(u.pnl) : "—"}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#6f675b]">{formatUsd(u.fee)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-muted">{formatUsd(u.fee)}</td>
                   </tr>
                 );
               }
@@ -551,7 +559,7 @@ export default function InvestingActivitiesPage() {
                     <input value={row.commission} onChange={(e) => updateActivity(row.id, { commission: e.target.value })} className={inputBaseClasses()} inputMode="decimal" />
                   </td>
                   <td className="px-2 py-2">
-                    <div className="w-full rounded-lg border border-black/10 bg-[#faf8f2] px-2 py-1.5 text-sm tabular-nums text-[#6f675b]">
+                    <div className="w-full rounded-lg border border-black/10 bg-surface px-2 py-1.5 text-sm tabular-nums text-muted">
                       {(Number(row.fx_rate_to_usd ?? "1") || 1).toFixed(row.currency && row.currency !== "USD" ? 4 : 1)}
                     </div>
                   </td>
@@ -572,10 +580,36 @@ export default function InvestingActivitiesPage() {
               );
             })}
           </tbody>
+          {/* At the bottom of a long log, the totals of what the filters keep (all of it, not just the rows drawn). */}
+          {mode === "view" && visible.length > 1 ? (
+            <tfoot className="border-t border-black/10 bg-sunken text-sm font-semibold tabular-nums">
+              <tr>
+                <td colSpan={6} className="stack-title px-3 py-2 text-ink">
+                  {isFiltered ? tr("Total, {n} shown", { n: visible.length }) : tr("Total, {n} trades", { n: visible.length })}
+                </td>
+                {/* Buys and sales in one sum would mean nothing: the card above splits them. */}
+                <td aria-hidden className="max-sm:hidden" />
+                <td data-label={tr("Realized P&L")} className={`px-3 py-2 text-right ${toneClass(summary.pnl)}`}>
+                  {signedUsd(summary.pnl)}
+                </td>
+                <td data-label={tr("Fee")} className="px-3 py-2 text-right text-ink">
+                  {formatUsd(summary.fees)}
+                </td>
+              </tr>
+            </tfoot>
+          ) : null}
         </table>
       </div>
+      {shown.length < visible.length ? (
+        <div className="-mt-2 flex items-center justify-center gap-3">
+          <button type="button" onClick={() => setMore({ key: listKey, n: limit + PAGE })} className={investingToolbarBtn}>
+            {tr("Show more")}
+          </button>
+          <span className="text-xs tabular-nums text-subtle">{tr("{shown} of {total}", { shown: shown.length, total: visible.length })}</span>
+        </div>
+      ) : null}
       {mode === "edit" ? (
-        <p className="-mt-2 text-[11px] text-[#8f8676]">
+        <p className="-mt-2 text-[11px] text-subtle">
           {tr("Amber border = missing ticker or a date that isn’t DD.MM.YYYY. Rows still being filled in stay visible whatever the filters.")}
         </p>
       ) : null}
@@ -586,7 +620,7 @@ export default function InvestingActivitiesPage() {
         {isTickersOpen ? (
           <div className={investingTableScrollWrap}>
             <table className="stack-table w-full min-w-[760px] border-collapse text-left text-sm tabular-nums">
-              <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+              <thead className="bg-sunken text-xs text-subtle">
                 <tr>
                   <th className="px-3 py-2 font-medium">{tr("Ticker")}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr("Buys / Sells")}</th>
@@ -601,7 +635,7 @@ export default function InvestingActivitiesPage() {
                 {byTicker.map((r) => (
                   <tr
                     key={r.ticker}
-                    className="cursor-pointer border-t border-black/5 hover:bg-[#faf8f2]"
+                    className="cursor-pointer border-t border-black/5 hover:bg-surface"
                     onClick={() => {
                       setSearch(r.ticker);
                       setTypeFilter("all");
@@ -611,19 +645,19 @@ export default function InvestingActivitiesPage() {
                     title={tr("Show this ticker’s trades")}
                   >
                     <td className="px-3 py-2">
-                      <span className="font-semibold text-[#1f1c17]">{r.ticker}</span>{" "}
-                      <span className="text-[11px] text-[#8f8676]">{r.name !== r.ticker ? r.name : ""}</span>
+                      <span className="font-semibold text-ink">{r.ticker}</span>{" "}
+                      <span className="text-[11px] text-subtle">{r.name !== r.ticker ? r.name : ""}</span>
                     </td>
-                    <td className="px-3 py-2 text-right text-[#3b352d]">
+                    <td className="px-3 py-2 text-right text-ink-2">
                       {r.buys} / {r.sells}
                     </td>
-                    <td className="px-3 py-2 text-right text-[#3b352d]">{formatUsd(r.bought)}</td>
-                    <td className="px-3 py-2 text-right text-[#3b352d]">{r.sold > 0 ? formatUsd(r.sold) : "—"}</td>
-                    <td className={`px-3 py-2 text-right font-medium ${r.sells ? toneClass(r.pnl) : "text-[#b0a79a]"}`}>
+                    <td className="px-3 py-2 text-right text-ink-2">{formatUsd(r.bought)}</td>
+                    <td className="px-3 py-2 text-right text-ink-2">{r.sold > 0 ? formatUsd(r.sold) : "—"}</td>
+                    <td className={`px-3 py-2 text-right font-medium ${r.sells ? toneClass(r.pnl) : "text-subtle"}`}>
                       {r.sells ? signedUsd(r.pnl) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right text-[#6f675b]">{formatUsd(r.fees)}</td>
-                    <td className="px-3 py-2 text-right text-[#6f675b]">
+                    <td className="px-3 py-2 text-right text-muted">{formatUsd(r.fees)}</td>
+                    <td className="px-3 py-2 text-right text-muted">
                       {r.last == null ? "—" : new Date(r.last).toLocaleDateString(locale)}
                     </td>
                   </tr>
@@ -640,7 +674,7 @@ export default function InvestingActivitiesPage() {
         {isYearlyOpen ? (
           <div className={investingTableScrollWrap}>
             <table className="stack-table w-full min-w-[760px] border-collapse text-left text-sm tabular-nums">
-              <thead className="bg-[#f4efe4] text-xs text-[#7f7668]">
+              <thead className="bg-sunken text-xs text-subtle">
                 <tr>
                   <th className="px-3 py-2 font-medium">{tr("Year")}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr("Purchases")}</th>
@@ -656,11 +690,11 @@ export default function InvestingActivitiesPage() {
               <tbody>
                 {activitiesSummary.map((row) => (
                   <tr key={row.year} className="border-t border-black/5">
-                    <td className="px-3 py-2 font-semibold text-[#2f2922]">{row.year}</td>
+                    <td className="px-3 py-2 font-semibold text-ink-soft">{row.year}</td>
                     <td className="px-3 py-2 text-right">{formatUsd(parseUsd(row.purchases_amount))}</td>
-                    <td className="px-3 py-2 text-right text-[#6f675b]">{formatUsd(parseUsd(row.purchases_commission))}</td>
+                    <td className="px-3 py-2 text-right text-muted">{formatUsd(parseUsd(row.purchases_commission))}</td>
                     <td className="px-3 py-2 text-right">{formatUsd(parseUsd(row.sales_amount))}</td>
-                    <td className="px-3 py-2 text-right text-[#6f675b]">{formatUsd(parseUsd(row.sales_commission))}</td>
+                    <td className="px-3 py-2 text-right text-muted">{formatUsd(parseUsd(row.sales_commission))}</td>
                     <td className={`px-3 py-2 text-right font-medium ${toneClass(parseUsd(row.sales_pnl))}`}>
                       {signedUsd(parseUsd(row.sales_pnl))}
                     </td>
@@ -671,7 +705,7 @@ export default function InvestingActivitiesPage() {
                 ))}
                 {activitiesSummary.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-3 py-4 text-center text-xs text-[#8f8676]">
+                    <td colSpan={7} className="px-3 py-4 text-center text-xs text-subtle">
                       {tr("No yearly data yet.")}
                     </td>
                   </tr>

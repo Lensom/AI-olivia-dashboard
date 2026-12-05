@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
+import { AttentionStrip } from "@/features/investing/attention-strip";
 import { PortfolioChat } from "@/features/investing/chat/portfolio-chat";
 import { investingNavItems } from "@/features/investing/nav";
 import {
@@ -32,7 +33,7 @@ export default function InvestingLayout({ children }: { children: React.ReactNod
     return investingNavItems(subs).filter((item) => item.slug !== "crypto" && item.slug !== "total");
   }, [categories, subcategoriesByCategoryId]);
 
-  if (pathname === "/investing" || pathname.startsWith("/investing/crypto") || pathname.startsWith("/investing/total")) {
+  if (pathname === "/investing/pages" || pathname.startsWith("/investing/crypto") || pathname.startsWith("/investing/total")) {
     return (
       <>
         {children}
@@ -46,9 +47,8 @@ export default function InvestingLayout({ children }: { children: React.ReactNod
       <div className={investingPageStack}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Investing")}</p>
-            <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Stocks")}</h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-[#655d51]">
+            <h1 className="text-3xl font-semibold text-ink">{t("Stocks")}</h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-muted">
               {t("Equities: live quotes, target weights, trade history, refills, and research buckets — same tab pattern as Crypto.")}
             </p>
           </div>
@@ -56,16 +56,24 @@ export default function InvestingLayout({ children }: { children: React.ReactNod
             <Link href="/investing/crypto" className={investingToolbarBtn}>
               {t("Crypto")}
             </Link>
-            <Link href="/investing" className={investingToolbarBtn}>
-              {t("Investing home")}
+            <Link href="/investing/pages" className={investingToolbarBtn}>
+              {t("Investing pages")}
             </Link>
           </div>
         </div>
 
         <TabNav
           title={t("Stocks workspace")}
-          tabs={stockTabs.map((tab) => ({ href: tab.href, label: t(tab.label), active: stockTabActive(pathname, tab.href) }))}
+          tabs={stockTabs.map((tab) => ({
+            href: tab.href,
+            label: t(tab.label),
+            active: stockTabActive(pathname, tab.href),
+            groupStart: tab.groupStart,
+          }))}
         />
+
+        {/* Overview is where Investing starts, so what needs your attention opens it. */}
+        {pathname === "/investing/dashboard" ? <AttentionStrip /> : null}
 
         {children}
       </div>

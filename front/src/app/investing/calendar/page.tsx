@@ -11,7 +11,7 @@ import { useAuth } from "@/state/auth-store";
 import { useInvesting } from "@/state/investing-store";
 import { CollapsibleCard } from "@/features/investing/dashboard/widgets";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 type Scope = "all" | "held" | "watch";
 type Kind = "all" | "earnings" | "dividend";
@@ -23,7 +23,7 @@ const RANGES = [
 
 const chip = (active: boolean) =>
   `rounded-full border px-3 py-1 text-xs font-medium transition ${
-    active ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"
+    active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"
   }`;
 
 function EventRow({ e }: { e: CalendarEvent }) {
@@ -35,15 +35,15 @@ function EventRow({ e }: { e: CalendarEvent }) {
       <TickerLogo ticker={e.ticker} size={32} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-1.5 text-sm">
-          <span className="font-semibold text-[#1f1c17]">{e.ticker}</span>
+          <span className="font-semibold text-ink">{e.ticker}</span>
           <span
             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isEarnings ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800"}`}
           >
             {isEarnings ? t("Earnings") : t("Ex-dividend")}
           </span>
-          {e.held ? null : <span className="rounded-full bg-[#f3efe5] px-2 py-0.5 text-[11px] text-[#6f675b]">{t("Watchlist")}</span>}
+          {e.held ? null : <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] text-muted">{t("Watchlist")}</span>}
           {e.estimated ? (
-            <span className="text-[11px] text-[#8f8676]" title={t("Projected from the usual schedule; not announced yet")}>
+            <span className="text-[11px] text-subtle" title={t("Projected from the usual schedule; not announced yet")}>
               ≈ {t("estimated")}
             </span>
           ) : null}
@@ -53,7 +53,7 @@ function EventRow({ e }: { e: CalendarEvent }) {
             </span>
           ) : null}
         </p>
-        <p className="truncate text-[11px] text-[#8f8676]">
+        <p className="truncate text-[11px] text-subtle">
           {[
             e.name,
             isEarnings && e.time === "AMC" ? t("after the close") : isEarnings && e.time === "BMO" ? t("before the open") : "",
@@ -69,7 +69,7 @@ function EventRow({ e }: { e: CalendarEvent }) {
       {e.income != null ? (
         <span className="shrink-0 text-right">
           <span className="block text-sm font-semibold tabular-nums text-emerald-700">+{formatUsd(e.income)}</span>
-          <span className="block text-[10px] text-[#8f8676]">{t("for your shares")}</span>
+          <span className="block text-[10px] text-subtle">{t("for your shares")}</span>
         </span>
       ) : null}
     </li>
@@ -138,46 +138,46 @@ export default function InvestingCalendarPage() {
   if (!tickers.length && !isHoldingsLoading) {
     return (
       <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">
-        <p className="text-sm font-medium text-[#1f1c17]">{t("Nothing to track yet")}</p>
-        <p className="mx-auto mt-1 max-w-md text-xs text-[#6f675b]">{t("Add holdings on Portfolio or tickers to your Watchlist, and their earnings and dividends show up here.")}</p>
+        <p className="text-sm font-medium text-ink">{t("Nothing to track yet")}</p>
+        <p className="mx-auto mt-1 max-w-md text-xs text-muted">{t("Add holdings on Portfolio or tickers to your Watchlist, and their earnings and dividends show up here.")}</p>
       </div>
     );
   }
 
   return (
     <div className={investingPageStack}>
-      <p className="text-sm text-[#655d51]">
+      <p className="text-sm text-muted">
         {t("Earnings reports and ex-dividend dates for your holdings and watchlist. Dates from Finviz; future dividends are projected from each ticker's payment history.")}
       </p>
 
       {/* Phones: next earnings across the top, the two dividend totals side by side. */}
       <section className="grid grid-cols-2 gap-3 [&>*]:min-w-0 lg:grid-cols-3">
         <div className={`${card} col-span-2 lg:col-span-1`}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{t("Next earnings in your portfolio")}</p>
+          <p className="text-[11px] font-medium text-subtle">{t("Next earnings in your portfolio")}</p>
           {summary.nextEarnings ? (
             <>
-              <p className="mt-1 flex items-center gap-2 text-2xl font-semibold text-[#1f1c17]">
+              <p className="mt-1 flex items-center gap-2 text-2xl font-semibold text-ink">
                 <TickerLogo ticker={summary.nextEarnings.ticker} size={28} />
                 {summary.nextEarnings.ticker}
               </p>
-              <p className="mt-0.5 text-xs text-[#6f675b]">
+              <p className="mt-0.5 text-xs text-muted">
                 {new Date(summary.nextEarnings.date).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" })} · {when(summary.nextEarnings.date)}
                 {summary.nextEarnings.estimated ? ` · ≈ ${t("estimated")}` : ""}
               </p>
             </>
           ) : (
-            <p className="mt-1 text-2xl font-semibold text-[#1f1c17]">{isLoading ? "…" : "—"}</p>
+            <p className="mt-1 text-2xl font-semibold text-ink">{isLoading ? "…" : "—"}</p>
           )}
         </div>
         <div className={card}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{t("Dividends, next 30 days")}</p>
+          <p className="text-[11px] font-medium text-subtle">{t("Dividends, next 30 days")}</p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-emerald-700 sm:text-2xl">{isLoading ? "…" : formatUsd(summary.month)}</p>
-          <p className="mt-0.5 text-xs text-[#6f675b]">{t("by ex-date, before tax")}</p>
+          <p className="mt-0.5 text-xs text-muted">{t("by ex-date, before tax")}</p>
         </div>
         <div className={card}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{t("Dividends, next 12 months")}</p>
+          <p className="text-[11px] font-medium text-subtle">{t("Dividends, next 12 months")}</p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-emerald-700 sm:text-2xl">{isLoading ? "…" : formatUsd(summary.year)}</p>
-          <p className="mt-0.5 text-xs text-[#6f675b]">
+          <p className="mt-0.5 text-xs text-muted">
             {summary.yieldPct != null
               ? t("{v}% of portfolio value · {n} paying holdings", { v: summary.yieldPct.toFixed(2), n: summary.payers })
               : t("at the latest dividend per share")}
@@ -212,7 +212,7 @@ export default function InvestingCalendarPage() {
         <select
           value={rangeDays}
           onChange={(e) => setRangeDays(Number(e.target.value))}
-          className="ml-auto rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-[#3b352d]"
+          className="ml-auto rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-ink-2"
           aria-label={t("Period")}
         >
           {RANGES.map((r) => (
@@ -226,18 +226,18 @@ export default function InvestingCalendarPage() {
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-3 [&>*]:min-w-0">
         <section className="xl:col-span-2">
           {isLoading ? (
-            <p className="text-sm text-[#8f8676]">{t("Loading events for {n} tickers…", { n: tickers.length })}</p>
+            <p className="text-sm text-subtle">{t("Loading events for {n} tickers…", { n: tickers.length })}</p>
           ) : !byDay.length ? (
-            <p className="text-sm text-[#8f8676]">{t("No events in this period.")}</p>
+            <p className="text-sm text-subtle">{t("No events in this period.")}</p>
           ) : (
             <ol className="space-y-3">
               {byDay.map(([date, list]) => (
-                <li key={date} className="overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]">
-                  <p className="flex items-baseline justify-between gap-2 border-b border-black/5 bg-[#faf8f2] px-4 py-2 text-xs">
-                    <span className="font-semibold capitalize text-[#1f1c17]">
+                <li key={date} className="overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card">
+                  <p className="flex items-baseline justify-between gap-2 border-b border-black/5 bg-surface px-4 py-2 text-xs">
+                    <span className="font-semibold capitalize text-ink">
                       {new Date(date).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}
                     </span>
-                    <span className="text-[#8f8676]">{when(date)}</span>
+                    <span className="text-subtle">{when(date)}</span>
                   </p>
                   <ul className="divide-y divide-black/5">
                     {list.map((e) => (
@@ -258,7 +258,7 @@ export default function InvestingCalendarPage() {
         >
           <div className="mt-5" />
           <VBars rows={summary.months} unit="${n}" empty="No dividends expected from your holdings." />
-          <p className="mt-3 text-[11px] leading-snug text-[#8f8676]">{t("Amounts use the latest dividend per share and your current shares, before withholding tax.")}</p>
+          <p className="mt-3 text-[11px] leading-snug text-subtle">{t("Amounts use the latest dividend per share and your current shares, before withholding tax.")}</p>
         </CollapsibleCard>
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -118,34 +119,34 @@ export function PageTree() {
           }}
           className={[
             "group relative flex items-center gap-1 rounded-lg py-1 pr-1 text-sm transition",
-            active ? "bg-[#efe9dc] text-[#1f1c17]" : "text-[#4a443a] hover:bg-[#f4efe4]",
-            marker === "inside" ? "ring-2 ring-[#2a78d6]/50" : "",
+            active ? "bg-well text-ink" : "text-ink-2 hover:bg-sunken",
+            marker === "inside" ? "ring-2 ring-accent/50" : "",
             dragId === p.id ? "opacity-40" : "",
           ].join(" ")}
           style={{ paddingLeft: 4 + depth * 14 }}
         >
-          {marker === "before" ? <span aria-hidden className="absolute -top-px left-2 right-2 h-0.5 rounded bg-[#2a78d6]" /> : null}
-          {marker === "after" ? <span aria-hidden className="absolute -bottom-px left-2 right-2 h-0.5 rounded bg-[#2a78d6]" /> : null}
+          {marker === "before" ? <span aria-hidden className="absolute -top-px left-2 right-2 h-0.5 rounded bg-accent" /> : null}
+          {marker === "after" ? <span aria-hidden className="absolute -bottom-px left-2 right-2 h-0.5 rounded bg-accent" /> : null}
           <button
             type="button"
             onClick={() => toggle(p.id, !isOpen)}
             aria-label={isOpen ? t("Collapse") : t("Expand")}
-            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] text-[#a39a89] hover:bg-black/5 ${kids.length ? "" : "invisible"}`}
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] text-subtle hover:bg-black/5 ${kids.length ? "" : "invisible"}`}
           >
-            <span className={`transition-transform ${isOpen ? "rotate-90" : ""}`}>▶</span>
+            <span className={`transition-transform ${isOpen ? "rotate-90" : ""}`}><ChevronIcon className="h-3 w-3" /></span>
           </button>
           <Link href={`/pages/${p.id}`} className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5">
             <span aria-hidden className="w-5 shrink-0 text-center">
               {p.icon || defaultIcon(p.kind)}
             </span>
-            <span className={`truncate ${p.title ? "" : "text-[#a39a89]"}`}>{p.title || t("Untitled")}</span>
+            <span className={`truncate ${p.title ? "" : "text-subtle"}`}>{p.title || t("Untitled")}</span>
           </Link>
           <span className="hidden shrink-0 items-center group-hover:flex group-focus-within:flex">
             <button
               type="button"
               onClick={() => setMenu(menu === p.id ? null : p.id)}
               aria-label={t("Page actions")}
-              className="h-6 w-6 rounded text-[#8f8676] hover:bg-black/5 hover:text-[#1f1c17]"
+              className="h-6 w-6 rounded text-subtle hover:bg-black/5 hover:text-ink"
             >
               ⋯
             </button>
@@ -154,21 +155,21 @@ export function PageTree() {
               onClick={() => void add(p.id, "doc")}
               aria-label={t("Add a page inside")}
               title={t("Add a page inside")}
-              className="h-6 w-6 rounded text-[#8f8676] hover:bg-black/5 hover:text-[#1f1c17]"
+              className="h-6 w-6 rounded text-subtle hover:bg-black/5 hover:text-ink"
             >
               +
             </button>
           </span>
           {menu === p.id ? (
             <div className="absolute right-0 top-full z-30 mt-1 w-48 rounded-xl border border-black/10 bg-white p-1 text-sm shadow-lg" onMouseLeave={() => setMenu(null)}>
-              <button type="button" onClick={() => void add(p.id, "doc")} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-[#faf8f2]">
-                📄 {t("Add subpage")}
+              <button type="button" onClick={() => void add(p.id, "doc")} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-surface">
+                {t("Add subpage")}
               </button>
-              <button type="button" onClick={() => void add(p.id, "table")} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-[#faf8f2]">
-                ▦ {t("Add table inside")}
+              <button type="button" onClick={() => void add(p.id, "table")} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-surface">
+                {t("Add table inside")}
               </button>
               <button type="button" onClick={() => void onDelete(p)} className="block w-full rounded-lg px-2.5 py-1.5 text-left text-rose-700 hover:bg-rose-50">
-                🗑 {t("Delete")}
+                {t("Delete")}
               </button>
             </div>
           ) : null}
@@ -187,24 +188,24 @@ export function PageTree() {
     <nav aria-label={t("Life")} className="space-y-2">
       <Link
         href="/pages"
-        className={`block rounded-lg px-2 py-1.5 text-sm font-semibold ${pathname === "/pages" ? "bg-[#efe9dc] text-[#1f1c17]" : "text-[#1f1c17] hover:bg-[#f4efe4]"}`}
+        className={`block rounded-lg px-2 py-1.5 text-sm font-semibold ${pathname === "/pages" ? "bg-well text-ink" : "text-ink hover:bg-sunken"}`}
       >
         🧬 {t("Life")}
       </Link>
       {!isLoaded ? (
-        <p className="px-2 text-xs text-[#8f8676]">{t("Loading…")}</p>
+        <p className="px-2 text-xs text-subtle">{t("Loading…")}</p>
       ) : top.length ? (
         <ul>
           {top.map((p) => renderRow(p, 0))}
         </ul>
       ) : (
-        <p className="px-2 text-xs text-[#8f8676]">{t("No pages yet.")}</p>
+        <p className="px-2 text-xs text-subtle">{t("No pages yet.")}</p>
       )}
       <div className="flex gap-1 border-t border-black/5 pt-2">
-        <button type="button" onClick={() => void add(null, "doc")} className="flex-1 rounded-lg px-2 py-1.5 text-left text-xs text-[#6f675b] hover:bg-[#f4efe4] hover:text-[#1f1c17]">
+        <button type="button" onClick={() => void add(null, "doc")} className="flex-1 rounded-lg px-2 py-1.5 text-left text-xs text-muted hover:bg-sunken hover:text-ink">
           + {t("New page")}
         </button>
-        <button type="button" onClick={() => void add(null, "table")} className="rounded-lg px-2 py-1.5 text-xs text-[#6f675b] hover:bg-[#f4efe4] hover:text-[#1f1c17]">
+        <button type="button" onClick={() => void add(null, "table")} className="rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-sunken hover:text-ink">
           + {t("Table")}
         </button>
       </div>

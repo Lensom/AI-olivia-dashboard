@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronIcon } from "@/components/layout/icons";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
@@ -27,12 +28,12 @@ import { filterSearch } from "@/lib/filter-classes";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
+const card = "rounded-2xl border border-black/5 bg-white/90 shadow-card";
 // 16px on phones: iOS zooms into a smaller field.
 const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-base outline-none focus:border-black/25 sm:text-sm";
-const btn = "rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm font-medium text-[#3b352d] hover:bg-[#faf8f2]";
+const btn = "rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface";
 const chip = (on: boolean) =>
-  `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"}`;
+  `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"}`;
 
 type Show = "all" | "to_buy" | "bought";
 type Edit = (change: (d: Purchases) => Purchases) => void;
@@ -159,9 +160,19 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
     <div className="mx-auto max-w-6xl space-y-5">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-64">
-          <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Life")}</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Purchases")}</h1>
-          <p className="mt-1 text-sm text-[#6f675b]">{t("What you plan to buy and what you bought, each price in its own currency.")}</p>
+          <h1 className="text-3xl font-semibold text-ink">{t("Purchases")}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {loaded && all.length
+              ? [
+                  counts.all - counts.bought
+                    ? `${t("{n} to buy", { n: counts.all - counts.bought })}${totalIn(toBuy) ? `, ${totalIn(toBuy)}` : ""}`
+                    : null,
+                  counts.bought ? t("{n} bought", { n: counts.bought }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : t("What you plan to buy and what you bought, each price in its own currency.")}
+          </p>
         </div>
         {loaded ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -169,7 +180,7 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
               {t("Import JSON")}
             </button>
             {newList ?? (
-              <button type="button" onClick={() => setAddingList(true)} className="rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-sm font-medium text-[#f8f4eb] hover:bg-black">
+              <button type="button" onClick={() => setAddingList(true)} className="rounded-full bg-ink px-3.5 py-1.5 text-sm font-medium text-paper hover:bg-black">
                 + {t("New list")}
               </button>
             )}
@@ -184,9 +195,9 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
       ) : null}
 
       {!loaded ? (
-        <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>
+        <p className="text-sm text-subtle">{t("Loading…")}</p>
       ) : data.lists.length === 0 ? (
-        <div className={`${card} space-y-3 p-6 text-sm text-[#6f675b]`}>
+        <div className={`${card} space-y-3 p-6 text-sm text-muted`}>
           <p>{t("No lists yet. Import your Notion export, or start a list of your own.")}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setImporting(true)} className={btn}>
@@ -209,16 +220,16 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
               { label: t("Saved against plan"), sums: saved, sub: t("planned minus paid, for what you bought") },
             ].map((c, i) => (
               <div key={c.label} className={`min-w-0 ${i === 0 ? "sm:pr-5" : i === 1 ? "max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:px-5" : "max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:pl-5"}`}>
-                <p className="text-xs font-medium text-[#8f8676]">{c.label}</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1f1c17]">{totalIn(c.sums) ?? "—"}</p>
-                <p className="mt-1 truncate text-xs tabular-nums text-[#6f675b]">{c.sums.size > 1 || (c.sums.size === 1 && !c.sums.has(showIn)) ? sums(c.sums) : c.sub}</p>
+                <p className="text-xs font-medium text-subtle">{c.label}</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{totalIn(c.sums) ?? "—"}</p>
+                <p className="mt-1 truncate text-xs tabular-nums text-muted">{c.sums.size > 1 || (c.sums.size === 1 && !c.sums.has(showIn)) ? sums(c.sums) : c.sub}</p>
               </div>
             ))}
           </section>
-          <p className="-mt-2 flex flex-wrap items-center gap-2 text-xs text-[#8f8676]">
+          <p className="-mt-2 flex flex-wrap items-center gap-2 text-xs text-subtle">
             <label className="inline-flex items-center gap-1.5">
               {t("Totals in")}
-              <select value={showIn} onChange={(e) => setShowIn(e.target.value as Currency)} className="h-7 rounded-full border border-black/10 bg-white px-2 text-xs text-[#3b352d]" aria-label={t("Totals in")}>
+              <select value={showIn} onChange={(e) => setShowIn(e.target.value as Currency)} className="h-7 rounded-full border border-black/10 bg-white px-2 text-xs text-ink-2" aria-label={t("Totals in")}>
                 {CURRENCIES.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -312,7 +323,7 @@ function ItemRow({ p, onTick, onOpen }: { p: Purchase; onTick: (bought: boolean)
   const money = (v: number) => formatMoney(v, p.currency, locale);
   const diff = p.bought && p.planned != null && p.paid != null ? p.paid - p.planned : null;
   return (
-    <li className="group flex items-center gap-3 px-4 py-2 hover:bg-[#faf8f2]">
+    <li className="group flex items-center gap-3 px-4 py-2 hover:bg-surface">
       <button
         type="button"
         onClick={() => onTick(!p.bought)}
@@ -325,22 +336,22 @@ function ItemRow({ p, onTick, onOpen }: { p: Purchase; onTick: (bought: boolean)
         ✓
       </button>
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left" title={t("Edit purchase")}>
-        <span className={`block truncate text-[15px] font-medium ${p.bought ? "text-[#6f675b]" : "text-[#1f1c17]"}`}>{p.title}</span>
-        {p.category || p.store ? <span className="block truncate text-xs text-[#8f8676]">{[p.category, p.store].filter(Boolean).join(" · ")}</span> : null}
+        <span className={`block truncate text-[15px] font-medium ${p.bought ? "text-muted" : "text-ink"}`}>{p.title}</span>
+        {p.category || p.store ? <span className="block truncate text-xs text-subtle">{[p.category, p.store].filter(Boolean).join(" · ")}</span> : null}
       </button>
       {p.url ? (
-        <a href={p.url} target="_blank" rel="noreferrer" className="shrink-0 rounded px-1 text-xs text-[#8f8676] hover:bg-black/5 hover:text-[#1f1c17]" title={p.url} aria-label={t("Open the link")}>
+        <a href={p.url} target="_blank" rel="noreferrer" className="shrink-0 rounded px-1 text-xs text-subtle hover:bg-black/5 hover:text-ink" title={p.url} aria-label={t("Open the link")}>
           ↗
         </a>
       ) : null}
       <span className="w-24 shrink-0 text-right tabular-nums">
         {p.bought ? (
           <>
-            <span className="block text-sm text-[#1f1c17]">{p.paid === 0 ? <span className="text-xs text-emerald-700">{t("gift / free")}</span> : p.paid != null ? money(p.paid) : "—"}</span>
+            <span className="block text-sm text-ink">{p.paid === 0 ? <span className="text-xs text-emerald-700">{t("gift / free")}</span> : p.paid != null ? money(p.paid) : "—"}</span>
             {diff ? <span className={`block text-[11px] ${diff < 0 ? "text-emerald-700" : "text-rose-700"}`}>{diff < 0 ? "−" : "+"}{money(Math.abs(diff))}</span> : null}
           </>
         ) : (
-          <span className={`block text-sm ${p.planned != null ? "text-[#3b352d]" : "text-[#b0a79a]"}`}>{p.planned != null ? money(p.planned) : "—"}</span>
+          <span className={`block text-sm ${p.planned != null ? "text-ink-2" : "text-subtle"}`}>{p.planned != null ? money(p.planned) : "—"}</span>
         )}
       </span>
     </li>
@@ -396,11 +407,11 @@ function ListCard({
           </div>
         ) : (
           <>
-            <h2 className="min-w-0 truncate text-lg font-semibold text-[#1f1c17]">{list.title}</h2>
-            <span className={`shrink-0 text-xs tabular-nums ${allBought ? "font-medium text-emerald-700" : "text-[#8f8676]"}`}>
+            <h2 className="min-w-0 truncate text-lg font-semibold text-ink">{list.title}</h2>
+            <span className={`shrink-0 text-xs tabular-nums ${allBought ? "font-medium text-emerald-700" : "text-subtle"}`}>
               {list.items.filter((i) => i.bought).length}/{list.items.length}
             </span>
-            {plannedLeft.size ? <span className="ml-auto truncate text-xs tabular-nums text-[#6f675b]">{sums(plannedLeft)}</span> : <span className="ml-auto" />}
+            {plannedLeft.size ? <span className="ml-auto truncate text-xs tabular-nums text-muted">{sums(plannedLeft)}</span> : <span className="ml-auto" />}
           </>
         )}
         {pickingCurrency ? (
@@ -413,7 +424,7 @@ function ListCard({
             }}
             onBlur={() => setPickingCurrency(false)}
             aria-label={t("Currency for new items in this list")}
-            className="h-7 rounded-full border border-black/10 bg-white px-2 text-xs text-[#3b352d]"
+            className="h-7 rounded-full border border-black/10 bg-white px-2 text-xs text-ink-2"
           >
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
@@ -440,14 +451,14 @@ function ListCard({
       {bought.length && show !== "to_buy" ? (
         <div className={toBuy.length && show !== "bought" ? "border-t border-black/5" : ""}>
           {show === "all" && !filtering ? (
-            <button type="button" onClick={() => setBoughtOpen((o) => !o)} aria-expanded={boughtOpen} className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-[#8f8676] hover:bg-[#faf8f2] hover:text-[#1f1c17]">
+            <button type="button" onClick={() => setBoughtOpen((o) => !o)} aria-expanded={boughtOpen} className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-subtle hover:bg-surface hover:text-ink">
               <span className={`text-[9px] transition-transform motion-reduce:transition-none ${boughtOpen ? "rotate-90" : ""}`} aria-hidden>
-                ▶
+                <ChevronIcon className="h-3 w-3" />
               </span>
               {t("Bought")} <span className="tabular-nums">{bought.length}</span>
             </button>
           ) : null}
-          {showBought ? <ul className="divide-y divide-black/5 bg-[#fcfbf8]">{bought.map(row)}</ul> : null}
+          {showBought ? <ul className="divide-y divide-black/5 bg-surface">{bought.map(row)}</ul> : null}
         </div>
       ) : null}
 
@@ -502,7 +513,7 @@ function ItemDialog({
   const invalid = !item.title.trim() || badLink || p === "bad" || d === "bad";
   const label = (text: string, input: React.ReactNode) => (
     <label className="block space-y-1">
-      <span className="text-xs font-medium text-[#6f675b]">{text}</span>
+      <span className="text-xs font-medium text-muted">{text}</span>
       {input}
     </label>
   );
@@ -523,7 +534,7 @@ function ItemDialog({
         }}
         className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
       >
-        <h2 className="text-lg font-semibold text-[#1f1c17]">{t("Edit purchase")}</h2>
+        <h2 className="text-lg font-semibold text-ink">{t("Edit purchase")}</h2>
         {label(t("Title"), <input ref={first} required maxLength={300} value={item.title} onChange={(e) => set({ title: e.target.value })} className={`${field} w-full`} />)}
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
           {label(
@@ -555,16 +566,16 @@ function ItemDialog({
             {label(t("Note"), <textarea maxLength={2000} rows={2} value={item.note} onChange={(e) => set({ note: e.target.value })} className={`${field} w-full`} />)}
           </>
         ) : (
-          <button type="button" onClick={() => setMore(true)} className="text-xs font-medium text-[#8f8676] hover:text-[#1f1c17]">
+          <button type="button" onClick={() => setMore(true)} className="text-xs font-medium text-subtle hover:text-ink">
             + {t("Store and note")}
           </button>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-[#3b352d]">
+          <label className="flex items-center gap-2 text-sm text-ink-2">
             <input type="checkbox" checked={item.bought} onChange={(e) => set({ bought: e.target.checked })} className="h-4 w-4 accent-emerald-600" />
             {t("Bought")}
           </label>
-          <label className="ml-auto flex items-center gap-1.5 text-xs text-[#6f675b]">
+          <label className="ml-auto flex items-center gap-1.5 text-xs text-muted">
             {t("List")}
             <select value={listId} onChange={(e) => setListId(e.target.value)} className={field}>
               {lists.map((l) => (
@@ -579,10 +590,10 @@ function ItemDialog({
           <button type="button" onClick={onDelete} className="rounded-full px-3 py-1.5 text-sm text-rose-700 hover:bg-rose-50">
             {t("Delete")}
           </button>
-          <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-[#6f675b] hover:bg-[#f3efe5]">
+          <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-muted hover:bg-sunken">
             {t("Cancel")}
           </button>
-          <button type="submit" disabled={invalid} className="rounded-full bg-[#1f1c17] px-4 py-1.5 text-sm font-medium text-[#f8f4eb] disabled:opacity-40">
+          <button type="submit" disabled={invalid} className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-paper disabled:opacity-40">
             {t("Save")}
           </button>
         </div>
@@ -612,8 +623,8 @@ function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean; onImpo
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={t("Import JSON")} className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
-        <h2 className="text-lg font-semibold text-[#1f1c17]">{t("Import JSON")}</h2>
-        <p className="text-sm text-[#6f675b]">{t("Paste the export or pick the file. The Notion page didn't record currencies: choose one for each list, then fix single items later.")}</p>
+        <h2 className="text-lg font-semibold text-ink">{t("Import JSON")}</h2>
+        <p className="text-sm text-muted">{t("Paste the export or pick the file. The Notion page didn't record currencies: choose one for each list, then fix single items later.")}</p>
         <div className="flex gap-2">
           <button type="button" onClick={() => fileRef.current?.click()} className={btn}>
             {t("Choose file")}
@@ -636,13 +647,13 @@ function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean; onImpo
           <ul className="divide-y divide-black/5 rounded-xl border border-black/5">
             {parsed.map((l) => (
               <li key={l.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                <span className="min-w-0 flex-1 truncate font-medium text-[#1f1c17]">{l.title}</span>
-                <span className="text-xs tabular-nums text-[#8f8676]">{t("{n} items", { n: l.count })}</span>
+                <span className="min-w-0 flex-1 truncate font-medium text-ink">{l.title}</span>
+                <span className="text-xs tabular-nums text-subtle">{t("{n} items", { n: l.count })}</span>
                 <select
                   value={currencyOf(l.id)}
                   onChange={(e) => setCurrencies((c) => ({ ...c, [l.id]: e.target.value as Currency }))}
                   aria-label={t("Currency of {list}", { list: l.title })}
-                  className="h-7 rounded-full border border-black/10 bg-white px-2 text-xs text-[#3b352d]"
+                  className="h-7 rounded-full border border-black/10 bg-white px-2 text-xs text-ink-2"
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c} value={c}>
@@ -655,20 +666,20 @@ function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean; onImpo
           </ul>
         ) : null}
         {hasData ? (
-          <label className="flex items-center gap-2 text-sm text-[#3b352d]">
+          <label className="flex items-center gap-2 text-sm text-ink-2">
             <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
             {t("Replace my lists (otherwise added after them)")}
           </label>
         ) : null}
         <div className="flex items-center gap-2 pt-1">
-          <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-[#6f675b] hover:bg-[#f3efe5]">
+          <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-muted hover:bg-sunken">
             {t("Cancel")}
           </button>
           <button
             type="button"
             disabled={!parsed || parsed === "bad"}
             onClick={() => parsed && parsed !== "bad" && onImport(importLists(parsed, currencyOf), replace || !hasData)}
-            className="rounded-full bg-[#1f1c17] px-4 py-1.5 text-sm font-medium text-[#f8f4eb] disabled:opacity-40"
+            className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-paper disabled:opacity-40"
           >
             {t("Import")}
           </button>

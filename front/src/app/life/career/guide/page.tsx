@@ -20,16 +20,16 @@ import {
 import { useCareer } from "@/features/life/career/store";
 import { useT } from "@/lib/i18n";
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
-const h2 = "text-base font-semibold text-[#1f1c17]";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
+const h2 = "text-base font-semibold text-ink";
 
 function Copyable({ s }: { s: Script }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   return (
-    <div className="rounded-xl border border-black/5 bg-[#faf8f2] p-3">
+    <div className="rounded-xl border border-black/5 bg-surface p-3">
       <div className="flex items-center gap-2">
-        <p className="flex-1 text-xs font-semibold uppercase tracking-wide text-[#8f8676]">{s.title}</p>
+        <p className="flex-1 text-xs font-semibold text-subtle">{s.title}</p>
         <button
           type="button"
           onClick={() =>
@@ -38,19 +38,19 @@ function Copyable({ s }: { s: Script }) {
               setTimeout(() => setCopied(false), 1500);
             })
           }
-          className="rounded-full border border-black/10 bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#3b352d] hover:bg-[#f3efe5]"
+          className="rounded-full border border-black/10 bg-white px-2.5 py-0.5 text-[11px] font-medium text-ink-2 hover:bg-sunken"
         >
           {copied ? t("Copied") : t("Copy")}
         </button>
       </div>
-      <p className="mt-1.5 text-sm leading-relaxed text-[#1f1c17]">{s.text}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink">{s.text}</p>
     </div>
   );
 }
 
 function List({ items }: { items: string[] }) {
   return (
-    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[#3b352d]">
+    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">
       {items.map((x) => (
         <li key={x}>{x}</li>
       ))}
@@ -66,7 +66,7 @@ function Story({ id, title, hint }: { id: string; title: string; hint: string })
   return (
     <li className="space-y-1">
       <p className="text-sm">
-        <b className="text-[#1f1c17]">{title}:</b> <span className="text-[#6f675b]">{hint}</span>
+        <b className="text-ink">{title}:</b> <span className="text-muted">{hint}</span>
       </p>
       <textarea
         value={text}
@@ -99,7 +99,7 @@ export default function CareerGuidePage() {
     <div className="space-y-5">
       <section className={card}>
         <h2 className={h2}>{t("The first call with a recruiter")}</h2>
-        <p className="mt-1 text-sm text-[#6f675b]">{t("Dutch business culture values directness: short answers, numbers, an honest “I don't know, here's how I'd find out”.")}</p>
+        <p className="mt-1 text-sm text-muted">{t("Dutch business culture values directness: short answers, numbers, an honest “I don't know, here's how I'd find out”.")}</p>
         <div className="mt-3 grid gap-2 lg:grid-cols-2">
           {CALL_SCRIPTS.map((s) => (
             <Copyable key={s.id} s={s} />
@@ -119,7 +119,7 @@ export default function CareerGuidePage() {
 
       <section className={card}>
         <h2 className={h2}>{t("Behavioral: 5 STAR stories")}</h2>
-        <p className="mt-1 text-sm text-[#6f675b]">{t("Situation, Task, Action, Result. Each story about 2 minutes, the result with a number. Write yours here; they're saved.")}</p>
+        <p className="mt-1 text-sm text-muted">{t("Situation, Task, Action, Result. Each story about 2 minutes, the result with a number. Write yours here; they're saved.")}</p>
         <ol className="mt-3 space-y-3">
           {STAR.map((s) => (
             <Story key={s.id} {...s} />
@@ -132,8 +132,8 @@ export default function CareerGuidePage() {
         <dl className="mt-2 space-y-2 text-sm">
           {TECHNICAL.map(([k, v]) => (
             <div key={k}>
-              <dt className="font-semibold text-[#1f1c17]">{k}</dt>
-              <dd className="text-[#3b352d]">{v}</dd>
+              <dt className="font-semibold text-ink">{k}</dt>
+              <dd className="text-ink-2">{v}</dd>
             </div>
           ))}
         </dl>
@@ -141,13 +141,13 @@ export default function CareerGuidePage() {
 
       <section className={card}>
         <h2 className={h2}>{t("Offer and negotiation")}</h2>
-        <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#8f8676]">{t("In writing")}</p>
+        <p className="mt-2 text-xs font-semibold text-subtle">{t("In writing")}</p>
         <ul className="mt-1 space-y-1">
           {OFFER_CHECKLIST.map((i) => (
             <li key={i.id}>
               <label className="flex cursor-pointer items-start gap-2 text-sm">
                 <input type="checkbox" checked={!!data.checks[i.id]} onChange={() => toggle(i.id)} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" />
-                <span className={data.checks[i.id] ? "text-[#8f8676] line-through" : "text-[#1f1c17]"}>{i.text}</span>
+                <span className={data.checks[i.id] ? "text-subtle line-through" : "text-ink"}>{i.text}</span>
               </label>
             </li>
           ))}
@@ -171,16 +171,16 @@ export default function CareerGuidePage() {
         <div className={card}>
           <h2 className={h2}>{t("A weekday (~1.5 hours)")}</h2>
           <List items={DAILY} />
-          <p className="mt-3 text-sm text-[#6f675b]">{NOT_NOW}</p>
+          <p className="mt-3 text-sm text-muted">{NOT_NOW}</p>
         </div>
       </section>
 
-      <p className="text-xs text-[#8f8676]">
+      <p className="text-xs text-subtle">
         {t("Links:")}{" "}
         {SOURCES.map(([name, url], i) => (
           <span key={url}>
             {i ? " · " : ""}
-            <a href={url} target="_blank" rel="noreferrer" className="underline decoration-black/20 underline-offset-2 hover:text-[#1f1c17]">
+            <a href={url} target="_blank" rel="noreferrer" className="underline decoration-black/20 underline-offset-2 hover:text-ink">
               {name}
             </a>
           </span>

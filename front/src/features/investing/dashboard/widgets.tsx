@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon, CheckIcon, inlineIcon } from "@/components/layout/icons";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatUsd } from "@/features/investing/format";
@@ -7,10 +8,10 @@ import { useT } from "@/lib/i18n";
 import { squarify, type Position } from "./derive";
 
 export const dashCard =
-  "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+  "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 /** A row rendered as a small card on phones, where tables don't fit. */
-export const mobileRowCard = "rounded-xl border border-black/5 bg-[#faf8f2] px-3 py-2.5";
+export const mobileRowCard = "rounded-xl border border-black/5 bg-surface px-3 py-2.5";
 
 /** Validated categorical order (dataviz reference palette, light). Slots past 7 fold into "Other". */
 export const CATEGORICAL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"];
@@ -27,7 +28,7 @@ export function signedPct(n: number, digits = 2): string {
 export function toneClass(n: number): string {
   if (n > 0) return "text-emerald-700";
   if (n < 0) return "text-rose-700";
-  return "text-[#6f675b]";
+  return "text-muted";
 }
 
 // ---- Collapsible cards ----------------------------------------------------------------------
@@ -76,7 +77,7 @@ function Chevron({ open }: { open: boolean }) {
   return (
     <svg
       viewBox="0 0 16 16"
-      className={`mt-0.5 h-4 w-4 shrink-0 text-[#8f8676] transition-transform group-hover:text-[#1f1c17] ${open ? "" : "-rotate-90"}`}
+      className={`mt-0.5 h-4 w-4 shrink-0 text-subtle transition-transform group-hover:text-ink ${open ? "" : "-rotate-90"}`}
       aria-hidden
     >
       <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -110,7 +111,7 @@ export function CollapseToggle({ open, onToggle, children }: { open: boolean; on
       {children}
       <svg
         viewBox="0 0 16 16"
-        className={`h-4 w-4 shrink-0 text-[#8f8676] transition-transform group-hover:text-[#1f1c17] ${open ? "" : "-rotate-90"}`}
+        className={`h-4 w-4 shrink-0 text-subtle transition-transform group-hover:text-ink ${open ? "" : "-rotate-90"}`}
         aria-hidden
       >
         <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -154,8 +155,8 @@ export function CollapsibleCard({
         >
           <Chevron open={open} />
           <span className="min-w-0">
-            <h2 className="text-sm font-semibold text-[#1f1c17]">{t(title)}</h2>
-            {hint && open ? <span className="mt-0.5 block text-xs font-normal text-[#8f8676]">{typeof hint === "string" ? t(hint) : hint}</span> : null}
+            <h2 className="text-sm font-semibold text-ink">{t(title)}</h2>
+            {hint && open ? <span className="mt-0.5 block text-xs font-normal text-subtle">{typeof hint === "string" ? t(hint) : hint}</span> : null}
           </span>
         </button>
         {open ? right : null}
@@ -183,17 +184,17 @@ export function KpiTile({
   const t = useT();
   return (
     <article className={`${dashCard} ${className}`}>
-      <p className="text-xs font-medium text-[#7f7668]">{t(label)}</p>
+      <p className="text-xs font-medium text-subtle">{t(label)}</p>
       <p
         className={[
           "mt-1.5 font-semibold tabular-nums",
           hero ? "text-3xl" : "text-lg sm:text-xl",
-          valueTone ?? "text-[#1f1c17]",
+          valueTone ?? "text-ink",
         ].join(" ")}
       >
         {value}
       </p>
-      {sub ? <div className="mt-1 text-xs text-[#6f675b]">{sub}</div> : null}
+      {sub ? <div className="mt-1 text-xs text-muted">{sub}</div> : null}
     </article>
   );
 }
@@ -272,10 +273,10 @@ export function HoldingsHeatmap({ positions }: { positions: Position[] }) {
           );
         })}
       </div>
-      <div className="mt-2 flex min-h-[20px] flex-wrap items-center justify-between gap-2 text-xs text-[#6f675b]">
+      <div className="mt-2 flex min-h-[20px] flex-wrap items-center justify-between gap-2 text-xs text-muted">
         {hover ? (
           <span className="tabular-nums">
-            <span className="font-semibold text-[#1f1c17]">{hover.ticker}</span> · {t("{v}% of portfolio", { v: hover.weight.toFixed(1) })} ·{" "}
+            <span className="font-semibold text-ink">{hover.ticker}</span> · {t("{v}% of portfolio", { v: hover.weight.toFixed(1) })} ·{" "}
             {formatUsd(hover.value)} · {t("today")}{" "}
             <span className={toneClass(hover.dayPct ?? 0)}>
               {hover.dayPct == null ? "—" : `${signedPct(hover.dayPct)} (${signedUsd(hover.dayUsd ?? 0)})`}
@@ -307,12 +308,12 @@ function MoverRow({ p }: { p: Position }) {
   return (
     <li className="flex items-center justify-between gap-3 py-1.5 text-sm">
       <span className="min-w-0">
-        <span className="font-semibold text-[#1f1c17]">{p.ticker}</span>{" "}
-        <span className="truncate text-xs text-[#8f8676]">{formatUsd(p.price)}</span>
+        <span className="font-semibold text-ink">{p.ticker}</span>{" "}
+        <span className="truncate text-xs text-subtle">{formatUsd(p.price)}</span>
       </span>
       <span className="shrink-0 text-right tabular-nums">
         <span className={`font-semibold ${toneClass(p.dayPct ?? 0)}`}>{signedPct(p.dayPct ?? 0)}</span>
-        <span className="ml-2 text-xs text-[#6f675b]">{signedUsd(p.dayUsd ?? 0)}</span>
+        <span className="ml-2 text-xs text-muted">{signedUsd(p.dayUsd ?? 0)}</span>
       </span>
     </li>
   );
@@ -327,29 +328,29 @@ export function TodayMovers({ positions }: { positions: Position[] }) {
   const t = useT();
 
   if (quoted.length === 0) {
-    return <p className="mt-4 text-sm text-[#8f8676]">{t("No live quotes yet — use Refresh market on Portfolio.")}</p>;
+    return <p className="mt-4 text-sm text-subtle">{t("No live quotes yet — use Refresh market on Portfolio.")}</p>;
   }
   return (
     <div className="mt-3 space-y-3">
       <div>
-        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8f8676]">▲ {t("Top gainers")}</p>
+        <p className="text-[11px] font-medium text-subtle">▲ {t("Top gainers")}</p>
         {gainers.length ? (
           <ul className="divide-y divide-black/5">{gainers.map((p) => <MoverRow key={p.id} p={p} />)}</ul>
         ) : (
-          <p className="py-1.5 text-sm text-[#8f8676]">{t("Nothing up today.")}</p>
+          <p className="py-1.5 text-sm text-subtle">{t("Nothing up today.")}</p>
         )}
       </div>
       <div>
-        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8f8676]">▼ {t("Top losers")}</p>
+        <p className="text-[11px] font-medium text-subtle">▼ {t("Top losers")}</p>
         {losers.length ? (
           <ul className="divide-y divide-black/5">{losers.map((p) => <MoverRow key={p.id} p={p} />)}</ul>
         ) : (
-          <p className="py-1.5 text-sm text-[#8f8676]">{t("Nothing down today.")}</p>
+          <p className="py-1.5 text-sm text-subtle">{t("Nothing down today.")}</p>
         )}
       </div>
       {biggestImpact ? (
-        <p className="rounded-lg bg-[#faf8f2] px-3 py-2 text-xs text-[#6f675b]">
-          {t("Biggest $ impact:")} <span className="font-semibold text-[#1f1c17]">{biggestImpact.ticker}</span>{" "}
+        <p className="rounded-lg bg-surface px-3 py-2 text-xs text-muted">
+          {t("Biggest $ impact:")} <span className="font-semibold text-ink">{biggestImpact.ticker}</span>{" "}
           <span className={toneClass(biggestImpact.dayUsd ?? 0)}>{signedUsd(biggestImpact.dayUsd ?? 0)}</span>
         </p>
       ) : null}
@@ -376,10 +377,10 @@ export function PerformanceBars({ positions }: { positions: Position[] }) {
             onMouseLeave={() => setHover(null)}
             className={[
               "grid grid-cols-[56px_1fr_132px] items-center gap-2 rounded-md px-1 py-1 text-sm",
-              hover === p.id ? "bg-[#faf8f2]" : "",
+              hover === p.id ? "bg-surface" : "",
             ].join(" ")}
           >
-            <span className="font-semibold text-[#1f1c17]">{p.ticker}</span>
+            <span className="font-semibold text-ink">{p.ticker}</span>
             <span className="relative h-3">
               <span className="absolute inset-y-[-3px] left-1/2 w-px bg-black/25" />
               <span
@@ -392,7 +393,7 @@ export function PerformanceBars({ positions }: { positions: Position[] }) {
             </span>
             <span className="text-right text-xs tabular-nums">
               <span className={`font-semibold ${toneClass(p.pnlPct)}`}>{signedPct(p.pnlPct, 1)}</span>
-              <span className="ml-1.5 text-[#6f675b]">{signedUsd(p.pnl)}</span>
+              <span className="ml-1.5 text-muted">{signedUsd(p.pnl)}</span>
             </span>
           </li>
         );
@@ -426,9 +427,9 @@ export function SectorBars({ positions }: { positions: Position[] }) {
       {rows.map((r) => (
         <div key={r.label} title={r.tickers.join(", ")}>
           <div className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="truncate text-[#2f2922]">{r.label === "Unclassified" ? t("Unclassified") : r.label}</span>
-            <span className="shrink-0 text-xs tabular-nums text-[#6f675b]">
-              <span className="font-semibold text-[#1f1c17]">{r.pct.toFixed(1)}%</span> · {formatUsd(r.value)}
+            <span className="truncate text-ink-soft">{r.label === "Unclassified" ? t("Unclassified") : r.label}</span>
+            <span className="shrink-0 text-xs tabular-nums text-muted">
+              <span className="font-semibold text-ink">{r.pct.toFixed(1)}%</span> · {formatUsd(r.value)}
             </span>
           </div>
           <div className="mt-1 h-2 w-full rounded-full bg-black/5">
@@ -443,7 +444,7 @@ export function SectorBars({ positions }: { positions: Position[] }) {
         </div>
       ))}
       {unclassified ? (
-        <p className="pt-1 text-xs text-[#8f8676]">
+        <p className="pt-1 text-xs text-subtle">
           {t("Unclassified: {tickers} — set Industry on Portfolio (expand row in Edit).", { tickers: unclassified.tickers.join(", ") })}
         </p>
       ) : null}
@@ -464,16 +465,16 @@ export function ConcentrationCard({ positions }: { positions: Position[] }) {
 
   const level =
     top1 > 25 || topN(3) > 60
-      ? { icon: "⚠", label: "High concentration", cls: "border-amber-300 bg-amber-50 text-amber-900" }
+      ? { icon: <AlertIcon className={inlineIcon} />, label: "High concentration", cls: "border-amber-300 bg-amber-50 text-amber-900" }
       : top1 > 15 || topN(3) > 45
-        ? { icon: "◐", label: "Moderate concentration", cls: "border-black/10 bg-[#faf8f2] text-[#3b352d]" }
-        : { icon: "✓", label: "Well diversified", cls: "border-emerald-200 bg-emerald-50 text-emerald-900" };
+        ? { icon: null, label: "Moderate concentration", cls: "border-black/10 bg-surface text-ink-2" }
+        : { icon: <CheckIcon className={inlineIcon} />, label: "Well diversified", cls: "border-emerald-200 bg-emerald-50 text-emerald-900" };
 
   const stat = (label: string, value: string, hint?: string) => (
-    <div className="rounded-xl bg-[#faf8f2] px-3 py-2.5">
-      <p className="text-[11px] text-[#8f8676]">{t(label)}</p>
-      <p className="mt-0.5 text-lg font-semibold tabular-nums text-[#1f1c17]">{value}</p>
-      {hint ? <p className="text-[11px] text-[#8f8676]">{hint}</p> : null}
+    <div className="rounded-xl bg-surface px-3 py-2.5">
+      <p className="text-[11px] text-subtle">{t(label)}</p>
+      <p className="mt-0.5 text-lg font-semibold tabular-nums text-ink">{value}</p>
+      {hint ? <p className="text-[11px] text-subtle">{hint}</p> : null}
     </div>
   );
 
@@ -491,7 +492,7 @@ export function ConcentrationCard({ positions }: { positions: Position[] }) {
           `${positions.filter((p) => p.pnl > 0).length} / ${positions.filter((p) => p.pnl < 0).length}`,
         )}
       </div>
-      <p className="text-[11px] leading-relaxed text-[#8f8676]">
+      <p className="text-[11px] leading-relaxed text-subtle">
         {t("Effective holdings = 1 / Σ weight² — how many equal-sized positions your portfolio behaves like.")}
       </p>
     </div>
@@ -504,7 +505,7 @@ export function RebalanceTable({ positions, totalValue }: { positions: Position[
   const targetSum = positions.reduce((a, p) => a + p.target, 0);
   const t = useT();
   if (targetSum <= 0) {
-    return <p className="mt-4 text-sm text-[#8f8676]">{t("Set Target % on the Portfolio tab to get buy / trim suggestions.")}</p>;
+    return <p className="mt-4 text-sm text-subtle">{t("Set Target % on the Portfolio tab to get buy / trim suggestions.")}</p>;
   }
   const rows = positions
     .map((p) => {
@@ -520,7 +521,7 @@ export function RebalanceTable({ positions, totalValue }: { positions: Position[
     <div className="mt-3">
       {Math.abs(targetSum - 100) > 0.5 ? (
         <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          ⚠ {t("Targets sum to {v}%, not 100% — suggestions are approximate.", { v: targetSum.toFixed(1) })}
+          <AlertIcon className={`${inlineIcon} mr-1`} />{t("Targets sum to {v}%, not 100% — suggestions are approximate.", { v: targetSum.toFixed(1) })}
         </p>
       ) : null}
       {/* Phones: one card per holding, with current vs target on a shared scale. */}
@@ -530,32 +531,32 @@ export function RebalanceTable({ positions, totalValue }: { positions: Position[
           return (
             <li key={p.id} className={mobileRowCard}>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold text-[#1f1c17]">{p.ticker}</span>
+                <span className="font-semibold text-ink">{p.ticker}</span>
                 <span className="text-right text-xs tabular-nums">
                   {hold ? (
-                    <span className="text-[#8f8676]">{t("Hold position")}</span>
+                    <span className="text-subtle">{t("Hold position")}</span>
                   ) : (
                     <>
                       <span className={`font-semibold ${delta > 0 ? "text-emerald-700" : "text-rose-700"}`}>
                         {delta > 0 ? t("Buy {v}", { v: formatUsd(delta) }) : t("Trim {v}", { v: formatUsd(-delta) })}
                       </span>{" "}
-                      <span className="text-[#8f8676]">≈{Math.abs(sharesDelta).toFixed(1)} {t("sh")}</span>
+                      <span className="text-subtle">≈{Math.abs(sharesDelta).toFixed(1)} {t("sh")}</span>
                     </>
                   )}
                 </span>
               </div>
               <div className="relative mt-2 h-1.5 rounded-full bg-black/5" aria-hidden>
                 <div
-                  className={`h-1.5 rounded-full ${hold ? "bg-[#b9b1a3]" : drift > 0 ? "bg-rose-400" : "bg-emerald-500"}`}
+                  className={`h-1.5 rounded-full ${hold ? "bg-line-strong" : drift > 0 ? "bg-rose-400" : "bg-emerald-500"}`}
                   style={{ width: `${(p.weight / scale) * 100}%` }}
                 />
-                <div className="absolute -top-1 h-3.5 w-0.5 rounded bg-[#1f1c17]" style={{ left: `${(p.target / scale) * 100}%` }} />
+                <div className="absolute -top-1 h-3.5 w-0.5 rounded bg-ink" style={{ left: `${(p.target / scale) * 100}%` }} />
               </div>
-              <div className="mt-1.5 flex items-baseline justify-between gap-3 text-[11px] tabular-nums text-[#6f675b]">
+              <div className="mt-1.5 flex items-baseline justify-between gap-3 text-[11px] tabular-nums text-muted">
                 <span>
                   {p.weight.toFixed(1)}% → {t("target")} {p.target.toFixed(1)}%
                 </span>
-                <span className={`font-medium ${hold ? "text-[#8f8676]" : toneClass(-drift)}`}>
+                <span className={`font-medium ${hold ? "text-subtle" : toneClass(-drift)}`}>
                   {drift > 0 ? "+" : ""}
                   {drift.toFixed(1)} {t("pp")}
                 </span>
@@ -566,7 +567,7 @@ export function RebalanceTable({ positions, totalValue }: { positions: Position[
       </ul>
       <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-left text-sm tabular-nums">
-          <thead className="text-[11px] text-[#8f8676]">
+          <thead className="text-[11px] text-subtle">
             <tr>
               <th className="py-1.5 font-medium">{t("Ticker")}</th>
               <th className="whitespace-nowrap py-1.5 pl-3 text-right font-medium">{t("Current")}</th>
@@ -580,23 +581,23 @@ export function RebalanceTable({ positions, totalValue }: { positions: Position[
               const hold = Math.abs(drift) < 1;
               return (
                 <tr key={p.id} className="border-t border-black/5">
-                  <td className="py-1.5 font-semibold text-[#1f1c17]">{p.ticker}</td>
-                  <td className="whitespace-nowrap py-1.5 pl-3 text-right text-[#2f2922]">{p.weight.toFixed(1)}%</td>
-                  <td className="whitespace-nowrap py-1.5 pl-3 text-right text-[#2f2922]">{p.target.toFixed(1)}%</td>
-                  <td className={`whitespace-nowrap py-1.5 pl-3 text-right ${hold ? "text-[#8f8676]" : toneClass(-drift)}`}>
+                  <td className="py-1.5 font-semibold text-ink">{p.ticker}</td>
+                  <td className="whitespace-nowrap py-1.5 pl-3 text-right text-ink-soft">{p.weight.toFixed(1)}%</td>
+                  <td className="whitespace-nowrap py-1.5 pl-3 text-right text-ink-soft">{p.target.toFixed(1)}%</td>
+                  <td className={`whitespace-nowrap py-1.5 pl-3 text-right ${hold ? "text-subtle" : toneClass(-drift)}`}>
                     {drift > 0 ? "+" : ""}
                     {drift.toFixed(1)} {t("pp")}
                   </td>
                   <td className="py-1.5 pl-3 text-right text-xs">
                     {hold ? (
-                      <span className="text-[#8f8676]">{t("Hold position")}</span>
+                      <span className="text-subtle">{t("Hold position")}</span>
                     ) : delta > 0 ? (
                       <span className="whitespace-nowrap font-medium text-emerald-700">
-                        {t("Buy {v}", { v: formatUsd(delta) })} <span className="block text-[#8f8676] sm:inline">≈{sharesDelta.toFixed(1)} {t("sh")}</span>
+                        {t("Buy {v}", { v: formatUsd(delta) })} <span className="block text-subtle sm:inline">≈{sharesDelta.toFixed(1)} {t("sh")}</span>
                       </span>
                     ) : (
                       <span className="whitespace-nowrap font-medium text-rose-700">
-                        {t("Trim {v}", { v: formatUsd(-delta) })} <span className="block text-[#8f8676] sm:inline">≈{(-sharesDelta).toFixed(1)} {t("sh")}</span>
+                        {t("Trim {v}", { v: formatUsd(-delta) })} <span className="block text-subtle sm:inline">≈{(-sharesDelta).toFixed(1)} {t("sh")}</span>
                       </span>
                     )}
                   </td>
@@ -606,7 +607,7 @@ export function RebalanceTable({ positions, totalValue }: { positions: Position[
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-[#8f8676]">{t("Drift within ±1 pp is treated as on target.")}</p>
+      <p className="mt-2 text-[11px] text-subtle">{t("Drift within ±1 pp is treated as on target.")}</p>
     </div>
   );
 }

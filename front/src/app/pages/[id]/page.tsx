@@ -1,5 +1,6 @@
 "use client";
 
+import {  } from "@/components/layout/icons";
 import type { Block, BlockNoteEditor, PartialBlock } from "@blocknote/core";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -103,7 +104,7 @@ export default function LifePage() {
 
   if (missing) {
     return (
-      <div className="space-y-3 text-sm text-[#655d51]">
+      <div className="space-y-3 text-sm text-muted">
         <p>{t("This page doesn’t exist or was deleted.")}</p>
         <Link href="/pages" className="underline">
           {t("Back to Life")}
@@ -111,7 +112,7 @@ export default function LifePage() {
       </div>
     );
   }
-  if (!page || !isLoaded) return <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>;
+  if (!page || !isLoaded) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
 
   const summary = byId.get(id);
   const crumbs: { id: string; title: string; icon: string }[] = [];
@@ -179,15 +180,15 @@ export default function LifePage() {
 
   return (
     <article className={page.kind === "table" ? "mx-auto max-w-[1200px]" : "mx-auto max-w-[900px]"}>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-[#8f8676]">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-subtle">
         <nav aria-label={t("Breadcrumbs")} className="flex min-w-0 flex-wrap items-center gap-1">
-          <Link href="/pages" className="hover:text-[#1f1c17]">
+          <Link href="/pages" className="hover:text-ink">
             {t("Life")}
           </Link>
           {crumbs.map((c) => (
             <span key={c.id} className="flex items-center gap-1">
               <span aria-hidden>/</span>
-              <Link href={`/pages/${c.id}`} className="truncate hover:text-[#1f1c17]">
+              <Link href={`/pages/${c.id}`} className="truncate hover:text-ink">
                 {c.icon} {c.title}
               </Link>
             </span>
@@ -202,30 +203,30 @@ export default function LifePage() {
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={t("Page actions")}
-              className="rounded-md px-2 py-0.5 text-base leading-none text-[#8f8676] hover:bg-black/5 hover:text-[#1f1c17]"
+              className="rounded-md px-2 py-0.5 text-base leading-none text-subtle hover:bg-black/5 hover:text-ink"
             >
               ⋯
             </button>
             {menuOpen ? (
-              <div className="absolute right-0 top-full z-30 mt-1 w-56 rounded-xl border border-black/10 bg-white p-1 text-sm text-[#2f2922] shadow-lg" onMouseLeave={() => setMenuOpen(false)}>
+              <div className="absolute right-0 top-full z-30 mt-1 w-56 rounded-xl border border-black/10 bg-white p-1 text-sm text-ink-soft shadow-lg" onMouseLeave={() => setMenuOpen(false)}>
                 {page.kind === "doc" ? (
                   <>
-                    <button type="button" onClick={() => mdRef.current?.click()} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-[#faf8f2]">
-                      ⬆ {t("Import Markdown (Notion export)")}
+                    <button type="button" onClick={() => mdRef.current?.click()} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-surface">
+                      {t("Import Markdown (Notion export)")}
                     </button>
-                    <button type="button" onClick={exportMarkdown} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-[#faf8f2]">
-                      ⬇ {t("Export as Markdown")}
+                    <button type="button" onClick={exportMarkdown} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-surface">
+                      {t("Export as Markdown")}
                     </button>
                   </>
                 ) : null}
-                <button type="button" onClick={() => void addSub("doc")} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-[#faf8f2]">
-                  📄 {t("Add subpage")}
+                <button type="button" onClick={() => void addSub("doc")} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-surface">
+                  {t("Add subpage")}
                 </button>
-                <button type="button" onClick={() => void addSub("table")} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-[#faf8f2]">
-                  ▦ {t("Add table inside")}
+                <button type="button" onClick={() => void addSub("table")} className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-surface">
+                  {t("Add table inside")}
                 </button>
                 <button type="button" onClick={() => void onDelete()} className="block w-full rounded-lg px-2.5 py-1.5 text-left text-rose-700 hover:bg-rose-50">
-                  🗑 {t("Delete page")}
+                  {t("Delete page")}
                 </button>
               </div>
             ) : null}
@@ -264,7 +265,7 @@ export default function LifePage() {
                     void patch(id, { icon: e });
                     setIconOpen(false);
                   }}
-                  className="rounded-lg p-1 text-xl hover:bg-[#faf8f2]"
+                  className="rounded-lg p-1 text-xl hover:bg-surface"
                 >
                   {e}
                 </button>
@@ -289,7 +290,7 @@ export default function LifePage() {
                   void patch(id, { icon: "" });
                   setIconOpen(false);
                 }}
-                className="text-xs text-[#8f8676] hover:text-[#1f1c17]"
+                className="text-xs text-subtle hover:text-ink"
               >
                 {t("Remove")}
               </button>
@@ -303,14 +304,14 @@ export default function LifePage() {
         onChange={(e) => saveTitle(e.target.value)}
         placeholder={t("Untitled")}
         aria-label={t("Page title")}
-        className="mt-3 w-full bg-transparent text-4xl font-bold text-[#1f1c17] outline-none placeholder:text-[#d4ccbd]"
+        className="mt-3 w-full rounded-lg bg-transparent text-4xl font-bold text-ink outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-accent/40"
       />
 
       {subpages.length ? (
         <ul className="mt-4 space-y-0.5">
           {subpages.map((s) => (
             <li key={s.id}>
-              <Link href={`/pages/${s.id}`} className="inline-flex items-center gap-2 rounded-lg px-1.5 py-1 text-[15px] text-[#3b352d] underline decoration-black/15 underline-offset-4 hover:bg-[#f4efe4]">
+              <Link href={`/pages/${s.id}`} className="inline-flex items-center gap-2 rounded-lg px-1.5 py-1 text-[15px] text-ink-2 underline decoration-black/15 underline-offset-4 hover:bg-sunken">
                 <span aria-hidden>{s.icon || defaultIcon(s.kind)}</span>
                 {s.title || t("Untitled")}
               </Link>

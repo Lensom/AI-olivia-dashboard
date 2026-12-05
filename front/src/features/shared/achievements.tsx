@@ -1,5 +1,6 @@
 "use client";
 
+import { inlineIcon, StarIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { useMemo } from "react";
 import { useLocale, useT } from "@/lib/i18n";
@@ -12,7 +13,7 @@ const MEDALS: Record<Medal, { label: string; ring: string; badge: string }> = {
   gold: { label: "Gold", ring: "#d4a017", badge: "bg-gradient-to-br from-amber-300 to-amber-500 text-amber-950" },
   silver: { label: "Silver", ring: "#8f9bab", badge: "bg-gradient-to-br from-slate-200 to-slate-400 text-slate-900" },
   bronze: { label: "Bronze", ring: "#b8733a", badge: "bg-gradient-to-br from-orange-200 to-orange-400 text-orange-950" },
-  none: { label: "Not yet", ring: "#cfc8bb", badge: "bg-[#ece6da] text-[#8f8676]" },
+  none: { label: "Not yet", ring: "#cfc8bb", badge: "bg-well text-subtle" },
 };
 
 export type AchievementDef<C> = {
@@ -112,7 +113,7 @@ function useNextText() {
       : t(NEXT_TEXT[nextMedal(a.medal)], { n: (a.next - a.n).toLocaleString(locale) });
 }
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 const MEDAL_ORDER: Medal[] = ["gold", "silver", "bronze"];
 
 /** Overview card: medal counts and the three achievements closest to their next medal. */
@@ -127,7 +128,7 @@ export function AchievementsCard({ achievements, href }: { achievements: Achieve
     <section className={card} aria-labelledby="achievements-title">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 id="achievements-title" className="text-sm font-semibold text-[#1f1c17]">
+          <h2 id="achievements-title" className="text-sm font-semibold text-ink">
             <CollapseToggle open={open} onToggle={() => setOpen(!open)}>{t("Achievements")}</CollapseToggle>
           </h2>
           {open ? (<p className="mt-1 flex flex-wrap gap-1.5">
@@ -136,11 +137,11 @@ export function AchievementsCard({ achievements, href }: { achievements: Achieve
                 {t(MEDALS[m].label)} · {medals(m)}
               </span>
             ))}
-            <span className="text-[11px] text-[#8f8676]">{t("of {n} achievements", { n: achievements.length })}</span>
+            <span className="text-[11px] text-subtle">{t("of {n} achievements", { n: achievements.length })}</span>
           </p>) : null}
         </div>
         {open ? (<>
-        <Link href={href} className="text-xs text-[#6f675b] hover:text-[#1f1c17]">
+        <Link href={href} className="text-xs text-muted hover:text-ink">
           {t("All achievements →")}
         </Link>
       </>) : null}
@@ -151,8 +152,8 @@ export function AchievementsCard({ achievements, href }: { achievements: Achieve
           <li key={a.id} className="flex items-center gap-3">
             <MedalRing a={a} size={56} />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-[#1f1c17]">{t(a.label)}</span>
-              <span className="block text-[11px] text-[#6f675b]">{nextText(a)}</span>
+              <span className="block truncate text-sm font-medium text-ink">{t(a.label)}</span>
+              <span className="block text-[11px] text-muted">{nextText(a)}</span>
             </span>
           </li>
         ))}
@@ -182,35 +183,35 @@ export function AchievementsBoard({ achievements, groups }: { achievements: Achi
     <div className="space-y-5">
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <div className={`${card} border-amber-200 bg-gradient-to-br from-amber-50 to-white`}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-amber-800">{t("Medals earned")}</p>
-          <p className="mt-1 text-3xl font-semibold tabular-nums text-[#1f1c17]">
-            {summary.earned} <span className="text-base font-normal text-[#8f8676]">/ {summary.total}</span>
+          <p className="text-[11px] font-medium text-amber-800">{t("Medals earned")}</p>
+          <p className="mt-1 text-3xl font-semibold tabular-nums text-ink">
+            {summary.earned} <span className="text-base font-normal text-subtle">/ {summary.total}</span>
           </p>
-          <span className="mt-2 block h-2 rounded-full bg-[#f3efe5]">
+          <span className="mt-2 block h-2 rounded-full bg-sunken">
             <span className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-500" style={{ width: `${(summary.earned / summary.total) * 100}%` }} />
           </span>
-          <p className="mt-1.5 text-xs text-[#6f675b]">{t("Bronze, silver and gold for each of {n} achievements", { n: achievements.length })}</p>
+          <p className="mt-1.5 text-xs text-muted">{t("Bronze, silver and gold for each of {n} achievements", { n: achievements.length })}</p>
         </div>
         <div className={card}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{t("Your medals")}</p>
+          <p className="text-[11px] font-medium text-subtle">{t("Your medals")}</p>
           <div className="mt-2 flex gap-4">
             {MEDAL_ORDER.map((m) => (
               <div key={m} className="flex items-center gap-2">
                 <span className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold tabular-nums shadow-sm ${MEDALS[m].badge}`}>
                   {summary.medals[m]}
                 </span>
-                <span className="text-xs text-[#6f675b]">{t(MEDALS[m].label)}</span>
+                <span className="text-xs text-muted">{t(MEDALS[m].label)}</span>
               </div>
             ))}
           </div>
         </div>
         <div className={card}>
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#8f8676]">{t("Closest to the next medal")}</p>
+          <p className="text-[11px] font-medium text-subtle">{t("Closest to the next medal")}</p>
           <ul className="mt-2 space-y-1.5">
             {summary.closest.map((a) => (
               <li key={a.id} className="flex items-baseline justify-between gap-3 text-xs">
-                <span className="truncate text-[#1f1c17]">{t(a.label)}</span>
-                <span className="shrink-0 text-[#6f675b]">{nextText(a)}</span>
+                <span className="truncate text-ink">{t(a.label)}</span>
+                <span className="shrink-0 text-muted">{nextText(a)}</span>
               </li>
             ))}
           </ul>
@@ -223,10 +224,10 @@ export function AchievementsBoard({ achievements, groups }: { achievements: Achi
           <CollapseScope key={group} id={`achievements-group:${group}`}>
           {(open, toggle) => (
           <section>
-            <h2 className={`${open ? "mb-2" : ""} text-sm font-semibold text-[#1f1c17]`}>
+            <h2 className={`${open ? "mb-2" : ""} text-sm font-semibold text-ink`}>
               <CollapseToggle open={open} onToggle={toggle}>
                 {t(group)}
-                <span className="text-xs font-normal text-[#8f8676]">
+                <span className="text-xs font-normal text-subtle">
                   {list.filter((a) => a.medal !== "none").length} / {list.length}
                 </span>
               </CollapseToggle>
@@ -236,7 +237,7 @@ export function AchievementsBoard({ achievements, groups }: { achievements: Achi
               {list.map((a) => (
                 <li
                   key={a.id}
-                  className={`flex gap-4 rounded-2xl border p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] ${
+                  className={`flex gap-4 rounded-2xl border p-4 shadow-card ${
                     a.medal === "gold"
                       ? "border-amber-300 bg-gradient-to-br from-amber-50 to-white"
                       : a.medal === "none"
@@ -246,8 +247,8 @@ export function AchievementsBoard({ achievements, groups }: { achievements: Achi
                 >
                   <MedalRing a={a} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold leading-snug text-[#1f1c17]">{t(a.label)}</p>
-                    <p className="mt-0.5 text-[11px] text-[#8f8676]">
+                    <p className="text-sm font-semibold leading-snug text-ink">{t(a.label)}</p>
+                    <p className="mt-0.5 text-[11px] text-subtle">
                       {t(a.hint)}
                       {a.detail ? ` · ${a.detail}` : ""}
                     </p>
@@ -259,7 +260,7 @@ export function AchievementsBoard({ achievements, groups }: { achievements: Achi
                           return (
                             <span
                               key={m}
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${got ? MEDALS[m].badge : "bg-[#f3efe5] text-[#b0a79a]"}`}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${got ? MEDALS[m].badge : "bg-sunken text-subtle"}`}
                               title={t(MEDALS[m].label)}
                             >
                               {a.tiers[i].toLocaleString(locale)}
@@ -267,8 +268,8 @@ export function AchievementsBoard({ achievements, groups }: { achievements: Achi
                           );
                         })}
                     </div>
-                    <p className={`mt-1.5 text-[11px] ${a.medal === "gold" ? "font-semibold text-amber-700" : "text-[#6f675b]"}`}>
-                      {a.medal === "gold" ? "★ " : ""}
+                    <p className={`mt-1.5 text-[11px] ${a.medal === "gold" ? "font-semibold text-amber-700" : "text-muted"}`}>
+                      {a.medal === "gold" ? <StarIcon className={`${inlineIcon} mr-1`} /> : null}
                       {nextText(a)}
                     </p>
                   </div>

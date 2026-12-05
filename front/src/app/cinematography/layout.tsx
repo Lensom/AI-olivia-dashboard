@@ -8,31 +8,48 @@ import {
   investingPageStack,
 } from "@/features/investing/ui/investing-classes";
 import { useT } from "@/lib/i18n";
-import { CinemaProvider } from "@/state/cinema-store";
+import { CinemaProvider, useCinema } from "@/state/cinema-store";
 import { RatePrompt } from "@/features/cinema/rate-prompt";
 
 const TABS = [
-  { href: "/cinematography", label: "Overview" },
-  ...[...CINEMA_KINDS, ...CINEMA_EXTRA_PAGES].map((k) => ({ href: `/cinematography/${k.slug}`, label: k.label })),
+  { href: "/cinematography", label: "Overview", kind: null },
+  ...CINEMA_KINDS.map((k) => ({ href: `/cinematography/${k.slug}`, label: k.label, kind: k.kind })),
+  ...CINEMA_EXTRA_PAGES.map((p) => ({ href: `/cinematography/${p.slug}`, label: p.label, kind: null })),
 ];
 
-export default function CinematographyLayout({ children }: { children: React.ReactNode }) {
+/** The title and tabs. Inside the provider, so each type's tab can say how many titles it holds. */
+function CinemaHeader() {
   const pathname = usePathname();
   const t = useT();
+  const { items } = useCinema();
+  return (
+    <>
+      <div>
+        <h1 className="text-3xl font-semibold text-ink">
+          {t(TABS.find((x) => x.href !== "/cinematography" && pathname.startsWith(x.href))?.label ?? "Everything you've watched")}
+        </h1>
+      </div>
+      <TabNav
+        title={t("Cinematography")}
+        tabs={TABS.map((tab) => ({
+          href: tab.href,
+          label: t(tab.label),
+          active: pathname === tab.href,
+          count: tab.kind ? items.filter((x) => x.kind === tab.kind).length : undefined,
+          // Overview | the types of title | the pages about all of them.
+          groupStart: tab.href === TABS[1].href || tab.href === `/cinematography/${CINEMA_EXTRA_PAGES[0].slug}`,
+        }))}
+      />
+    </>
+  );
+}
+
+export default function CinematographyLayout({ children }: { children: React.ReactNode }) {
   return (
     <RequireAuth>
       <CinemaProvider>
         <div className={investingPageStack}>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Cinematography")}</p>
-            <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">
-              {t(TABS.find((x) => x.href !== "/cinematography" && pathname.startsWith(x.href))?.label ?? "Everything you've watched")}
-            </h1>
-          </div>
-          <TabNav
-            title={t("Cinematography")}
-            tabs={TABS.map((tab) => ({ href: tab.href, label: t(tab.label), active: pathname === tab.href }))}
-          />
+          <CinemaHeader />
           {children}
         </div>
         <RatePrompt />

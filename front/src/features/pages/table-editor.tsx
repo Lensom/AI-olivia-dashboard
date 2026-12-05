@@ -1,18 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { CalendarIcon, CheckboxIcon, inlineIcon, LinkIcon } from "@/components/layout/icons";
+import { useRef, useState, type ReactNode } from "react";
 import { tagColor } from "@/features/cinema/types";
 import { newId, type CellValue, type ColumnType, type TableColumn, type TableContent, type TableRow } from "@/features/pages/types";
 import { useLocale, useT } from "@/lib/i18n";
 
-const TYPES: { value: ColumnType; label: string; icon: string }[] = [
+const TYPES: { value: ColumnType; label: string; icon: ReactNode }[] = [
   { value: "title", label: "Title", icon: "Aa" },
   { value: "text", label: "Text", icon: "≡" },
   { value: "number", label: "Number", icon: "#" },
-  { value: "checkbox", label: "Checkbox", icon: "☑" },
+  { value: "checkbox", label: "Checkbox", icon: <CheckboxIcon className={inlineIcon} /> },
   { value: "select", label: "Category", icon: "◉" },
-  { value: "url", label: "Link", icon: "🔗" },
-  { value: "date", label: "Date", icon: "📅" },
+  { value: "url", label: "Link", icon: <LinkIcon className={inlineIcon} /> },
+  { value: "date", label: "Date", icon: <CalendarIcon className={inlineIcon} /> },
 ];
 const typeIcon = (t: ColumnType) => TYPES.find((x) => x.value === t)?.icon ?? "≡";
 
@@ -146,7 +147,7 @@ export function TableEditor({ value, onChange }: Props) {
 
   function cell(col: TableColumn, sectionId: string, row: TableRow) {
     const v = row.cells[col.id] ?? null;
-    const base = "w-full bg-transparent px-2 py-1.5 text-sm text-[#2f2922] outline-none focus:bg-white focus:ring-1 focus:ring-black/15 rounded";
+    const base = "w-full bg-transparent px-2 py-1.5 text-sm text-ink-soft outline-none focus:bg-white focus:ring-1 focus:ring-black/15 rounded";
     switch (col.type) {
       case "checkbox":
         return (
@@ -155,7 +156,7 @@ export function TableEditor({ value, onChange }: Props) {
             checked={Boolean(v)}
             onChange={(e) => setCell(sectionId, row.id, col.id, e.target.checked)}
             aria-label={col.name}
-            className="mx-2 h-4 w-4 cursor-pointer accent-[#2a78d6]"
+            className="mx-2 h-4 w-4 cursor-pointer accent-accent"
           />
         );
       case "number":
@@ -174,9 +175,9 @@ export function TableEditor({ value, onChange }: Props) {
         const href = String(v ?? "").trim();
         return (
           <span className="flex items-center">
-            <input value={href} onChange={(e) => setCell(sectionId, row.id, col.id, e.target.value)} aria-label={col.name} placeholder="https://" className={`${base} min-w-0 text-xs text-[#8f8676]`} />
+            <input value={href} onChange={(e) => setCell(sectionId, row.id, col.id, e.target.value)} aria-label={col.name} placeholder="https://" className={`${base} min-w-0 text-xs text-subtle`} />
             {/^https?:\/\//i.test(href) ? (
-              <a href={href} target="_blank" rel="noreferrer" className="shrink-0 px-1 text-xs text-[#2a78d6] underline" title={href}>
+              <a href={href} target="_blank" rel="noreferrer" className="shrink-0 px-1 text-xs text-accent underline" title={href}>
                 {t("link")}
               </a>
             ) : null}
@@ -203,7 +204,7 @@ export function TableEditor({ value, onChange }: Props) {
             value={String(v ?? "")}
             onChange={(e) => setCell(sectionId, row.id, col.id, e.target.value)}
             aria-label={col.name}
-            className={`${base} ${col.type === "title" ? "font-medium text-[#1f1c17]" : ""}`}
+            className={`${base} ${col.type === "title" ? "font-medium text-ink" : ""}`}
           />
         );
     }
@@ -228,7 +229,7 @@ export function TableEditor({ value, onChange }: Props) {
               value={s.title}
               onChange={(e) => set({ sections: sections.map((x) => (x.id === s.id ? { ...x, title: e.target.value } : x)) })}
               placeholder={t("Untitled table")}
-              className="min-w-0 flex-1 bg-transparent text-xl font-semibold text-[#1f1c17] outline-none placeholder:text-[#c4bcae]"
+              className="min-w-0 flex-1 rounded-md bg-transparent text-xl font-semibold text-ink outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-accent/40"
             />
             {sections.length > 1 ? (
               <button
@@ -237,7 +238,7 @@ export function TableEditor({ value, onChange }: Props) {
                   if (s.rows.length && !window.confirm(t("Delete this table and its {n} rows?", { n: s.rows.length }))) return;
                   set({ sections: sections.filter((x) => x.id !== s.id) });
                 }}
-                className="text-xs text-[#a39a89] hover:text-rose-700"
+                className="text-xs text-subtle hover:text-rose-700"
               >
                 {t("Delete table")}
               </button>
@@ -246,7 +247,7 @@ export function TableEditor({ value, onChange }: Props) {
           <div className="overflow-x-auto rounded-xl border border-black/10 bg-white">
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-black/10 text-xs text-[#8f8676]">
+                <tr className="border-b border-black/10 text-xs text-subtle">
                   {columns.map((c) => (
                     <th
                       key={c.id}
@@ -255,7 +256,7 @@ export function TableEditor({ value, onChange }: Props) {
                       <button
                         type="button"
                         onClick={() => setColMenu(colMenu === `${s.id}:${c.id}` ? null : `${s.id}:${c.id}`)}
-                        className={`flex w-full items-center gap-1.5 px-2 py-2 hover:bg-[#faf8f2] ${c.type === "number" ? "justify-end" : ""}`}
+                        className={`flex w-full items-center gap-1.5 px-2 py-2 hover:bg-surface ${c.type === "number" ? "justify-end" : ""}`}
                         title={t("Column settings")}
                       >
                         <span aria-hidden className="text-[11px] opacity-70">
@@ -264,7 +265,7 @@ export function TableEditor({ value, onChange }: Props) {
                         {c.type === "checkbox" ? null : <span className="truncate">{c.name}</span>}
                       </button>
                       {colMenu === `${s.id}:${c.id}` ? (
-                        <div className="absolute left-0 top-full z-30 mt-1 w-56 space-y-1 rounded-xl border border-black/10 bg-white p-2 text-sm font-normal text-[#2f2922] shadow-lg">
+                        <div className="absolute left-0 top-full z-30 mt-1 w-56 space-y-1 rounded-xl border border-black/10 bg-white p-2 text-sm font-normal text-ink-soft shadow-lg">
                           <input
                             value={c.name}
                             onChange={(e) => patchColumn(c.id, { name: e.target.value })}
@@ -285,10 +286,10 @@ export function TableEditor({ value, onChange }: Props) {
                             ))}
                           </select>
                           <div className="flex gap-1">
-                            <button type="button" onClick={() => moveColumn(c.id, -1)} className="flex-1 rounded-lg px-2 py-1 text-xs hover:bg-[#faf8f2]">
+                            <button type="button" onClick={() => moveColumn(c.id, -1)} className="flex-1 rounded-lg px-2 py-1 text-xs hover:bg-surface">
                               ← {t("Move left")}
                             </button>
-                            <button type="button" onClick={() => moveColumn(c.id, 1)} className="flex-1 rounded-lg px-2 py-1 text-xs hover:bg-[#faf8f2]">
+                            <button type="button" onClick={() => moveColumn(c.id, 1)} className="flex-1 rounded-lg px-2 py-1 text-xs hover:bg-surface">
                               {t("Move right")} →
                             </button>
                           </div>
@@ -302,7 +303,7 @@ export function TableEditor({ value, onChange }: Props) {
                           >
                             {t("Delete column")}
                           </button>
-                          <button type="button" onClick={() => setColMenu(null)} className="block w-full rounded-lg px-2 py-1 text-left text-xs text-[#6f675b] hover:bg-[#faf8f2]">
+                          <button type="button" onClick={() => setColMenu(null)} className="block w-full rounded-lg px-2 py-1 text-left text-xs text-muted hover:bg-surface">
                             {t("Done")}
                           </button>
                         </div>
@@ -317,7 +318,7 @@ export function TableEditor({ value, onChange }: Props) {
                         set({ columns: [...columns, col] });
                         setColMenu(`${s.id}:${col.id}`);
                       }}
-                      className="w-full px-2 py-2 text-[#a39a89] hover:bg-[#faf8f2] hover:text-[#1f1c17]"
+                      className="w-full px-2 py-2 text-subtle hover:bg-surface hover:text-ink"
                       aria-label={t("Add column")}
                       title={t("Add column")}
                     >
@@ -328,7 +329,7 @@ export function TableEditor({ value, onChange }: Props) {
               </thead>
               <tbody>
                 {s.rows.map((r, i) => (
-                  <tr key={r.id} className="group border-b border-black/5 hover:bg-[#fcfbf7]">
+                  <tr key={r.id} className="group border-b border-black/5 hover:bg-surface">
                     {columns.map((c) => (
                       <td key={c.id} className="border-r border-black/5 p-0 align-middle">
                         {cell(c, s.id, r)}
@@ -336,17 +337,17 @@ export function TableEditor({ value, onChange }: Props) {
                     ))}
                     <td className="whitespace-nowrap p-0 text-center">
                       <span className="flex items-center justify-center opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                        <button type="button" onClick={() => moveRow(s.id, r.id, -1)} disabled={i === 0} aria-label={t("Move up")} className="px-0.5 text-xs text-[#a39a89] hover:text-[#1f1c17] disabled:invisible">
+                        <button type="button" onClick={() => moveRow(s.id, r.id, -1)} disabled={i === 0} aria-label={t("Move up")} className="px-0.5 text-xs text-subtle hover:text-ink disabled:invisible">
                           ↑
                         </button>
-                        <button type="button" onClick={() => moveRow(s.id, r.id, 1)} disabled={i === s.rows.length - 1} aria-label={t("Move down")} className="px-0.5 text-xs text-[#a39a89] hover:text-[#1f1c17] disabled:invisible">
+                        <button type="button" onClick={() => moveRow(s.id, r.id, 1)} disabled={i === s.rows.length - 1} aria-label={t("Move down")} className="px-0.5 text-xs text-subtle hover:text-ink disabled:invisible">
                           ↓
                         </button>
                         <button
                           type="button"
                           onClick={() => set({ sections: sections.map((x) => (x.id === s.id ? { ...x, rows: x.rows.filter((y) => y.id !== r.id) } : x)) })}
                           aria-label={t("Delete row")}
-                          className="px-0.5 text-xs text-[#a39a89] hover:text-rose-700"
+                          className="px-0.5 text-xs text-subtle hover:text-rose-700"
                         >
                           ✕
                         </button>
@@ -359,7 +360,7 @@ export function TableEditor({ value, onChange }: Props) {
                     <button
                       type="button"
                       onClick={() => set({ sections: sections.map((x) => (x.id === s.id ? { ...x, rows: [...x.rows, { id: newId(), cells: {} }] } : x)) })}
-                      className="w-full px-3 py-2 text-left text-sm text-[#a39a89] hover:bg-[#faf8f2] hover:text-[#1f1c17]"
+                      className="w-full px-3 py-2 text-left text-sm text-subtle hover:bg-surface hover:text-ink"
                     >
                       + {t("New row")}
                     </button>
@@ -368,14 +369,14 @@ export function TableEditor({ value, onChange }: Props) {
               </tbody>
               {columns.some((c) => c.type === "number") && s.rows.length ? (
                 <tfoot>
-                  <tr className="border-t border-black/10 text-xs text-[#8f8676]">
+                  <tr className="border-t border-black/10 text-xs text-subtle">
                     {columns.map((c) => {
                       if (c.type !== "number") return <td key={c.id} />;
                       const sum = s.rows.reduce((a, r) => a + (toNumber(r.cells[c.id] ?? null) ?? 0), 0);
                       return (
                         <td key={c.id} className="px-2 py-1.5 text-right tabular-nums">
-                          <span className="mr-1 text-[10px] uppercase tracking-wide">{t("Sum")}</span>
-                          <span className="text-sm font-medium text-[#3b352d]">{sum.toLocaleString(locale, { maximumFractionDigits: 2 })}</span>
+                          <span className="mr-1 text-[10px]">{t("Sum")}</span>
+                          <span className="text-sm font-medium text-ink-2">{sum.toLocaleString(locale, { maximumFractionDigits: 2 })}</span>
                         </td>
                       );
                     })}
@@ -392,14 +393,14 @@ export function TableEditor({ value, onChange }: Props) {
         <button
           type="button"
           onClick={() => set({ sections: [...sections, { id: newId(), title: "", rows: [] }] })}
-          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]"
+          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface"
         >
           + {t("Add another table")}
         </button>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b352d] hover:bg-[#faf8f2]"
+          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface"
           title={t("Notion: ••• → Export → Markdown & CSV")}
         >
           {t("Import CSV")}

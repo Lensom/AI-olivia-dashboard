@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon, ChevronIcon, inlineIcon, PencilIcon, StarIcon } from "@/components/layout/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import {
@@ -24,11 +25,11 @@ import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
 const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-base outline-none focus:border-black/25 sm:text-sm";
-const list = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)]";
+const list = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card";
 const chip = (on: boolean) =>
-  `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-[#1f1c17] bg-[#1f1c17] text-[#f8f4eb]" : "border-black/10 bg-white text-[#3b352d] hover:bg-[#faf8f2]"}`;
-const smallBtn = "rounded px-1.5 py-0.5 text-xs text-[#8f8676] hover:bg-[#f3efe5] hover:text-[#1f1c17]";
+  `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"}`;
+const smallBtn = "rounded px-1.5 py-0.5 text-xs text-subtle hover:bg-sunken hover:text-ink";
 
 type Edit = (change: (d: Improvements) => Improvements) => void;
 type Row = { item: Item; group: Group; section: Section };
@@ -58,9 +59,9 @@ function writeCollapsed(ids: string[]) {
 function StackedBar({ done, progress, total, className = "h-2" }: { done: number; progress: number; total: number; className?: string }) {
   const pct = (n: number) => (total ? (n / total) * 100 : 0);
   return (
-    <span className={`flex overflow-hidden rounded-full bg-[#efe9dc] ${className}`} aria-hidden>
-      <span className="h-full bg-emerald-500 transition-all motion-reduce:transition-none" style={{ width: `${pct(done)}%` }} />
-      <span className="h-full bg-amber-400 transition-all motion-reduce:transition-none" style={{ width: `${pct(progress)}%` }} />
+    <span className={`flex overflow-hidden rounded-full bg-well ${className}`} aria-hidden>
+      <span className="h-full bg-emerald-500" style={{ width: `${pct(done)}%` }} />
+      <span className="h-full bg-amber-400" style={{ width: `${pct(progress)}%` }} />
     </span>
   );
 }
@@ -100,23 +101,23 @@ function ItemRow({ row, showGroup, highlighted, onStatus, onFocus, onEdit }: { r
   const t = useT();
   const { item } = row;
   return (
-    <li id={`item-${item.id}`} className={`group flex items-start gap-3 px-4 py-2.5 transition-colors motion-reduce:transition-none ${highlighted ? "bg-sky-50 ring-2 ring-inset ring-sky-300" : "hover:bg-[#faf8f2]"}`}>
+    <li id={`item-${item.id}`} className={`group flex items-start gap-3 px-4 py-2.5 transition-colors motion-reduce:transition-none ${highlighted ? "bg-sky-50 ring-2 ring-inset ring-sky-300" : "hover:bg-surface"}`}>
       <StatusButton status={item.status} name={item.name} onClick={onStatus} />
       <div className="min-w-0 flex-1">
         <button type="button" onClick={onEdit} title={t("Edit")} className="block w-full text-left text-[15px] leading-snug [overflow-wrap:anywhere]">
-          <span className={`font-semibold ${item.status === "done" ? "text-[#3f5e4d]" : "text-[#1f1c17]"}`}>{item.name}</span>
-          {item.details ? <span className="text-[#8f8676]"> — {item.details}</span> : null}
+          <span className={`font-semibold ${item.status === "done" ? "text-positive" : "text-ink"}`}>{item.name}</span>
+          {item.details ? <span className="text-subtle"> — {item.details}</span> : null}
         </button>
         {item.note || item.links.length || showGroup ? (
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
             {showGroup ? (
-              <span className="text-[#b0a79a]">
+              <span className="text-subtle">
                 {row.group.emoji} {row.group.title}
               </span>
             ) : null}
-            {item.note ? <span className="rounded-md bg-[#f6f2e9] px-1.5 py-0.5 text-[#5f574b] [overflow-wrap:anywhere]">📝 {item.note}</span> : null}
+            {item.note ? <span className="rounded-md bg-background px-1.5 py-0.5 text-muted [overflow-wrap:anywhere]">{item.note}</span> : null}
             {item.links.map((l) => (
-              <a key={l} href={l} target="_blank" rel="noreferrer" className="rounded-full border border-black/10 px-2 py-0.5 text-[11px] text-[#3b352d] hover:bg-white">
+              <a key={l} href={l} target="_blank" rel="noreferrer" className="rounded-full border border-black/10 px-2 py-0.5 text-[11px] text-ink-2 hover:bg-white">
                 {hostOf(l)} ↗
               </a>
             ))}
@@ -129,9 +130,9 @@ function ItemRow({ row, showGroup, highlighted, onStatus, onFocus, onEdit }: { r
         aria-pressed={item.focus}
         aria-label={item.focus ? t("Remove from focus: {name}", { name: item.name }) : t("Focus on: {name}", { name: item.name })}
         title={item.focus ? t("In focus") : t("Focus on it")}
-        className={`shrink-0 text-base leading-none transition motion-reduce:transition-none ${item.focus ? "text-amber-500" : "text-[#cfc6b6] hover:text-amber-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 [@media(hover:none)]:opacity-100"}`}
+        className={`shrink-0 text-base leading-none transition motion-reduce:transition-none ${item.focus ? "text-amber-500" : "text-subtle hover:text-amber-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 [@media(hover:none)]:opacity-100"}`}
       >
-        {item.focus ? "★" : "☆"}
+        <StarIcon on={!!item.focus} className="h-4 w-4" />
       </button>
     </li>
   );
@@ -156,7 +157,7 @@ function Editor({ editing, sections, onSave, onDelete, onClose }: { editing: Edi
 
   const label = (text: string, input: React.ReactNode) => (
     <label className="block space-y-1">
-      <span className="text-xs font-medium text-[#6f675b]">{text}</span>
+      <span className="text-xs font-medium text-muted">{text}</span>
       {input}
     </label>
   );
@@ -174,7 +175,7 @@ function Editor({ editing, sections, onSave, onDelete, onClose }: { editing: Edi
         }}
         className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
       >
-        <h2 className="text-lg font-semibold text-[#1f1c17]">{editing.isNew ? t("Add an item") : t("Edit item")}</h2>
+        <h2 className="text-lg font-semibold text-ink">{editing.isNew ? t("Add an item") : t("Edit item")}</h2>
         {label(t("Name"), <input ref={first} required maxLength={300} value={draft.item.name} onChange={(e) => set({ name: e.target.value })} className={`${field} w-full`} />)}
         {label(t("Details"), <textarea maxLength={2000} rows={2} value={draft.item.details} onChange={(e) => set({ details: e.target.value })} className={`${field} w-full`} />)}
         <div className="grid grid-cols-2 gap-2">
@@ -204,7 +205,7 @@ function Editor({ editing, sections, onSave, onDelete, onClose }: { editing: Edi
           )}
         </div>
         <div className="space-y-1">
-          <span className="text-xs font-medium text-[#6f675b]">{t("Status")}</span>
+          <span className="text-xs font-medium text-muted">{t("Status")}</span>
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Status")}>
             {STATUSES.map((s) => (
               <button
@@ -213,7 +214,7 @@ function Editor({ editing, sections, onSave, onDelete, onClose }: { editing: Edi
                 role="radio"
                 aria-checked={draft.item.status === s.value}
                 onClick={() => set({ status: s.value })}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${draft.item.status === s.value ? `${s.pill} ring-2 ring-black/20` : "bg-white text-[#6f675b] ring-1 ring-black/10"}`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${draft.item.status === s.value ? `${s.pill} ring-2 ring-black/20` : "bg-white text-muted ring-1 ring-black/10"}`}
               >
                 <span className={`h-2 w-2 rounded-full ${s.dot}`} aria-hidden />
                 {t(s.label)}
@@ -227,7 +228,7 @@ function Editor({ editing, sections, onSave, onDelete, onClose }: { editing: Edi
         )}
         {badLink ? <p className="text-xs text-rose-700">{t("A link must start with http:// or https://")}</p> : null}
         {label(t("Note"), <textarea maxLength={4000} rows={2} value={draft.item.note} onChange={(e) => set({ note: e.target.value })} placeholder={t("What works, what doesn't, the next step…")} className={`${field} w-full`} />)}
-        <label className="flex items-center gap-2 text-sm text-[#3b352d]">
+        <label className="flex items-center gap-2 text-sm text-ink-2">
           <input type="checkbox" checked={draft.item.focus} onChange={(e) => set({ focus: e.target.checked })} />
           {t("In focus")}
         </label>
@@ -237,10 +238,10 @@ function Editor({ editing, sections, onSave, onDelete, onClose }: { editing: Edi
               {t("Delete")}
             </button>
           )}
-          <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-[#6f675b] hover:bg-[#f3efe5]">
+          <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-muted hover:bg-sunken">
             {t("Cancel")}
           </button>
-          <button type="submit" disabled={!draft.item.name.trim() || badLink || !draft.groupId} className="rounded-full bg-[#1f1c17] px-4 py-1.5 text-sm font-medium text-[#f8f4eb] disabled:opacity-40">
+          <button type="submit" disabled={!draft.item.name.trim() || badLink || !draft.groupId} className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-paper disabled:opacity-40">
             {t("Save")}
           </button>
         </div>
@@ -265,13 +266,13 @@ function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean; onImpo
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={t("Import from JSON")} className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-5 shadow-2xl">
-        <h2 className="text-lg font-semibold text-[#1f1c17]">{t("Import from JSON")}</h2>
-        <p className="text-xs text-[#6f675b]">{t("Sections → groups (emoji, title) → items (name, details, status: todo / in_progress / done, links).")}</p>
+        <h2 className="text-lg font-semibold text-ink">{t("Import from JSON")}</h2>
+        <p className="text-xs text-muted">{t("Sections → groups (emoji, title) → items (name, details, status: todo / in_progress / done, links).")}</p>
         <textarea autoFocus rows={10} value={text} onChange={(e) => (setText(e.target.value), setError(null))} placeholder='{ "sections": [ … ] }' aria-label={t("Import from JSON")} className={`${field} w-full font-mono text-xs`} />
         {error ? <p className="text-xs text-rose-700">{t(error)}</p> : parsed ? <p className="text-xs text-emerald-800">{t("Ready: {s} areas, {n} items.", { s: parsed.sections.length, n: count })}</p> : null}
-        {hasData ? <p className="text-xs text-amber-800">⚠ {t("This replaces the current list.")}</p> : null}
+        {hasData ? <p className="text-xs text-amber-800"><AlertIcon className={`${inlineIcon} mr-1`} />{t("This replaces the current list.")}</p> : null}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-full px-3 py-1.5 text-sm text-[#6f675b] hover:bg-[#f3efe5]">
+          <button type="button" onClick={onClose} className="rounded-full px-3 py-1.5 text-sm text-muted hover:bg-sunken">
             {t("Cancel")}
           </button>
           <button
@@ -284,7 +285,7 @@ function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean; onImpo
                 setError(e instanceof Error ? e.message : "This isn't valid JSON.");
               }
             }}
-            className="rounded-full bg-[#1f1c17] px-4 py-1.5 text-sm font-medium text-[#f8f4eb] disabled:opacity-40"
+            className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-paper disabled:opacity-40"
           >
             {t("Import")}
           </button>
@@ -321,7 +322,7 @@ function RenameField({ value, label, onSave, onCancel, onDelete }: { value: stri
         aria-label={label}
         className={`${field} min-w-0 flex-1 py-1`}
       />
-      <button type="submit" disabled={!text.trim()} className="rounded-full bg-[#1f1c17] px-3 py-1 text-xs font-medium text-[#f8f4eb] disabled:opacity-40">
+      <button type="submit" disabled={!text.trim()} className="rounded-full bg-ink px-3 py-1 text-xs font-medium text-paper disabled:opacity-40">
         {t("Save")}
       </button>
       <button type="button" onClick={onCancel} className={smallBtn}>
@@ -530,18 +531,27 @@ function ImprovementsPage() {
       <div className="flex flex-wrap items-end gap-3">
         {/* basis-64: on a phone the buttons move below instead of squeezing the title into a narrow column. */}
         <div className="min-w-0 flex-1 basis-64">
-          <p className="text-xs font-medium uppercase tracking-[0.15em] text-[#8f8676]">{t("Life")}</p>
-          <h1 className="mt-1.5 text-3xl font-semibold text-[#1f1c17]">{t("Improvements")}</h1>
-          <p className="mt-1 text-sm text-[#6f675b]">{t("Habits and goals across every area of life: what's done, what's in progress, what's next.")}</p>
+          <h1 className="text-3xl font-semibold text-ink">{t("Improvements")}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {loaded && rows.length
+              ? [
+                  focus.length ? t("{n} in focus", { n: focus.length }) : null,
+                  t("{n} in progress", { n: rows.filter((r) => r.item.status === "in_progress").length }),
+                  t("{done} of {total} done", { done: rows.filter((r) => r.item.status === "done").length, total: rows.length }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : t("Habits and goals across every area of life: what's done, what's in progress, what's next.")}
+          </p>
         </div>
         {loaded ? (
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setImporting(true)} className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm font-medium text-[#3b352d] hover:bg-[#faf8f2]">
+            <button type="button" onClick={() => setImporting(true)} className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface">
               {t("Import JSON")}
             </button>
             {rows.length ? (
-              <button type="button" onClick={whatNext} className="rounded-full bg-[#1f1c17] px-3.5 py-1.5 text-sm font-medium text-[#f8f4eb] hover:bg-black">
-                🎯 {t("What to take on next?")}
+              <button type="button" onClick={whatNext} className="rounded-full bg-ink px-3.5 py-1.5 text-sm font-medium text-paper hover:bg-black">
+                {t("What to take on next?")}
               </button>
             ) : null}
           </div>
@@ -555,10 +565,10 @@ function ImprovementsPage() {
       ) : null}
 
       {!loaded ? (
-        <p className="text-sm text-[#8f8676]">{t("Loading…")}</p>
+        <p className="text-sm text-subtle">{t("Loading…")}</p>
       ) : !data.sections.length ? (
         <div className="space-y-3 rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">
-          <p className="text-sm text-[#6f675b]">{t("Start with an area of life, such as Health or Home — or import your list from JSON.")}</p>
+          <p className="text-sm text-muted">{t("Start with an area of life, such as Health or Home — or import your list from JSON.")}</p>
           <div className="mx-auto max-w-sm">
             <AddInline placeholder={t("New area, e.g. Health")} onAdd={addSection} />
           </div>
@@ -569,24 +579,24 @@ function ImprovementsPage() {
               Each column is laid out alike (label, value, detail) with the same space on both sides of a divider. */}
           <section className={`${card} grid gap-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-0 sm:divide-x sm:divide-black/5`} aria-label={t("Achieved")}>
             <div className="min-w-0 sm:pr-5">
-              <p className="text-xs font-medium text-[#8f8676]">{t("Achieved")}</p>
+              <p className="text-xs font-medium text-subtle">{t("Achieved")}</p>
               <p className="mt-1 flex items-baseline gap-2">
-                <span className="text-2xl font-semibold tabular-nums text-[#1f1c17]">
+                <span className="text-2xl font-semibold tabular-nums text-ink">
                   {all.done}
-                  <span className="text-sm font-normal text-[#8f8676]"> / {all.total}</span>
+                  <span className="text-sm font-normal text-subtle"> / {all.total}</span>
                 </span>
                 <span className="text-sm font-semibold tabular-nums text-emerald-700">{percent}%</span>
               </p>
               <div className="mt-2" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={t("Achieved")}>
                 <StackedBar done={all.done} progress={all.progress} total={all.total} />
               </div>
-              <p className="mt-1.5 flex gap-3 text-[11px] text-[#8f8676]">
+              <p className="mt-1.5 flex gap-3 text-[11px] text-subtle">
                 <span>
                   <span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-400" aria-hidden />
                   {t("Underway")} {all.progress}
                 </span>
                 <span>
-                  <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#cfc6b6]" aria-hidden />
+                  <span className="mr-1 inline-block h-2 w-2 rounded-full bg-line-strong" aria-hidden />
                   {t("Not yet started")} {all.total - all.done - all.progress}
                 </span>
               </p>
@@ -598,29 +608,29 @@ function ImprovementsPage() {
               className="flex min-w-0 flex-col items-start justify-start rounded-xl text-left max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:px-5 enabled:hover:bg-black/[0.02]"
               title={weakest ? weakest.section.title : undefined}
             >
-              <span className="text-xs font-medium text-[#8f8676]">{t("Needs the most attention")}</span>
-              <span className="mt-1 block max-w-full truncate text-2xl font-semibold leading-tight text-[#1f1c17]">{weakest ? weakest.section.title : "—"}</span>
-              {weakest ? <span className="mt-2 text-xs text-[#8f8676]">{t("{done} of {n} done, {p} in progress", { done: weakest.c.done, n: weakest.c.total, p: weakest.c.progress })}</span> : null}
+              <span className="text-xs font-medium text-subtle">{t("Needs the most attention")}</span>
+              <span className="mt-1 block max-w-full truncate text-2xl font-semibold leading-tight text-ink">{weakest ? weakest.section.title : "—"}</span>
+              {weakest ? <span className="mt-2 text-xs text-subtle">{t("{done} of {n} done, {p} in progress", { done: weakest.c.done, n: weakest.c.total, p: weakest.c.progress })}</span> : null}
             </button>
             <div className="min-w-0 max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:pl-5">
-              <p className="text-xs font-medium text-[#8f8676]">{t("Done in the last 30 days")}</p>
-              <p className="mt-1 text-2xl font-semibold leading-tight tabular-nums text-[#1f1c17]">{recent.length}</p>
-              <p className="mt-2 line-clamp-2 text-xs text-[#8f8676]" title={recent.map((r) => r.item.name).join(", ")}>
+              <p className="text-xs font-medium text-subtle">{t("Done in the last 30 days")}</p>
+              <p className="mt-1 text-2xl font-semibold leading-tight tabular-nums text-ink">{recent.length}</p>
+              <p className="mt-2 line-clamp-2 text-xs text-subtle" title={recent.map((r) => r.item.name).join(", ")}>
                 {recent.length ? recent.map((r) => r.item.name).join(", ") : t("Mark something done — it shows here.")}
               </p>
             </div>
           </section>
 
           <section aria-label={t("Focus now")} className="space-y-2">
-            <h2 className="text-sm font-semibold text-[#1f1c17]">★ {t("Focus now")}</h2>
+            <h2 className="text-sm font-semibold text-ink"><StarIcon className={`${inlineIcon} mr-1.5 text-amber-500`} />{t("Focus now")}</h2>
             {focus.length ? (
               <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
                 {focus.map((r) => (
                   <div key={r.item.id} className="flex w-64 shrink-0 snap-start items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/60 p-3 sm:w-auto sm:max-w-xs">
                     <StatusButton status={r.item.status} name={r.item.name} onClick={() => cycle(r.item.id)} />
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-[#1f1c17]">{r.item.name}</p>
-                      <p className="truncate text-[11px] text-[#8f8676]">
+                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{r.item.name}</p>
+                      <p className="truncate text-[11px] text-subtle">
                         {r.group.emoji} {r.section.title}
                       </p>
                     </div>
@@ -631,7 +641,7 @@ function ImprovementsPage() {
                 ))}
               </div>
             ) : (
-              <p className="rounded-xl border border-dashed border-black/10 bg-white/60 px-4 py-3 text-xs text-[#8f8676]">{t("Star ☆ two or three things you're working on now: they'll stay here, on top.")}</p>
+              <p className="rounded-xl border border-dashed border-black/10 bg-white/60 px-4 py-3 text-xs text-subtle">{t("Star ☆ two or three things you're working on now: they'll stay here, on top.")}</p>
             )}
           </section>
 
@@ -646,11 +656,11 @@ function ImprovementsPage() {
                     type="button"
                     onClick={() => setSection(on && s.id !== "all" ? "all" : s.id)}
                     aria-pressed={on}
-                    className={`block w-full rounded-xl px-3 py-2 text-left ${on ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#3b352d] hover:bg-black/[0.03]"}`}
+                    className={`block w-full rounded-xl px-3 py-2 text-left ${on ? "bg-ink text-paper" : "text-ink-2 hover:bg-black/[0.03]"}`}
                   >
                     <span className="flex items-baseline gap-2 text-sm">
                       <span className="min-w-0 flex-1 truncate font-medium">{s.title}</span>
-                      <span className={`shrink-0 text-xs tabular-nums ${on ? "text-[#f8f4eb]/70" : "text-[#8f8676]"}`}>
+                      <span className={`shrink-0 text-xs tabular-nums ${on ? "text-paper/70" : "text-subtle"}`}>
                         {s.c.done}/{s.c.total}
                       </span>
                     </span>
@@ -672,7 +682,7 @@ function ImprovementsPage() {
                           type="button"
                           onClick={() => setStatus(value)}
                           aria-pressed={status === value}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${status === value ? "bg-[#1f1c17] text-[#f8f4eb]" : "text-[#6f675b] hover:text-[#1f1c17]"}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${status === value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
                         >
                           {dot ? <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden /> : null}
                           {label} <span className="tabular-nums opacity-70">{n}</span>
@@ -711,11 +721,11 @@ function ImprovementsPage() {
                 shown.length ? (
                   <ul className={`${list} divide-y divide-black/5`}>{shown.map(itemRow)}</ul>
                 ) : (
-                  <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p>
+                  <p className="text-sm text-subtle">{t("Nothing matches these filters.")}</p>
                 )
               ) : (
                 <div className="space-y-4">
-                  {filtering && !shown.length ? <p className="text-sm text-[#8f8676]">{t("Nothing matches these filters.")}</p> : null}
+                  {filtering && !shown.length ? <p className="text-sm text-subtle">{t("Nothing matches these filters.")}</p> : null}
                   <div className="flex justify-end">
                     <button type="button" onClick={() => fold(allFolded ? [] : data.sections.map((s) => s.id))} className={smallBtn}>
                       {allFolded ? t("Expand all") : t("Collapse all")}
@@ -747,17 +757,17 @@ function ImprovementsPage() {
                               aria-expanded={open}
                               className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
                             >
-                              <span className={`text-[10px] text-[#8f8676] transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden>
-                                ▶
+                              <span className={`text-[10px] text-subtle transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden>
+                                <ChevronIcon className="h-3 w-3" />
                               </span>
-                              <span className="min-w-0 truncate text-lg font-semibold text-[#1f1c17]">{s.title}</span>
-                              <span className="shrink-0 text-xs tabular-nums text-[#8f8676]">
+                              <span className="min-w-0 truncate text-lg font-semibold text-ink">{s.title}</span>
+                              <span className="shrink-0 text-xs tabular-nums text-subtle">
                                 {c.done}/{c.total}
                               </span>
                               <StackedBar done={c.done} progress={c.progress} total={c.total} className="ml-auto hidden h-1.5 w-32 shrink-0 sm:flex" />
                             </button>
                             <button type="button" onClick={() => setRenaming(s.id)} aria-label={t("Rename: {name}", { name: s.title })} title={t("Rename")} className={`${smallBtn} shrink-0`}>
-                              ✎
+                              <PencilIcon className="h-3.5 w-3.5" />
                             </button>
                           </h2>
                         )}
@@ -769,7 +779,7 @@ function ImprovementsPage() {
                               return (
                                 <div key={g.id} className="border-b border-black/5 last:border-b-0">
                                   {renaming === g.id ? (
-                                    <div className="bg-[#faf8f2] px-4 py-2">
+                                    <div className="bg-surface px-4 py-2">
                                       <RenameField
                                         value={`${g.emoji ? `${g.emoji} ` : ""}${g.title}`}
                                         label={t("Group name (an emoji first, if you like)")}
@@ -779,14 +789,14 @@ function ImprovementsPage() {
                                       />
                                     </div>
                                   ) : (
-                                    <h3 className="group/g flex items-center gap-2 bg-[#faf8f2] px-4 py-2 text-sm font-semibold text-[#3b352d]">
+                                    <h3 className="group/g flex items-center gap-2 bg-surface px-4 py-2 text-sm font-semibold text-ink-2">
                                       <span aria-hidden>{g.emoji}</span>
                                       <span className="min-w-0 truncate">{g.title}</span>
-                                      <span className="text-xs font-normal tabular-nums text-[#8f8676]">
+                                      <span className="text-xs font-normal tabular-nums text-subtle">
                                         {g.items.filter((i) => i.status === "done").length}/{g.items.length}
                                       </span>
                                       <button type="button" onClick={() => setRenaming(g.id)} aria-label={t("Rename: {name}", { name: g.title })} title={t("Rename")} className={smallBtn}>
-                                        ✎
+                                        <PencilIcon className="h-3.5 w-3.5" />
                                       </button>
                                       {filtering ? null : (
                                         <button type="button" onClick={() => newItem(s.id, g.id)} className={`${smallBtn} ml-auto`}>
@@ -795,7 +805,7 @@ function ImprovementsPage() {
                                       )}
                                     </h3>
                                   )}
-                                  {items.length ? <ul className="divide-y divide-black/5">{items.map(itemRow)}</ul> : <p className="px-4 py-2.5 text-xs text-[#b0a79a]">{t("No items yet.")}</p>}
+                                  {items.length ? <ul className="divide-y divide-black/5">{items.map(itemRow)}</ul> : <p className="px-4 py-2.5 text-xs text-subtle">{t("No items yet.")}</p>}
                                 </div>
                               );
                             })}

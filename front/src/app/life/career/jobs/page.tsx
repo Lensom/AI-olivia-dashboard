@@ -1,5 +1,6 @@
 "use client";
 
+import { inlineIcon, StarIcon } from "@/components/layout/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { investingPrimarySaveActive, investingPrimarySaveDisabled, investingToolbarBtn } from "@/features/investing/ui/investing-classes";
@@ -59,8 +60,8 @@ const AUTO_REFRESH_MS = 20 * 60 * 60 * 1000;
 /** Vacancies still to assess: the front-end ones, plus full-stack while they're shown. */
 const pendingOf = (s: JobsState, withFullstack: boolean) => s.unassessed + (withFullstack ? s.unassessed_fullstack : 0);
 
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-[0_8px_30px_rgba(18,16,13,0.05)] sm:p-5";
-const label = "text-[11px] font-semibold uppercase tracking-wide text-[#8f8676]";
+const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
+const label = "text-[11px] font-semibold text-subtle";
 
 const STATUSES: { value: JobStatus; label: string }[] = [
   { value: "new", label: "New" },
@@ -84,7 +85,7 @@ function Pill({ tone, children }: { tone: "good" | "warn" | "bad" | "plain"; chi
     good: "bg-emerald-50 text-emerald-800",
     warn: "bg-amber-50 text-amber-800",
     bad: "bg-rose-50 text-rose-800",
-    plain: "bg-[#f4efe4] text-[#6f675b]",
+    plain: "bg-sunken text-muted",
   }[tone];
   return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{children}</span>;
 }
@@ -92,7 +93,7 @@ function Pill({ tone, children }: { tone: "good" | "warn" | "bad" | "plain"; chi
 function matchTone(match: number): string {
   if (match >= 70) return "bg-emerald-600 text-white";
   if (match >= 45) return "bg-amber-100 text-amber-900";
-  return "bg-[#f4efe4] text-[#6f675b]";
+  return "bg-sunken text-muted";
 }
 
 function JobCard({ job, isNew, onStatus }: { job: Job; isNew: boolean; onStatus: (status: JobStatus) => void }) {
@@ -104,19 +105,19 @@ function JobCard({ job, isNew, onStatus }: { job: Job; isNew: boolean; onStatus:
     <li className={`${card} ${job.status === "hidden" ? "opacity-60" : ""}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold leading-snug text-[#1f1c17]">
+          <h3 className="text-sm font-semibold leading-snug text-ink">
             <a href={job.url} target="_blank" rel="noreferrer" className="hover:underline" title={t("Open vacancy")}>
-              {job.title} <span aria-hidden className="font-normal text-[#2a78d6]">↗</span>
+              {job.title} <span aria-hidden className="font-normal text-accent">↗</span>
             </a>
           </h3>
-          <p className="mt-0.5 text-xs text-[#6f675b]">
+          <p className="mt-0.5 text-xs text-muted">
             {[job.company || t("Employer not named"), job.location && !job.location.toLowerCase().includes((COUNTRY_NAMES[job.country] ?? "").toLowerCase()) ? `${job.location} · ${t(COUNTRY_NAMES[job.country] ?? "")}` : job.location].filter(Boolean).join(" · ")}
           </p>
         </div>
         {job.match != null ? (
           <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${matchTone(job.match)}`}>{t("{n} match", { n: `${job.match}%` })}</span>
         ) : !job.assessed ? (
-          <span className="shrink-0 text-[11px] text-[#8f8676]">{t("Not assessed")}</span>
+          <span className="shrink-0 text-[11px] text-subtle">{t("Not assessed")}</span>
         ) : null}
       </div>
 
@@ -126,7 +127,7 @@ function JobCard({ job, isNew, onStatus }: { job: Job; isNew: boolean; onStatus:
         {job.relocation === "not_offered" ? <Pill tone="bad">✕ {t("No relocation")}</Pill> : null}
         {job.visa_stated ? <Pill tone="good">✓ {t("Visa sponsorship")}</Pill> : null}
         {job.sponsor ? <Pill tone="good">✓ {t("Company can sponsor a visa")} · {job.sponsor.name} ({job.sponsor.registry})</Pill> : null}
-        {isNew ? <Pill tone="good">★ {t("New")}</Pill> : null}
+        {isNew ? <Pill tone="good"><StarIcon className={`${inlineIcon} mr-1`} />{t("New")}</Pill> : null}
         {job.role === "fullstack" ? <Pill tone="plain">{t("Full-stack")}</Pill> : null}
         {job.by_description && job.role === "frontend" ? (
           <Pill tone="plain">
@@ -139,14 +140,14 @@ function JobCard({ job, isNew, onStatus }: { job: Job; isNew: boolean; onStatus:
         {!job.still_listed ? <Pill tone="warn">{t("No longer listed")}</Pill> : null}
       </div>
 
-      {job.summary ? <p className="mt-2 text-xs leading-relaxed text-[#3b352d]">{job.summary}</p> : null}
-      {local ? <p className="mt-2 text-xs text-[#8f8676]">{t("Written in the local language, so it wasn’t scored.")}</p> : null}
+      {job.summary ? <p className="mt-2 text-xs leading-relaxed text-ink-2">{job.summary}</p> : null}
+      {local ? <p className="mt-2 text-xs text-subtle">{t("Written in the local language, so it wasn’t scored.")}</p> : null}
       {job.strengths.length || job.gaps.length ? (
         <div className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2 [&>*]:min-w-0">
           {job.strengths.length ? (
             <div>
               <p className={label}>{t("What fits")}</p>
-              <ul className="mt-1 space-y-0.5 text-xs leading-snug text-[#3b352d]">
+              <ul className="mt-1 space-y-0.5 text-xs leading-snug text-ink-2">
                 {job.strengths.map((s) => (
                   <li key={s} className="flex gap-1.5"><span aria-hidden className="text-emerald-600">+</span>{s}</li>
                 ))}
@@ -156,7 +157,7 @@ function JobCard({ job, isNew, onStatus }: { job: Job; isNew: boolean; onStatus:
           {job.gaps.length ? (
             <div>
               <p className={label}>{t("What’s missing")}</p>
-              <ul className="mt-1 space-y-0.5 text-xs leading-snug text-[#3b352d]">
+              <ul className="mt-1 space-y-0.5 text-xs leading-snug text-ink-2">
                 {job.gaps.map((s) => (
                   <li key={s} className="flex gap-1.5"><span aria-hidden className="text-rose-600">−</span>{s}</li>
                 ))}
@@ -165,17 +166,17 @@ function JobCard({ job, isNew, onStatus }: { job: Job; isNew: boolean; onStatus:
           ) : null}
         </div>
       ) : null}
-      {job.title_only && job.match != null ? <p className="mt-2 text-[11px] text-[#8f8676]">{t("The ad gave few details, so this rests mostly on the title.")}</p> : null}
+      {job.title_only && job.match != null ? <p className="mt-2 text-[11px] text-subtle">{t("The ad gave few details, so this rests mostly on the title.")}</p> : null}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-2.5">
-        <p className="text-[11px] tabular-nums text-[#8f8676]">
+        <p className="text-[11px] tabular-nums text-subtle">
           {[job.posted ? t("Posted {when}", { when: day(job.posted) }) : t("Found {when}", { when: day(job.first_seen) }), t(SOURCE_NAMES[job.source] ?? "Company career pages")].join(" · ")}
         </p>
         <select
           value={job.status}
           onChange={(e) => onStatus(e.target.value as JobStatus)}
           aria-label={`${t("Vacancy status")}: ${job.title}`}
-          className="rounded-lg border border-black/10 bg-white px-2 py-1 text-xs font-medium text-[#3b352d] outline-none focus:border-black/25"
+          className="rounded-lg border border-black/10 bg-white px-2 py-1 text-xs font-medium text-ink-2 outline-none focus:border-black/25"
         >
           {STATUSES.map((s) => (
             <option key={s.value} value={s.value}>{t(s.label)}</option>
@@ -188,14 +189,14 @@ function JobCard({ job, isNew, onStatus }: { job: Job; isNew: boolean; onStatus:
 
 function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#3b352d]">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-3.5 w-3.5 accent-[#1f1c17]" />
+    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-2">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-3.5 w-3.5 accent-ink" />
       {children}
     </label>
   );
 }
 
-const inputCls = "rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium text-[#3b352d] outline-none focus:border-black/25";
+const inputCls = "rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium text-ink-2 outline-none focus:border-black/25";
 
 function JobsPage() {
   const { token } = useAuth();
@@ -391,12 +392,12 @@ function JobsPage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-[#655d51]">{t("Front-end vacancies with relocation to the Netherlands, Norway and Denmark, checked against your CV.")}</p>
+      <p className="text-sm text-muted">{t("Front-end vacancies with relocation to the Netherlands, Norway and Denmark, checked against your CV.")}</p>
 
       <section className={`${card} flex flex-wrap items-center justify-between gap-3`}>
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-[#1f1c17]">{t("Your CV")}</h2>
-          <p className="mt-0.5 break-words text-xs text-[#6f675b]">
+          <h2 className="text-sm font-semibold text-ink">{t("Your CV")}</h2>
+          <p className="mt-0.5 break-words text-xs text-muted">
             {state?.cv ? t("{name} · updated {when}", { name: state.cv.name, when: when(state.cv.updated_at) }) : t("Upload a PDF. Only its text is kept, and it’s sent to Google Gemini to match vacancies.")}
           </p>
         </div>
@@ -416,7 +417,7 @@ function JobsPage() {
             {busy === "cv" ? t("Uploading…") : state?.cv ? t("Replace") : t("Upload CV (PDF)")}
           </button>
           {state?.cv ? (
-            <button type="button" onClick={() => void deleteCv()} className="rounded-full px-2.5 py-1.5 text-xs font-medium text-[#6f675b] hover:bg-black/5">
+            <button type="button" onClick={() => void deleteCv()} className="rounded-full px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-black/5">
               {t("Delete CV")}
             </button>
           ) : null}
@@ -428,7 +429,7 @@ function JobsPage() {
           <button type="button" onClick={() => void refresh()} disabled={busy === "refresh"} className={busy === "refresh" ? investingPrimarySaveDisabled : investingPrimarySaveActive}>
             {busy === "refresh" ? t("Refreshing…") : t("Refresh vacancies")}
           </button>
-          {state?.last_refresh_at ? <span className="text-xs text-[#8f8676]">{t("Last refreshed {when}", { when: when(state.last_refresh_at) })}</span> : null}
+          {state?.last_refresh_at ? <span className="text-xs text-subtle">{t("Last refreshed {when}", { when: when(state.last_refresh_at) })}</span> : null}
         </div>
         {state?.sources.length ? (
           <ul className="flex flex-wrap gap-1.5" aria-label={t("Sources")}>
@@ -450,7 +451,7 @@ function JobsPage() {
 
       {interestingNew ? (
         <p className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">
-          ★ {t("{n} new vacancies worth a look since your last visit: a match of {m}% or more, English is enough, relocation not refused.", { n: interestingNew, m: INTERESTING_MATCH })}
+          <StarIcon className={`${inlineIcon} mr-1`} />{t("{n} new vacancies worth a look since your last visit: a match of {m}% or more, English is enough, relocation not refused.", { n: interestingNew, m: INTERESTING_MATCH })}
           {!newOnly ? (
             <button type="button" onClick={() => setNewOnly(true)} className="font-semibold underline underline-offset-2">
               {t("Show only new")}
@@ -460,17 +461,17 @@ function JobsPage() {
       ) : null}
 
       {scoring ? (
-        <p className="flex items-center gap-2 text-xs text-[#6f675b]" role="status">
+        <p className="flex items-center gap-2 text-xs text-muted" role="status">
           <span className="h-3 w-3 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" aria-hidden />
           {t("Assessing vacancies against your CV: {n} left…", { n: pending })}
         </p>
       ) : state?.cv && pending ? (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-[#6f675b]">
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
           {t("{n} vacancies aren’t assessed yet.", { n: pending })}
-          <button type="button" onClick={() => void assess(showFullstack)} className="font-semibold text-[#2a78d6] hover:underline">{t("Continue assessing")}</button>
+          <button type="button" onClick={() => void assess(showFullstack)} className="font-semibold text-accent hover:underline">{t("Continue assessing")}</button>
         </p>
       ) : !state?.cv && jobs.length ? (
-        <p className="text-xs text-[#6f675b]">{t("Upload your CV to get a match score for each vacancy.")}</p>
+        <p className="text-xs text-muted">{t("Upload your CV to get a match score for each vacancy.")}</p>
       ) : null}
 
       {jobs.length ? (
@@ -491,17 +492,17 @@ function JobsPage() {
           <Toggle checked={sponsorOnly} onChange={setSponsorOnly}>{t("Company can sponsor")}</Toggle>
           <Toggle checked={showFullstack} onChange={toggleFullstack}>{t("Show full-stack ({n})", { n: fullstackCount })}</Toggle>
           {newIds.size ? <Toggle checked={newOnly} onChange={setNewOnly}>{t("Only new ({n})", { n: newIds.size })}</Toggle> : null}
-          <span className="ml-auto text-xs tabular-nums text-[#8f8676]">{t("{n} of {total} vacancies", { n: visible.length, total: inScope })}</span>
-          <p className="w-full text-xs leading-relaxed text-[#8f8676]">{t("“Can sponsor” means the company is on an official register: IND for the Netherlands, SIRI for Denmark. Norway has no such list. It doesn’t promise a visa for this role, and a company that isn’t marked may still sponsor under another legal name.")}</p>
+          <span className="ml-auto text-xs tabular-nums text-subtle">{t("{n} of {total} vacancies", { n: visible.length, total: inScope })}</span>
+          <p className="w-full text-xs leading-relaxed text-subtle">{t("“Can sponsor” means the company is on an official register: IND for the Netherlands, SIRI for Denmark. Norway has no such list. It doesn’t promise a visa for this role, and a company that isn’t marked may still sponsor under another legal name.")}</p>
         </section>
       ) : null}
 
       {state && !jobs.length ? (
-        <p className={`${card} text-center text-sm text-[#8f8676]`}>{t("Press Refresh vacancies to find the first ones.")}</p>
+        <p className={`${card} text-center text-sm text-subtle`}>{t("Press Refresh vacancies to find the first ones.")}</p>
       ) : !state && !error ? (
-        <p className={`${card} text-center text-sm text-[#8f8676]`} role="status">{t("Loading…")}</p>
+        <p className={`${card} text-center text-sm text-subtle`} role="status">{t("Loading…")}</p>
       ) : jobs.length && !visible.length ? (
-        <p className={`${card} text-center text-sm text-[#8f8676]`}>{t("No vacancies match these filters.")}</p>
+        <p className={`${card} text-center text-sm text-subtle`}>{t("No vacancies match these filters.")}</p>
       ) : (
         <ul className="space-y-3">
           {visible.map((job) => <JobCard key={job.id} job={job} isNew={newIds.has(job.id)} onStatus={(status) => void setStatus(job, status)} />)}

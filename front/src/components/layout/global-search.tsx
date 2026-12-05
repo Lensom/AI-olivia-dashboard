@@ -1,5 +1,6 @@
 "use client";
 
+import { BoxIcon, CheckIcon, DocIcon, GamepadIcon } from "@/components/layout/icons";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -223,20 +224,20 @@ export function GlobalSearch() {
         onClick={show}
         aria-label={t("Search")}
         aria-keyshortcuts="Control+K"
-        className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full border border-black/10 bg-white/80 text-left sm:w-full sm:max-w-md sm:justify-start sm:px-3.5 text-xs text-[#8f8676] transition hover:border-black/20 hover:bg-white"
+        className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full border border-black/10 bg-white/80 text-left sm:w-full sm:max-w-md sm:justify-start sm:px-3.5 text-xs text-subtle transition hover:border-black/20 hover:bg-white"
       >
         <SearchIcon className="h-3.5 w-3.5 shrink-0" />
         <span className="hidden flex-1 truncate sm:inline">{t("Search films, books, games, stocks…")}</span>
-        <kbd className="ml-auto hidden rounded-md border border-black/10 bg-[#faf8f2] px-1.5 py-0.5 font-sans text-[10px] font-medium text-[#8f8676] sm:inline">Ctrl K</kbd>
+        <kbd className="ml-auto hidden rounded-md border border-black/10 bg-surface px-1.5 py-0.5 font-sans text-[10px] font-medium text-subtle sm:inline">Ctrl K</kbd>
       </button>
 
       {open
         ? createPortal(
             <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label={t("Search")}>
-              <button type="button" aria-label={t("Close")} onClick={() => setOpen(false)} className="absolute inset-0 bg-[#1f1c17]/30 backdrop-blur-[2px]" />
-              <div className="relative flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_24px_60px_rgba(18,16,13,0.2)]">
+              <button type="button" aria-label={t("Close")} onClick={() => setOpen(false)} className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" />
+              <div className="relative flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-overlay">
                 <div className="flex items-center gap-2.5 border-b border-black/5 px-4">
-                  <SearchIcon className="h-4 w-4 shrink-0 text-[#8f8676]" />
+                  <SearchIcon className="h-4 w-4 shrink-0 text-subtle" />
                   <input
                     ref={inputRef}
                     autoFocus
@@ -264,21 +265,21 @@ export function GlobalSearch() {
                     aria-expanded={results.length > 0}
                     aria-controls="global-search-results"
                     aria-activedescendant={results[current] ? `gs-${results[current].id}` : undefined}
-                    className="h-12 min-w-0 flex-1 bg-transparent text-sm text-[#1f1c17] outline-none placeholder:text-[#a39a89]"
+                    className="h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-faint"
                   />
-                  <kbd className="rounded-md border border-black/10 bg-[#faf8f2] px-1.5 py-0.5 font-sans text-[10px] text-[#8f8676]">Esc</kbd>
+                  <kbd className="rounded-md border border-black/10 bg-surface px-1.5 py-0.5 font-sans text-[10px] text-subtle">Esc</kbd>
                 </div>
 
                 {!query.trim() ? (
-                  <p className="px-4 py-6 text-center text-xs text-[#8f8676]">{t("Type a title, author, ticker or page name. ↑↓ to choose, Enter to open.")}</p>
+                  <p className="px-4 py-6 text-center text-xs text-subtle">{t("Type a title, author, ticker or page name. ↑↓ to choose, Enter to open.")}</p>
                 ) : !results.length ? (
-                  <p className="px-4 py-6 text-center text-xs text-[#8f8676]">{data ? t("Nothing found.") : t("Loading…")}</p>
+                  <p className="px-4 py-6 text-center text-xs text-subtle">{data ? t("Nothing found.") : t("Loading…")}</p>
                 ) : (
                   <ul ref={listRef} id="global-search-results" role="listbox" className="overflow-y-auto py-1.5">
                     {results.map((r, i) => (
                       <li key={r.id} role="presentation">
                         {i === 0 || results[i - 1].group !== r.group ? (
-                          <p className="px-4 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-wide text-[#a39a89]">{t(r.group)}</p>
+                          <p className="px-4 pb-1 pt-2.5 text-[10px] font-semibold text-subtle">{t(r.group)}</p>
                         ) : null}
                         <button
                           type="button"
@@ -288,22 +289,22 @@ export function GlobalSearch() {
                           data-index={i}
                           onMouseMove={() => i !== current && setActive(i)}
                           onClick={() => go(r)}
-                          className={`flex w-full items-center gap-3 px-4 py-1.5 text-left ${i === current ? "bg-[#f3efe5]" : ""}`}
+                          className={`flex w-full items-center gap-3 px-4 py-1.5 text-left ${i === current ? "bg-sunken" : ""}`}
                         >
                           {r.thumb && "ticker" in r.thumb ? (
                             <TickerLogo ticker={r.thumb.ticker} size={28} />
                           ) : r.thumb ? (
                             <Poster src={r.thumb.src} title={r.title} className="h-10 w-7 shrink-0" />
                           ) : (
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#f3efe5] text-xs text-[#8f8676]" aria-hidden>
-                              {r.group === "Pages" ? "↗" : r.group === "Games" ? "◆" : r.group === "Collection" ? "❖" : "✓"}
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sunken text-xs text-subtle" aria-hidden>
+                              {r.group === "Pages" ? <DocIcon /> : r.group === "Games" ? <GamepadIcon /> : r.group === "Collection" ? <BoxIcon /> : <CheckIcon />}
                             </span>
                           )}
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm text-[#1f1c17]">{r.title}</span>
-                            {r.sub ? <span className="block truncate text-[11px] text-[#8f8676]">{r.sub}</span> : null}
+                            <span className="block truncate text-sm text-ink">{r.title}</span>
+                            {r.sub ? <span className="block truncate text-[11px] text-subtle">{r.sub}</span> : null}
                           </span>
-                          {i === current ? <span className="shrink-0 text-[11px] text-[#a39a89]">↵</span> : null}
+                          {i === current ? <span className="shrink-0 text-[11px] text-subtle">↵</span> : null}
                         </button>
                       </li>
                     ))}
