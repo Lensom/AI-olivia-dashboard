@@ -14,9 +14,8 @@ const DESCRIPTION: Record<string, string> = {
   total: "Net worth across stocks, crypto, savings and debts",
   dashboard: "Today's moves, allocation, risk and rebalancing",
   table: "Holdings table, import, targets",
-  finance: "Deposits, fees and annualized return",
   picking: "Buckets and buy zones",
-  activities: "Every buy and sell, import from broker",
+  operations: "Every buy and sell, deposits, fees and annualized return",
   analytics: "Yearly returns vs the S&P 500",
   calendar: "Earnings and ex-dividend dates ahead",
   notes: "Your rules, checked against live numbers",
@@ -57,8 +56,7 @@ export default function InvestingPagesPage() {
     return {
       dashboard: value > 0 ? formatUsd(value) : null,
       table: holdings.length ? t("{n} holdings", { n: holdings.length }) : null,
-      finance: topped > 0 ? t("{v} deposited", { v: formatUsd(topped) }) : null,
-      activities: activities.length ? t("{n} trades", { n: activities.length }) : null,
+      operations: activities.length ? t("{n} trades", { n: activities.length }) : topped > 0 ? t("{v} deposited", { v: formatUsd(topped) }) : null,
       picking: pickingRows.length ? t("{n} on the list", { n: pickingRows.length }) : null,
       notes: words ? t("{n} words", { n: words }) : null,
     } as Record<string, string | null>;

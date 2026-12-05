@@ -7,13 +7,14 @@ import unittest
 from unittest import mock
 from urllib.error import HTTPError
 
+from app.investing import market, portfolio
 from app.investing import router as investing
 from app.library import series
 
 
 class FxRates(unittest.TestCase):
     def setUp(self):
-        investing._fx_cache.clear()
+        market._fx_cache.clear()
         self.urls = []
 
     def answer(self, rate):
@@ -28,35 +29,35 @@ class FxRates(unittest.TestCase):
         return fake
 
     def test_a_rate_the_source_lacks_is_not_asked_again_on_the_next_load(self):
-        with mock.patch.object(investing, "urlopen", self.answer(None)):
-            self.assertIsNone(investing._fetch_fx_rate_to_usd("RUB", "24.03.2022"))
+        with mock.patch.object(market, "urlopen", self.answer(None)):
+            self.assertIsNone(market._fetch_fx_rate_to_usd("RUB", "24.03.2022"))
             asked = len(self.urls)
-            self.assertIsNone(investing._fetch_fx_rate_to_usd("RUB", "24.03.2022"))
+            self.assertIsNone(market._fetch_fx_rate_to_usd("RUB", "24.03.2022"))
         self.assertEqual(len(self.urls), asked)
 
     def test_a_failure_is_tried_again_after_a_while(self):
-        with mock.patch.object(investing, "urlopen", self.answer(None)):
-            investing._fetch_fx_rate_to_usd("RUB", "24.03.2022")
-        later = time.time() + investing._FX_TTL + 1
-        with mock.patch.object(investing, "urlopen", self.answer(0.0095)), mock.patch.object(investing.time, "time", return_value=later):
-            self.assertEqual(investing._fetch_fx_rate_to_usd("RUB", "24.03.2022"), 0.0095)
+        with mock.patch.object(market, "urlopen", self.answer(None)):
+            market._fetch_fx_rate_to_usd("RUB", "24.03.2022")
+        later = time.time() + market._FX_TTL + 1
+        with mock.patch.object(market, "urlopen", self.answer(0.0095)), mock.patch.object(market.time, "time", return_value=later):
+            self.assertEqual(market._fetch_fx_rate_to_usd("RUB", "24.03.2022"), 0.0095)
 
     def test_a_past_days_rate_is_kept_for_long(self):
-        with mock.patch.object(investing, "urlopen", self.answer(1.0849)):
-            investing._fetch_fx_rate_to_usd("EUR", "05.03.2024")
+        with mock.patch.object(market, "urlopen", self.answer(1.0849)):
+            market._fetch_fx_rate_to_usd("EUR", "05.03.2024")
         later = time.time() + 7 * 24 * 60 * 60
-        with mock.patch.object(investing, "urlopen", self.answer(None)), mock.patch.object(investing.time, "time", return_value=later):
-            self.assertEqual(investing._fetch_fx_rate_to_usd("EUR", "05.03.2024"), 1.0849)
+        with mock.patch.object(market, "urlopen", self.answer(None)), mock.patch.object(market.time, "time", return_value=later):
+            self.assertEqual(market._fetch_fx_rate_to_usd("EUR", "05.03.2024"), 1.0849)
         self.assertEqual(len(self.urls), 1)
 
     def test_asks_the_current_host_directly(self):
-        with mock.patch.object(investing, "urlopen", self.answer(1.08)):
-            investing._fetch_fx_rate_to_usd("EUR", "05.03.2024")
+        with mock.patch.object(market, "urlopen", self.answer(1.08)):
+            market._fetch_fx_rate_to_usd("EUR", "05.03.2024")
         self.assertTrue(self.urls[0].startswith("https://api.frankfurter.dev/v1/2024-03-05?"))
 
     def test_dollars_need_no_lookup(self):
-        with mock.patch.object(investing, "urlopen", self.answer(None)):
-            self.assertEqual(investing._fetch_fx_rate_to_usd("USD", "24.03.2022"), 1.0)
+        with mock.patch.object(market, "urlopen", self.answer(None)):
+            self.assertEqual(market._fetch_fx_rate_to_usd("USD", "24.03.2022"), 1.0)
         self.assertEqual(self.urls, [])
 
 
@@ -128,7 +129,7 @@ class ConnectionNotHeldDuringOutsideCalls(unittest.TestCase):
         return call
 
     def test_metrics_fetch_quotes_without_a_connection(self):
-        with mock.patch.object(investing, "_fetch_market_prices", self.outside({"AAPL": 100.0})):
+        with mock.patch.object(portfolio, "_fetch_market_prices", self.outside({"AAPL": 100.0})):
             investing.get_metrics(self.user, self.db)
 
     def test_holdings_ask_the_broker_without_a_connection(self):

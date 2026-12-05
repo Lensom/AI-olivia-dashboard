@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronIcon } from "@/components/layout/icons";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { ChevronIcon, inlineIcon, LinkIcon } from "@/components/layout/icons";
+import type { Collection } from "@/features/life/collection/types";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import {
@@ -24,7 +25,8 @@ import {
 } from "@/features/life/purchases/types";
 import { InlineEdit, Menu } from "@/features/shared/inline-edit";
 import { apiFetch } from "@/lib/api";
-import { filterSearch } from "@/lib/filter-classes";
+import { ActiveFilters, FiltersPanel, FiltersToggle, listPick, listSearch } from "@/features/shared/list-page";
+import { useUrlFilters } from "@/features/shared/url-filters";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
@@ -36,6 +38,27 @@ const chip = (on: boolean) =>
   `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"}`;
 
 type Show = "all" | "to_buy" | "bought";
+
+/** Something to buy from a line on Collecting: shown here read-only, edited there. */
+type CollectionWish = { id: string; title: string; line: string; category: string; price: number | null; currency: Currency; url: string };
+
+/** Collecting's open wishes, the edition or volume first, with the line and category they belong to. */
+function openWishes(col: Collection): CollectionWish[] {
+  return col.categories.flatMap((c) =>
+    c.items
+      .flatMap((i) => [i, ...i.children])
+      .flatMap((p) =>
+        p.wishes
+          .filter((w) => !w.bought)
+          .map((w) => ({ id: w.id, title: w.title || p.title, line: w.title ? p.title : "", category: c.name, price: w.price, currency: w.currency, url: w.url })),
+      ),
+  );
+}
+
+/** Remembered between visits and kept in the address; global search opens the page with `?q=`. */
+type PurchaseFilters = { q: string; show: Show; category: string };
+const NO_PURCHASE_FILTERS: PurchaseFilters = { q: "", show: "all", category: "" };
+const PURCHASE_URL_KEYS = { q: "q", show: "show", category: "category" };
 type Edit = (change: (d: Purchases) => Purchases) => void;
 const SHOW_KEY = "olivia.purchases.currency";
 
@@ -55,7 +78,7 @@ const parseMoney = (v: string): number | null | "bad" => {
   return Number.isFinite(n) && n >= 0 && n <= 1_000_000_000 ? n : "bad";
 };
 
-function PurchasesPage({ initialQuery }: { initialQuery: string }) {
+function PurchasesPage() {
   const t = useT();
   const locale = useLocale();
   const { token } = useAuth();
@@ -70,8 +93,11 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
     const saved = window.localStorage.getItem(SHOW_KEY);
     return CURRENCIES.includes(saved as Currency) ? (saved as Currency) : "UAH";
   });
-  const [show, setShow] = useState<Show>("all");
-  const [query, setQuery] = useState(initialQuery);
+  const [filters, setFilters] = useUrlFilters("olivia.purchases.filters", NO_PURCHASE_FILTERS, PURCHASE_URL_KEYS);
+  const { q: query, show, category } = filters;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // What Collecting still has to buy; null until it loads (or if it can't: your purchases show either way).
+  const [wishes, setWishes] = useState<CollectionWish[] | null>(null);
   const [editing, setEditing] = useState<{ item: Purchase; listId: string; isNew: boolean } | null>(null);
   const [importing, setImporting] = useState(false);
   const [addingList, setAddingList] = useState(false);
@@ -86,6 +112,9 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
       })
       .catch(() => setError("Could not load your purchases. Is the backend running?"))
       .finally(() => setLoaded(true));
+    apiFetch<Collection>("/life/collection", { token })
+      .then((c) => setWishes(openWishes(c)))
+      .catch(() => setWishes(null));
     // Official NBU rates, for the overall figure; the per-currency sums don't need them.
     apiFetch<{ to_usd: Rates; date: string | null }>("/investing/rates", { token })
       .then((r) => {
@@ -122,11 +151,24 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
   const q = query.trim().toLowerCase();
   const matches = (p: Purchase) =>
     (show === "all" || (show === "bought") === p.bought) &&
+    (!category || p.category === category) &&
     (!q || [p.title, p.category, p.store, p.note].some((s) => s.toLowerCase().includes(q)));
+  // Categories in use, most items first, for the Filters panel.
+  const categories = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const p of all) if (p.category.trim()) n.set(p.category, (n.get(p.category) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [all]);
+  const filtering = show !== "all" || !!q || !!category;
   const counts = useMemo(() => ({ all: all.length, bought: all.filter((p) => p.bought).length }), [all]);
 
   const spent = sumByCurrency(all.filter((p) => p.bought), (p) => p.paid);
+  // Still to buy counts Collecting's open wishes too, so it's everything you mean to buy.
   const toBuy = sumByCurrency(all.filter((p) => !p.bought), (p) => p.planned);
+  for (const w of wishes ?? []) if (w.price != null) toBuy.set(w.currency, (toBuy.get(w.currency) ?? 0) + w.price);
+  const wishesShown = (wishes ?? []).filter(
+    (w) => show !== "bought" && !category && (!q || [w.title, w.line, w.category].some((x) => x.toLowerCase().includes(q))),
+  );
   const saved = savedByCurrency(all);
   const totalIn = (s: Map<Currency, number>) => {
     const v = convertTotal(s, showIn, rates);
@@ -216,7 +258,10 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
           <section className={`${card} grid gap-4 p-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-black/5`} aria-label={t("Totals")}>
             {[
               { label: t("Spent"), sums: spent, sub: t("{n} bought", { n: counts.bought }) },
-              { label: t("Still to buy"), sums: toBuy, sub: t("planned prices of {n} items", { n: counts.all - counts.bought }) },
+              { label: t("Still to buy"), sums: toBuy, sub: wishes?.length
+                  ? t("planned prices of {n} items, {m} of them from Collecting", { n: counts.all - counts.bought + wishes.length, m: wishes.length })
+                  : t("planned prices of {n} items", { n: counts.all - counts.bought }),
+              },
               { label: t("Saved against plan"), sums: saved, sub: t("planned minus paid, for what you bought") },
             ].map((c, i) => (
               <div key={c.label} className={`min-w-0 ${i === 0 ? "sm:pr-5" : i === 1 ? "max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:px-5" : "max-sm:border-t max-sm:border-black/5 max-sm:pt-4 sm:pl-5"}`}>
@@ -242,6 +287,7 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
 
           <section className="space-y-2.5" aria-label={t("Filters")}>
             <div className="flex flex-wrap items-center gap-2">
+              <input value={query} onChange={(e) => setFilters({ q: e.target.value })} placeholder={t("Search purchases…")} aria-label={t("Search purchases…")} className={listSearch} />
               <div className="scroll-row flex grow basis-full gap-1.5 sm:contents" role="group" aria-label={t("Show")}>
                 {(
                   [
@@ -250,13 +296,34 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
                     ["bought", t("Bought"), counts.bought],
                   ] as const
                 ).map(([value, label, n]) => (
-                  <button key={value} type="button" onClick={() => setShow(value)} aria-pressed={show === value} className={chip(show === value)}>
+                  <button key={value} type="button" onClick={() => setFilters({ show: value })} aria-pressed={show === value} className={chip(show === value)}>
                     {label} <span className="tabular-nums opacity-70">{n}</span>
                   </button>
                 ))}
+                {categories.length ? (
+                  <FiltersToggle open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} active={category ? 1 : 0} controls="purchase-filters" />
+                ) : null}
               </div>
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search purchases…")} aria-label={t("Search purchases…")} className={filterSearch} />
             </div>
+            {filtersOpen && categories.length ? (
+              <FiltersPanel id="purchase-filters">
+                <select value={category} onChange={(e) => setFilters({ category: e.target.value })} aria-label={t("Category")} className={listPick(!!category)}>
+                  <option value="">{t("All categories")}</option>
+                  {categories.map(([c, n]) => (
+                    <option key={c} value={c}>
+                      {c} ({n})
+                    </option>
+                  ))}
+                </select>
+              </FiltersPanel>
+            ) : null}
+            {filtering ? (
+              <ActiveFilters
+                filters={category ? [{ label: t("Category: {v}", { v: category }), clear: () => setFilters({ category: "" }) }] : []}
+                shown={all.filter(matches).length}
+                onClearAll={() => setFilters(NO_PURCHASE_FILTERS)}
+              />
+            ) : null}
           </section>
 
           <div className="space-y-4">
@@ -268,7 +335,7 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
                 total={data.lists.length}
                 items={list.items.filter(matches)}
                 show={show}
-                filtering={show !== "all" || !!q}
+                filtering={filtering}
                 onEditList={(change) => editList(list.id, change)}
                 onMove={(dir) =>
                   edit((d) => {
@@ -285,6 +352,34 @@ function PurchasesPage({ initialQuery }: { initialQuery: string }) {
                 onOpen={(item) => setEditing({ item, listId: list.id, isNew: false })}
               />
             ))}
+            {wishesShown.length ? (
+              <section className={`${card} p-4 sm:p-5`} aria-label={t("From Collecting")}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-base font-semibold text-ink">
+                    {t("From Collecting")} <span className="text-sm font-normal tabular-nums text-subtle">{wishesShown.length}</span>
+                  </h2>
+                  <Link href="/life/collection" className="text-xs font-medium text-accent hover:underline">
+                    {t("Edit on Collecting")}
+                  </Link>
+                </div>
+                <ul className="mt-2 divide-y divide-black/5">
+                  {wishesShown.map((w) => (
+                    <li key={w.id} className="flex items-baseline gap-3 py-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm text-ink">{w.title}</span>
+                        <span className="block truncate text-xs text-subtle">{[w.line, w.category].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      {isWebLink(w.url) ? (
+                        <a href={w.url} target="_blank" rel="noreferrer" className="shrink-0 text-muted hover:text-ink" aria-label={t("Open link for {title}", { title: w.title })}>
+                          <LinkIcon className={inlineIcon} />
+                        </a>
+                      ) : null}
+                      <span className="w-24 shrink-0 text-right text-sm tabular-nums text-ink-2">{w.price != null ? formatMoney(w.price, w.currency, locale) : "—"}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
           </div>
         </>
       )}
@@ -689,12 +784,11 @@ function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean; onImpo
   );
 }
 
-/** `?q=` (from global search) pre-fills the search box. */
+/** `?q=` (from global search) pre-fills the search box: the filters are read from the address on arrival. */
 function PurchasesRoute() {
-  const q = useSearchParams().get("q") ?? "";
   return (
     <RequireAuth>
-      <PurchasesPage key={q} initialQuery={q} />
+      <PurchasesPage />
     </RequireAuth>
   );
 }

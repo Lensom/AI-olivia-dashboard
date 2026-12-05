@@ -261,13 +261,13 @@ export default function InvestingNotesPage() {
             label="Fees, % of deposits"
             value={facts.feesPct == null ? "—" : `${facts.feesPct.toFixed(2)}%`}
             hint="Refill + buy + sell fees / total topped"
-            href="/investing/finance"
+            href="/investing/operations?tab=funding"
           />
           <Fact
             label="Annualized return (XIRR)"
             value={facts.xirr == null ? "—" : `${facts.xirr > 0 ? "+" : ""}${(facts.xirr * 100).toFixed(2)}%`}
             hint="Money-weighted, since first deposit"
-            href="/investing/finance"
+            href="/investing/operations?tab=funding"
           />
           <Fact
             label="Largest position"

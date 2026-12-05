@@ -1,11 +1,27 @@
 "use client";
 
-import { CheckIcon, ChevronIcon, CloseIcon, FilterIcon, inlineIcon, TicketIcon } from "@/components/layout/icons";
+import { CheckIcon, CloseIcon, inlineIcon, TicketIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AddDialog } from "@/features/cinema/add-dialog";
 import { useKindFilters, useStoredState, NO_FILTERS } from "@/features/cinema/kind-filters";
+import {
+  ActiveFilters,
+  FiltersPanel,
+  FiltersToggle,
+  listChip,
+  listPick,
+  listSearch,
+  listSortSelect,
+  MoreMenu,
+  menuItem,
+  ShowMore,
+  SortDirButton,
+  SortHeader,
+  usePaged,
+  type SortDir,
+} from "@/features/shared/list-page";
 import { downloadCsv } from "@/features/cinema/export";
 import { cinemaKindBySlug } from "@/features/cinema/nav";
 import { errorText, TitleDialog } from "@/features/cinema/title-dialog";
@@ -44,14 +60,6 @@ const SORTS: { value: SortKey; label: string }[] = [
   { value: "added", label: "Recently added" },
 ];
 
-type SortDir = "asc" | "desc";
-
-/** Rows drawn at first, and added by each "Show more". */
-const PAGE = 100;
-
-const menuItem =
-  "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink-2 hover:bg-surface disabled:text-faint disabled:hover:bg-transparent";
-
 /** The direction a sort starts in: best scores and newest years first, titles A–Z. A second click flips it. */
 const defaultDir = (key: SortKey): SortDir => (key === "title" ? "asc" : "desc");
 
@@ -71,37 +79,6 @@ function sortTitles(list: CinemaTitle[], key: SortKey, dir: SortDir): CinemaTitl
     // Ties: higher score, then recommended, then alphabetical.
     return primary || byNumber(a.score, b.score, "desc") || Number(b.recommended) - Number(a.recommended) || byTitle(a, b);
   });
-}
-
-/** A column header that sorts the table by its column; clicking it again flips the direction. */
-function SortHeader({
-  label,
-  sortKey,
-  sort,
-  dir,
-  onSort,
-}: {
-  label: string;
-  sortKey: SortKey;
-  sort: SortKey;
-  dir: SortDir;
-  onSort: (key: SortKey) => void;
-}) {
-  const active = sort === sortKey;
-  return (
-    <th className="px-3 py-2 font-medium" aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
-      <button
-        type="button"
-        onClick={() => onSort(sortKey)}
-        className={`inline-flex items-center gap-1 hover:text-ink ${active ? "text-ink" : ""}`}
-      >
-        {label}
-        <span aria-hidden className={active ? "" : "opacity-0"}>
-          {dir === "asc" && active ? "↑" : "↓"}
-        </span>
-      </button>
-    </th>
-  );
 }
 
 type Dialog = { mode: "add" } | { mode: "edit"; title: CinemaTitle; isNew: boolean } | null;
@@ -124,7 +101,6 @@ export default function CinemaKindPage() {
   const [viewState, setViewState] = useStoredState<{ view: "table" | "posters" }>(`olivia.cinema.${params.kind}.view`, { view: "table" });
   const view = viewState.view;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -137,24 +113,6 @@ export default function CinemaKindPage() {
     running: false,
   });
   const fileRef = useRef<HTMLInputElement>(null);
-  const moreRef = useRef<HTMLDivElement>(null);
-
-  // The More menu closes on a click outside it and on Escape, like any menu.
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [moreOpen]);
 
   const mine = useMemo(() => (meta ? items.filter((t) => t.kind === meta.kind) : []), [items, meta]);
   // A title opened from global search (?open=<id>).
@@ -191,10 +149,8 @@ export default function CinemaKindPage() {
 
   const visible = useMemo(() => sortTitles(mine.filter((t) => matches(t)), sort, sortDir), [mine, matches, sort, sortDir]);
   // A long list draws its first hundred, then a hundred more at a time; changing a filter or the sort starts over.
-  const listKey = JSON.stringify([f, sort, sortDir]);
-  const [more, setMore] = useState({ key: listKey, n: PAGE });
-  const limit = more.key === listKey ? more.n : PAGE;
-  const shown = visible.slice(0, limit);
+  const paged = usePaged(visible, JSON.stringify([f, sort, sortDir]));
+  const shown = paged.shown;
   // The filters behind the Filters button, each shown as a chip you can remove when it's on.
   const activeExtra = [
     genre ? { label: tr("Genre: {v}", { v: genre }), clear: { genre: "" } } : null,
@@ -315,13 +271,8 @@ export default function CinemaKindPage() {
     setFill((f) => ({ ...f, running: false, open: false }));
   }
 
-  const chip = (active: boolean) =>
-    `inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-      active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"
-    }`;
-  // A select in the Filters panel turns dark while it narrows the list, like a chip that's on.
-  const pickClass = (active: boolean) =>
-    `rounded-full border px-3 py-1 text-xs ${active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2"}`;
+  const chip = listChip;
+  const pickClass = listPick;
 
   return (
     <div className="space-y-4">
@@ -333,27 +284,15 @@ export default function CinemaKindPage() {
         </div>
         <div className="flex items-center gap-2">
           {/* Import, export and TMDB fill are occasional: one menu, so "Add" is the only button that asks for attention. */}
-          <div ref={moreRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setMoreOpen((o) => !o)}
-              aria-expanded={moreOpen}
-              aria-haspopup="menu"
-              className={investingToolbarBtn}
-              title={tmdbEnabled && missingTmdb ? tr("{n} without TMDB details", { n: missingTmdb }) : undefined}
-            >
-              {importing ? tr("Reading…") : tr("More")}
-              {tmdbEnabled && missingTmdb ? <span className="ml-1.5 tabular-nums text-subtle">{missingTmdb}</span> : null}
-              <ChevronIcon className={`${inlineIcon} ml-1 transition-transform ${moreOpen ? "-rotate-90" : "rotate-90"}`} />
-            </button>
-            {moreOpen ? (
-              <div role="menu" className="absolute right-0 z-20 mt-1.5 w-56 rounded-xl border border-black/10 bg-white p-1 shadow-pop">
+          <MoreMenu label={importing ? tr("Reading…") : undefined} count={tmdbEnabled && missingTmdb ? missingTmdb : undefined} title={tmdbEnabled && missingTmdb ? tr("{n} without TMDB details", { n: missingTmdb }) : undefined}>
+            {(close) => (
+              <>
                 <button
                   type="button"
                   role="menuitem"
                   disabled={importing}
                   onClick={() => {
-                    setMoreOpen(false);
+                    close();
                     fileRef.current?.click();
                   }}
                   className={menuItem}
@@ -365,7 +304,7 @@ export default function CinemaKindPage() {
                   role="menuitem"
                   disabled={!visible.length}
                   onClick={() => {
-                    setMoreOpen(false);
+                    close();
                     downloadCsv(visible, `${meta.slug}-${new Date().toISOString().slice(0, 10)}.csv`);
                   }}
                   className={menuItem}
@@ -379,7 +318,7 @@ export default function CinemaKindPage() {
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setMoreOpen(false);
+                      close();
                       setFill((x) => ({ ...x, open: true }));
                     }}
                     className={menuItem}
@@ -388,9 +327,9 @@ export default function CinemaKindPage() {
                     {missingTmdb ? <span className="tabular-nums text-subtle">{missingTmdb}</span> : null}
                   </button>
                 ) : null}
-              </div>
-            ) : null}
-          </div>
+              </>
+            )}
+          </MoreMenu>
           <input
             ref={fileRef}
             type="file"
@@ -421,7 +360,7 @@ export default function CinemaKindPage() {
         >
           <span>{notice.text}</span>
           <button type="button" onClick={() => setNotice(null)} aria-label={tr("Dismiss")} className="opacity-60 hover:opacity-100">
-            ×
+            <CloseIcon className="h-4 w-4" />
           </button>
         </p>
       ) : null}
@@ -492,7 +431,7 @@ export default function CinemaKindPage() {
             onChange={(e) => setFilters({ q: e.target.value })}
             placeholder={tr("Search title, actor, studio…")}
             aria-label={tr("Search title, actor, studio…")}
-            className="w-full rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-base outline-none focus:border-black/25 sm:w-60 sm:text-xs"
+            className={listSearch}
           />
           <div className={`${scrollRow} sm:contents`}>
             <button type="button" onClick={() => setFilters({ status: "all" })} className={chip(status === "all")} aria-pressed={status === "all"}>
@@ -503,17 +442,7 @@ export default function CinemaKindPage() {
                 {tr(s.label)} <span className="ml-1 tabular-nums opacity-60">{statusCounts.get(s.value) ?? 0}</span>
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => setFiltersOpen((o) => !o)}
-              aria-expanded={filtersOpen}
-              aria-controls="kind-filters"
-              className={chip(filtersOpen)}
-            >
-              <FilterIcon className={`${inlineIcon} mr-1`} />
-              {tr("Filters")}
-              {activeExtra.length ? <span className="ml-1 tabular-nums opacity-60">{activeExtra.length}</span> : null}
-            </button>
+            <FiltersToggle open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} active={activeExtra.length} controls="kind-filters" />
           </div>
           <span className="ml-auto flex items-center gap-2">
             <select
@@ -522,7 +451,7 @@ export default function CinemaKindPage() {
                 const key = e.target.value as SortKey;
                 setSortState({ key, dir: defaultDir(key) });
               }}
-              className="rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-ink-2"
+              className={listSortSelect}
               aria-label={tr("Sort by")}
             >
               {SORTS.map((s) => (
@@ -531,16 +460,7 @@ export default function CinemaKindPage() {
                 </option>
               ))}
             </select>
-            {/* Posters and phones have no column headers to click: the direction lives here too. */}
-            <button
-              type="button"
-              onClick={() => setSortState({ key: sort, dir: sortDir === "asc" ? "desc" : "asc" })}
-              className="rounded-full border border-black/10 bg-white px-2.5 py-1 text-xs text-ink-2 hover:bg-surface"
-              aria-label={sortDir === "asc" ? tr("Ascending: tap for descending") : tr("Descending: tap for ascending")}
-              title={sortDir === "asc" ? tr("Ascending: tap for descending") : tr("Descending: tap for ascending")}
-            >
-              {sortDir === "asc" ? "↑" : "↓"}
-            </button>
+            <SortDirButton dir={sortDir} onFlip={() => setSortState({ key: sort, dir: sortDir === "asc" ? "desc" : "asc" })} />
             <span className="inline-flex rounded-full border border-black/10 bg-white p-0.5">
               {(["table", "posters"] as const).map((v) => (
                 <button
@@ -558,7 +478,7 @@ export default function CinemaKindPage() {
         </div>
 
         {filtersOpen ? (
-          <div id="kind-filters" className="flex flex-wrap items-center gap-2 rounded-2xl border border-black/5 bg-surface p-3">
+          <FiltersPanel id="kind-filters">
             {genres.length ? (
               <select value={genre} onChange={(e) => setFilters({ genre: e.target.value })} className={pickClass(!!genre)} aria-label={tr("Genre")}>
                 <option value="">{tr("All genres")}</option>
@@ -604,28 +524,15 @@ export default function CinemaKindPage() {
                 {tr("New seasons")} <span className="ml-1 tabular-nums opacity-60">{behindCount}</span>
               </button>
             ) : null}
-          </div>
+          </FiltersPanel>
         ) : null}
 
         {anyFilter ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {activeExtra.map((x) => (
-              <button
-                key={x.label}
-                type="button"
-                onClick={() => setFilters(x.clear)}
-                className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-deep hover:bg-accent-light"
-                aria-label={tr("Remove filter {v}", { v: x.label })}
-              >
-                {x.label}
-                <CloseIcon className="h-3 w-3" />
-              </button>
-            ))}
-            <span className="text-xs tabular-nums text-muted">{tr("{n} shown", { n: visible.length })}</span>
-            <button type="button" onClick={() => setFilters(NO_FILTERS)} className="text-xs font-medium text-accent hover:underline">
-              {tr("Clear all")}
-            </button>
-          </div>
+          <ActiveFilters
+            filters={activeExtra.map((x) => ({ label: x.label, clear: () => setFilters(x.clear) }))}
+            shown={visible.length}
+            onClearAll={() => setFilters(NO_FILTERS)}
+          />
         ) : null}
       </div>
 
@@ -790,14 +697,7 @@ export default function CinemaKindPage() {
         </ul>
       )}
 
-      {isLoaded && visible.length > shown.length ? (
-        <div className="flex flex-col items-center gap-1 pt-2">
-          <button type="button" onClick={() => setMore({ key: listKey, n: limit + PAGE })} className={investingToolbarBtn}>
-            {tr("Show more")}
-          </button>
-          <span className="text-xs tabular-nums text-subtle">{tr("{shown} of {total}", { shown: shown.length, total: visible.length })}</span>
-        </div>
-      ) : null}
+      <ShowMore shown={shown.length} total={visible.length} onMore={paged.showMore} />
 
       {dialog?.mode === "add" ? (
         <AddDialog

@@ -100,6 +100,20 @@ class Defaults(unittest.TestCase):
         conn, _ = run("investing", rows)
         self.assertEqual(len(conn.sql), 2)  # Dashboard -> Overview, Total -> Net worth; "My money" stays
 
+    def test_finance_becomes_operations_and_activities_goes(self):
+        rows = [r if r[3] != "operations" else (r[0], r[1], "Finance", "finance", r[4]) for r in rows_for("investing")]
+        rows.append((99, 7, "Activities", "activities", 999))
+        conn, changed = run("investing", rows)
+        self.assertTrue(changed)
+        self.assertEqual(
+            conn.sql,
+            [
+                "UPDATE subcategories SET name = 'Operations', slug = 'operations' WHERE id = %s",
+                "DELETE FROM subcategories WHERE id = %s",
+            ],
+        )
+        self.assertEqual(conn.inserted, [])
+
     def test_rows_without_an_order_get_one(self):
         conn, changed = run("life", rows_for("life", order=0))
         self.assertTrue(changed)

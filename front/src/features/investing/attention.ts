@@ -45,7 +45,7 @@ export function attentionItems(x: AttentionInput, t: T): AttentionItem[] {
       kind: "warn",
       title: t("Fees are {v}% of deposits — your limit is {max}%", { v: x.feesPct.toFixed(2), max: r.max_fees_pct }),
       detail: t("Refill, buy and sell commissions together."),
-      href: "/investing/finance",
+      href: "/investing/operations?tab=funding",
     });
   }
 
@@ -54,7 +54,7 @@ export function attentionItems(x: AttentionInput, t: T): AttentionItem[] {
       id: "return",
       kind: "warn",
       title: t("Annualized return is {v}% — below your {min}% minimum", { v: x.xirrPct.toFixed(1), min: r.min_annual_return_pct }),
-      href: "/investing/finance",
+      href: "/investing/operations?tab=funding",
     });
   }
 
@@ -178,11 +178,11 @@ export function attentionItems(x: AttentionInput, t: T): AttentionItem[] {
       kind: "todo",
       title: t("Enter your broker cash balance"),
       detail: t("Until then, returns ignore uninvested cash."),
-      href: "/investing/finance",
+      href: "/investing/operations?tab=funding",
     });
   }
   if (!x.hasDividends) {
-    out.push({ id: "dividends-setup", kind: "todo", title: t("Record dividends you've received"), href: "/investing/finance" });
+    out.push({ id: "dividends-setup", kind: "todo", title: t("Record dividends you've received"), href: "/investing/operations?tab=funding" });
   }
 
   const order: Record<AttentionKind, number> = { warn: 0, opportunity: 1, event: 2, todo: 3 };

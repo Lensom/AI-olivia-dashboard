@@ -86,8 +86,7 @@ _DEFAULTS: dict[str, list[tuple[str, str]]] = {
         ("Portfolio", "table"),
         ("Watchlist", "picking"),
         ("Calendar", "calendar"),
-        ("Finance", "finance"),
-        ("Activities", "activities"),
+        ("Operations", "operations"),
         ("Analytics", "analytics"),
         ("Crypto", "crypto"),
         ("Net worth", "total"),
@@ -167,6 +166,14 @@ def _ensure_defaults(conn: Connection, *, user_id: int, category_id: int, slug: 
             if row and row[2] in old_names:
                 conn.execute("UPDATE subcategories SET name = %s WHERE id = %s", (new_name, row[0]))
                 changed = True
+    if slug == "investing" and "operations" not in by_slug and "finance" in by_slug:
+        # Finance and Activities became one page, Operations: the Finance entry takes its name and keeps its place.
+        conn.execute("UPDATE subcategories SET name = 'Operations', slug = 'operations' WHERE id = %s", (by_slug["finance"][0],))
+        by_slug["operations"] = by_slug.pop("finance")
+        changed = True
+    if slug == "investing" and "activities" in by_slug:
+        conn.execute("DELETE FROM subcategories WHERE id = %s", (by_slug.pop("activities")[0],))
+        changed = True
     if slug == "cinematography" and "series" not in by_slug and "tv-shows" in by_slug:
         # "TV shows" used to be the series page: it becomes "Series", and tv-shows is now for TV shows proper.
         conn.execute("UPDATE subcategories SET name = 'Series', slug = 'series' WHERE id = %s", (by_slug["tv-shows"][0],))

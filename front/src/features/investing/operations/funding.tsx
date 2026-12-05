@@ -153,7 +153,7 @@ function FeesByDate({ rows, isOverride }: { rows: FeeRow[]; isOverride: boolean 
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted">
-              {tr("Every fee with its date: deposit fees, buy and sell commissions from Activities, fees outside the broker, margin interest. In USD.")}
+              {tr("Every fee with its date: deposit fees, buy and sell commissions from Trades, fees outside the broker, margin interest. In USD.")}
             </p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("Filter fees by year")}>
               {(["all", ...years] as const).map((y) => (
@@ -223,7 +223,7 @@ function FeesByDate({ rows, isOverride }: { rows: FeeRow[]; isOverride: boolean 
   );
 }
 
-export default function InvestingFinancePage() {
+export function FundingTab() {
   // Deposits come from Freedom24: the table is read-only; the operating-expenses override stays yours.
   const {
     refills,
@@ -329,10 +329,10 @@ export default function InvestingFinancePage() {
       <p className="text-sm text-muted">
         {tr("Account refills (deposits), commissions, and performance vs. current portfolio value. Purchases and sales:")}{" "}
         <Link
-          href="/investing/activities"
+          href="/investing/operations?tab=trades"
           className="font-medium text-ink-2 underline decoration-black/15 underline-offset-2 hover:text-ink"
         >
-          {tr("Activities")}
+          {tr("Trades")}
         </Link>
         .
       </p>
@@ -588,7 +588,7 @@ export default function InvestingFinancePage() {
               <div className="mt-3 rounded-xl border border-black/5 bg-surface p-3">
                 <label className="block text-xs font-medium text-muted">{tr("Operating expenses override, $")}</label>
                 <p className="mt-0.5 text-[11px] text-subtle">
-                  {tr("Leave empty to use all fees: refill commissions plus buy and sell commissions from Activities. Set a total only to match another source (e.g. a broker statement).")}
+                  {tr("Leave empty to use all fees: refill commissions plus buy and sell commissions from Trades. Set a total only to match another source (e.g. a broker statement).")}
                 </p>
                 <input
                   value={operatingExpensesUsd}
@@ -607,7 +607,7 @@ export default function InvestingFinancePage() {
             <article className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5 lg:col-span-2">
               <h3 className="text-sm font-semibold text-ink">{tr("Deposits vs buys")}</h3>
               <p className="mt-1 text-xs text-muted">
-                {tr("Where topped-up money went each year (buys and sales from Activities, in USD). Unspent = running topped − bought + sold − trade fees: cash not yet in positions.")}
+                {tr("Where topped-up money went each year (buys and sales from Trades, in USD). Unspent = running topped − bought + sold − trade fees: cash not yet in positions.")}
               </p>
               <div className={`${investingTableScrollWrap} mt-4`}>
                 <table className="stack-table w-full min-w-[640px] border-collapse text-left text-sm tabular-nums">

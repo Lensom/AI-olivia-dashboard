@@ -82,6 +82,10 @@ export const COMMON: Record<string, string | string[]> = {
 
   // Tasks
   "Task manager": "Менеджер завдань",
+  "Country: {v}": "Країна: {v}",
+  "Set where you live to filter places for a weekend.": "Вкажіть, де ви живете, щоб бачити місця на вихідні.",
+  "Category: {v}": "Категорія: {v}",
+  "All categories": "Усі категорії",
   "{n} in progress": "у роботі: {n}",
   "{n} on hold": "на паузі: {n}",
   "{n} in focus": "у фокусі: {n}",

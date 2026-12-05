@@ -79,7 +79,7 @@ The search box in the header (between the logo and the EN / UA switch; an icon o
 
 `/investing` opens **Overview**, which starts with **Needs attention**: rules you've broken (fees over your limit, return under your minimum, ETF share out of range, a position over its cap, holdings or net-worth groups drifting from target), opportunities (a stock in its buy zone, idle broker cash) and to-dos (record this month on Net worth, enter broker cash, record dividends). Each item links to the page that fixes it; the limits are editable under **Thresholds**.
 
-The menu groups the pages: Overview, Portfolio, Watchlist and Calendar; then Finance, Activities and Analytics; then Crypto and Net worth; then Notes, and your own pages last. **Investing pages** (`/investing/pages`, the button next to the Stocks tabs) shows every page as a tile with a live figure. **Reorder** there lets you drag tiles (or use arrows) to change the order inside each group, for the menu and the Stocks tabs alike; you can also add custom pages there. Page names, links and groups are defined once in `front/src/features/investing/nav.ts`.
+The menu groups the pages: Overview, Portfolio, Watchlist and Calendar; then Operations and Analytics; then Crypto and Net worth; then Notes, and your own pages last. **Investing pages** (`/investing/pages`, the button next to the Stocks tabs) shows every page as a tile with a live figure. **Reorder** there lets you drag tiles (or use arrows) to change the order inside each group, for the menu and the Stocks tabs alike; you can also add custom pages there. Page names, links and groups are defined once in `front/src/features/investing/nav.ts`.
 
 ### Net worth (`/investing/total`)
 
@@ -95,9 +95,8 @@ Net worth in one number, replacing a monthly spreadsheet:
 |---|---|---|
 | **Overview** | `/investing/dashboard` | Portfolio value and today's change; total return against money actually deposited; realized P&L; dividend income and beta. Heatmap (size = weight, color = today's move), today's movers, winners and losers, allocation by holding and industry, concentration risk, rebalance-to-target suggestions, capital history. |
 | **Portfolio** | `/investing/holdings` | Holdings table with View/Edit modes, sorting, search, filters (winners, losers, off target) and totals. Expand a row for cost basis, buy/trim to target and Yahoo/Finviz links. **Import XLSX** and **Autofill names & industry**. |
-| **Finance** | `/investing/finance` | Deposits and all fees (refill + buy + sell commissions); net gain, annualized (XIRR) return, fees as % of deposits; current-year pace; **broker cash** (any currency, counted in current value, returns and XIRR) and a **dividends log** (gross, tax withheld, net USD at the payment date's rate; last 12 months vs the yield estimate); yearly summary; deposits vs buys. |
 | **Allocation rules** | `/investing/picking` | Buckets (ETF / REIT / Fund, Value / Blue chips) with their target share and position limit checked against the portfolio. Each stock gets a **Strong buy / May buy / Wait** signal from your buy zones, upside to price goals, and **Autofill fundamentals** (P/E, EPS, beta, yield). |
-| **Activities** | `/investing/activities` | One trade log (newest first) with View/Edit modes, search, buy/sell and year filters, a summary of what's shown (repeated as a totals row under the log), the first 100 trades with **Show more**, a per-ticker breakdown and yearly totals. **Import XLSX** from a broker export. |
+| **Operations** | `/investing/operations` | Two tabs; the old `/investing/activities` and `/investing/finance` redirect here, `?tab=funding` opens the second, and the tab you last had open is remembered. **Trades**: One trade log (newest first) with View/Edit modes, search, buy/sell and year filters, a summary of what's shown (repeated as a totals row under the log), the first 100 trades with **Show more**, a per-ticker breakdown and yearly totals. **Import XLSX** from a broker export. **Deposits & fees**: Deposits and all fees (refill + buy + sell commissions); net gain, annualized (XIRR) return, fees as % of deposits; current-year pace; **broker cash** (any currency, counted in current value, returns and XIRR) and a **dividends log** (gross, tax withheld, net USD at the payment date's rate; last 12 months vs the yield estimate); yearly summary; deposits vs buys. |
 | **Analytics** | `/investing/analytics` | Yearly return vs the S&P 500 (SPY, dividends reinvested), value vs money invested, a year-by-year table, risk & income by holding (beta contribution, dividend income) and trading results by year. |
 | **Calendar** | `/investing/calendar` | Earnings reports (before the open / after the close) and ex-dividend dates for holdings and the watchlist, grouped by day. Dividends expected in the next 30 days and 12 months for your shares, and dividend income by month. Dates come from Finviz. Future ex-dates are projected from each ticker's Yahoo dividend history and marked "≈ estimated". Holdings' events in the coming week also show in **Needs attention**. |
 | **Notes** | `/investing/notes` | Investing rules with autosave, Write/Preview, and a panel of live numbers (ETF share, fees %, XIRR, largest position) to check the rules against. |
@@ -130,9 +129,9 @@ On **Portfolio**, click **Import XLSX** and choose a `.xlsx` or `.csv` file. The
 - Nothing is saved until you press **Save**. Imports, autofill and manual edits all stay unsaved until then. An amber banner and a warning when closing the tab protect unsaved changes.
 - The old binary `.xls` format isn't supported; save the file as `.xlsx` first.
 
-### Importing trades (Activities)
+### Importing trades (Operations → Trades)
 
-On **Activities**, click **Import XLSX** and choose a broker trade export with these columns:
+On **Operations → Trades**, click **Import XLSX** and choose a broker trade export with these columns:
 
 | Trade# | Order# | Time | Ticker | Direction | Price | Quantity | Amount | Fee | Profit |
 |---|---|---|---|---|---|---|---|---|---|
@@ -185,7 +184,7 @@ Books, comics, manga and magazines, replacing the Notion reading table. The cate
 
 ## Features: Life
 
-The **Life** category (slug `life`, `/life`) holds its pages in three groups, in the tabs and the menu alike: what you do day to day (**Tasks**, **Plans**, **Improvements**), **Career**, then the long lists (**Purchases**, **Collecting**, **Must visit**, **Games**). Pages of your own follow as a fourth group. `/life` opens Tasks, and the old `/tasks` and `/games` addresses redirect. Each page is headed by its tab name with where things stand underneath (tasks in progress, goals done this year, places still to visit, applications sent…), and new vacancies worth a look show as a number on the Career tab. The pages are created as Life's default subcategories (`back/app/categories/router.py`, `front/src/features/life/nav.ts`). On Home, the Life card shows tasks to do, in progress, and games finished this year.
+The **Life** category (slug `life`, `/life`) holds its pages in three groups, in the tabs and the menu alike: what you do day to day (**Tasks**, **Plans**, **Improvements**), **Career**, then the long lists (**Purchases**, **Collecting**, **Must visit**, **Games**). Pages of your own follow as a fourth group. `/life` opens Tasks, and the old `/tasks` and `/games` addresses redirect. Each page is headed by its tab name with where things stand underneath (tasks in progress, goals done this year, places still to visit, applications sent…), and new vacancies worth a look show as a number on the Career tab. Improvements, Purchases and Must visit remember their search, filters and sort between visits, and keep the filters in the address. The pages are created as Life's default subcategories (`back/app/categories/router.py`, `front/src/features/life/nav.ts`). On Home, the Life card shows tasks to do, in progress, and games finished this year.
 
 ### Pages (hidden for now)
 
@@ -239,7 +238,9 @@ What you plan to buy and what you bought at `/life/purchases`, in lists (General
 
 - Each list shows what's still to buy first, with its planned price; the bought ones are folded under **Bought N** and show what you paid, with how far that was from the plan. A list with everything bought just says so.
 - Tick an item by its circle; tap its title to edit it (price, link, category; the store and note behind **Store and note**). The **⋯** of a list renames it in place, sets the currency for new items, moves it or deletes it.
-- The strip on top sums what's spent, what's still to buy and what you saved against the plan, per currency and in one currency at NBU rates.
+- The strip on top sums what's spent, what's still to buy and what you saved against the plan, per currency and in one currency at NBU rates. Still to buy includes what Collecting has left to buy.
+- Search, **All / To buy / Bought** and **Filters** (by category) sit above the lists; a filter that's on shows as a chip, with **Clear all**. They're remembered and kept in the address (global search opens the page with `?q=`).
+- **From Collecting** under the lists shows what Collecting still has to buy (the edition or volume, its line and category, price and link), read-only, with a link to edit it there.
 
 One document per account (`GET/PUT /life/purchases`); **Import JSON** reads a Notion export.
 
@@ -247,7 +248,7 @@ One document per account (`GET/PUT /life/purchases`); **Import JSON** reads a No
 
 Places and events at `/life/places`, in categories (masterpieces, architecture, nature, cities, festivals…), each with a picture and a one-line description from Wikipedia (the Ukrainian one on the Ukrainian page).
 
-- Every place is a big picture in its category, visited or not. The circle on a picture marks it visited (this year); a visited one shows a green **✓ year** mark instead, which opens its panel. The **Where next / Been there** filter shows one or the other. Only the year of a visit is kept, not a date or a diary.
+- Every place is a big picture in its category, visited or not. The circle on a picture marks it visited (this year); a visited one shows a green **✓ year** mark instead, which opens its panel. The **Where next / Been there** filter shows one or the other. Search, that filter, the sort and Cards / Map are always on view; country and **For a weekend** wait behind **Filters**, and the categories have their own row of chips. Filters, sort and view are remembered, and the filters are kept in the address. Only the year of a visit is kept, not a date or a diary.
 - Tap a place for its panel: the big picture, Wikipedia's description and link, the distance from home, and whether and in which year you went. **Edit** there changes the name, location, category, picture or note, or deletes it.
 - **Where I live** (an English Wikipedia article, such as *Amsterdam*) gives each place its distance as the crow flies, a **Closest first** sort and a **For a weekend** filter: places within 500 km.
 - The strip on top counts visited places and your countries (**Mark all my countries** for the ones not on the list). **Maybe add to the list** is folded into one line; open it for ideas, and ask AI for ones that suit your list.

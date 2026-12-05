@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
       { source: "/cinematography/franchises", destination: "/cinematography/achievements#franchises", permanent: false },
       // Investing has no home page of its own: it opens on Overview, and the page list lives at /investing/pages.
       { source: "/investing", destination: "/investing/dashboard", permanent: false },
+      // Finance and Activities became the two tabs of Operations.
+      { source: "/investing/activities", destination: "/investing/operations", permanent: false },
+      { source: "/investing/finance", destination: "/investing/operations?tab=funding", permanent: false },
     ];
   },
 };

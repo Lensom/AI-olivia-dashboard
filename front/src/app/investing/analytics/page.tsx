@@ -342,7 +342,7 @@ export default function InvestingAnalyticsPage() {
             <p className="mt-2 text-[11px] leading-relaxed text-subtle">
               {tr("Your return per year treats that year’s deposits as made on Jan 1 (same as the 1Y column in Capital entries on Overview).")}{" "}
               {firstYearPartial ? tr("{year} is a partial year (you started mid-year), so the cards above leave it out.", { year: firstYearPartial }) + " " : ""}
-              * {tr("Year to date uses current holdings plus broker cash (enter it on Finance).")}
+              * {tr("Year to date uses current holdings plus broker cash (enter it under Operations).")}
             </p>
           </CollapsibleCard>
         </>
@@ -435,8 +435,8 @@ export default function InvestingAnalyticsPage() {
           hint={
             <>
               {tr("Profit locked in by selling, and what trades cost.")}{" "}
-              <Link href="/investing/activities" className="underline decoration-black/15 underline-offset-2">
-                {tr("Activities")} →
+              <Link href="/investing/operations?tab=trades" className="underline decoration-black/15 underline-offset-2">
+                {tr("Trades")} →
               </Link>
             </>
           }

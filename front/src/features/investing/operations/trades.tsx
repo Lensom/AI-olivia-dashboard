@@ -66,7 +66,7 @@ const chip = (active: boolean) =>
     active ? "bg-ink text-paper" : "border border-black/10 bg-white text-ink-2 hover:bg-surface",
   ].join(" ");
 
-export default function InvestingActivitiesPage() {
+export function TradesTab() {
   const {
     activities,
     activitiesSummary,

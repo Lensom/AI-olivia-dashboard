@@ -11,9 +11,8 @@ const PAGES: Record<string, Omit<InvestingNavItem, "slug">> = {
   total: { label: "Net worth", href: "/investing/total" },
   dashboard: { label: "Overview", href: "/investing/dashboard" },
   table: { label: "Portfolio", href: "/investing/holdings" },
-  finance: { label: "Finance", href: "/investing/finance" },
   picking: { label: "Watchlist", href: "/investing/picking" },
-  activities: { label: "Activities", href: "/investing/activities" },
+  operations: { label: "Operations", href: "/investing/operations" },
   analytics: { label: "Analytics", href: "/investing/analytics" },
   calendar: { label: "Calendar", href: "/investing/calendar" },
   notes: { label: "Notes", href: "/investing/notes" },
@@ -27,7 +26,7 @@ const PAGES: Record<string, Omit<InvestingNavItem, "slug">> = {
  */
 const GROUPS: readonly (readonly string[])[] = [
   ["dashboard", "table", "picking", "calendar"],
-  ["finance", "activities", "analytics"],
+  ["operations", "analytics"],
   ["crypto", "total"],
   ["notes"],
 ];

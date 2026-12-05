@@ -2,10 +2,27 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckIcon, ChevronIcon, CloseIcon, FilterIcon, inlineIcon } from "@/components/layout/icons";
+import { useMemo, useRef, useState } from "react";
+import { CheckIcon, CloseIcon, inlineIcon } from "@/components/layout/icons";
 import { NO_LIBRARY_FILTERS, useLibraryFilters } from "@/features/library/kind-filters";
 import { useStoredState } from "@/features/shared/url-filters";
+import {
+  ActiveFilters,
+  FiltersPanel,
+  FiltersToggle,
+  listChip,
+  listPick,
+  listSearch,
+  listSortSelect,
+  MoreMenu,
+  menuItem,
+  ShowMore,
+  SortDirButton,
+  SortHeader,
+  usePaged,
+  type SortDir,
+} from "@/features/shared/list-page";
+
 import { errorText } from "@/features/cinema/title-dialog";
 import { Poster, Tags } from "@/features/cinema/ui";
 import { AddBookDialog } from "@/features/library/add-dialog";
@@ -45,14 +62,6 @@ const SORTS: { value: SortKey; label: string }[] = [
   { value: "added", label: "Recently added" },
 ];
 
-type SortDir = "asc" | "desc";
-
-/** Rows drawn at first, and added by each "Show more". */
-const PAGE = 100;
-
-const menuItem =
-  "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink-2 hover:bg-surface disabled:text-faint disabled:hover:bg-transparent";
-
 /** The direction a sort starts in: best scores and newest dates first, titles and authors A–Z. A second click flips it. */
 const defaultDir = (key: SortKey): SortDir => (key === "title" || key === "author" ? "asc" : "desc");
 
@@ -87,21 +96,6 @@ function sortItems(list: LibraryItem[], key: SortKey, dir: SortDir): LibraryItem
   });
 }
 
-/** A column header that sorts the table by its column; clicking it again flips the direction. */
-function SortHeader({ label, sortKey, sort, dir, onSort }: { label: string; sortKey: SortKey; sort: SortKey; dir: SortDir; onSort: (key: SortKey) => void }) {
-  const active = sort === sortKey;
-  return (
-    <th className="px-3 py-2 font-medium" aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
-      <button type="button" onClick={() => onSort(sortKey)} className={`inline-flex items-center gap-1 hover:text-ink ${active ? "text-ink" : ""}`}>
-        {label}
-        <span aria-hidden className={active ? "" : "opacity-0"}>
-          {dir === "asc" && active ? "↑" : "↓"}
-        </span>
-      </button>
-    </th>
-  );
-}
-
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 const sameBook = (a: LibraryItem, b: LibraryItem) =>
   a.kind === b.kind && norm(a.title) === norm(b.title) && (!a.authors.length || !b.authors.length || norm(a.authors[0]) === norm(b.authors[0]));
@@ -127,31 +121,12 @@ export default function LibraryKindPage() {
   const [viewState, setViewState] = useStoredState<{ view: "table" | "covers" }>(`olivia.library.${params.kind}.view`, { view: "table" });
   const view = viewState.view;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [importing, setImporting] = useState(false);
   const [fill, setFill] = useState({ open: false, replace: false, done: 0, total: 0, running: false });
   const fileRef = useRef<HTMLInputElement>(null);
-
-  // The More menu closes on a click outside it and on Escape, like any menu.
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [moreOpen]);
 
   const mine = useMemo(() => (meta ? items.filter((t) => t.kind === meta.kind) : []), [items, meta]);
   // A book opened from global search (?open=<id>).
@@ -186,10 +161,8 @@ export default function LibraryKindPage() {
 
   const visible = useMemo(() => sortItems(mine.filter((t) => matches(t)), sort, sortDir), [mine, matches, sort, sortDir]);
   // A long list draws its first hundred, then a hundred more at a time; changing a filter or the sort starts over.
-  const listKey = JSON.stringify([f, sort, sortDir]);
-  const [more, setMore] = useState({ key: listKey, n: PAGE });
-  const limit = more.key === listKey ? more.n : PAGE;
-  const shown = visible.slice(0, limit);
+  const paged = usePaged(visible, JSON.stringify([f, sort, sortDir]));
+  const shown = paged.shown;
   // The filters behind the Filters button, each shown as a chip you can remove when it's on.
   const activeExtra = [
     genre ? { label: tr("Genre: {v}", { v: genre }), clear: { genre: "" } } : null,
@@ -298,13 +271,8 @@ export default function LibraryKindPage() {
     setFill((f) => ({ ...f, running: false, open: false }));
   }
 
-  const chip = (active: boolean) =>
-    `inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-      active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"
-    }`;
-  // A select in the Filters panel turns dark while it narrows the list, like a chip that's on.
-  const pickClass = (active: boolean) =>
-    `rounded-full border px-3 py-1 text-xs ${active ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2"}`;
+  const chip = listChip;
+  const pickClass = listPick;
 
   return (
     <div className="space-y-4">
@@ -316,27 +284,15 @@ export default function LibraryKindPage() {
         </div>
         <div className="flex items-center gap-2">
           {/* Import and the catalogue fill are occasional: one menu, so "Add" is the only button that asks for attention. */}
-          <div ref={moreRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setMoreOpen((o) => !o)}
-              aria-expanded={moreOpen}
-              aria-haspopup="menu"
-              className={investingToolbarBtn}
-              title={unmatched ? tr("{n} without covers or details", { n: unmatched }) : undefined}
-            >
-              {importing ? tr("Reading…") : tr("More")}
-              {unmatched ? <span className="ml-1.5 tabular-nums text-subtle">{unmatched}</span> : null}
-              <ChevronIcon className={`${inlineIcon} ml-1 transition-transform ${moreOpen ? "-rotate-90" : "rotate-90"}`} />
-            </button>
-            {moreOpen ? (
-              <div role="menu" className="absolute right-0 z-20 mt-1.5 w-60 rounded-xl border border-black/10 bg-white p-1 shadow-pop">
+          <MoreMenu label={importing ? tr("Reading…") : undefined} count={unmatched ? unmatched : undefined} title={unmatched ? tr("{n} without covers or details", { n: unmatched }) : undefined}>
+            {(close) => (
+              <>
                 <button
                   type="button"
                   role="menuitem"
                   disabled={importing}
                   onClick={() => {
-                    setMoreOpen(false);
+                    close();
                     fileRef.current?.click();
                   }}
                   className={menuItem}
@@ -348,7 +304,7 @@ export default function LibraryKindPage() {
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setMoreOpen(false);
+                      close();
                       setFill((x) => ({ ...x, open: true }));
                     }}
                     className={menuItem}
@@ -357,9 +313,9 @@ export default function LibraryKindPage() {
                     {unmatched ? <span className="tabular-nums text-subtle">{unmatched}</span> : null}
                   </button>
                 ) : null}
-              </div>
-            ) : null}
-          </div>
+              </>
+            )}
+          </MoreMenu>
           <input
             ref={fileRef}
             type="file"
@@ -459,7 +415,7 @@ export default function LibraryKindPage() {
             onChange={(e) => setFilters({ q: e.target.value })}
             placeholder={tr("Search title, author, genre…")}
             aria-label={tr("Search title, author, genre…")}
-            className="w-full rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-base outline-none focus:border-black/25 sm:w-60 sm:text-xs"
+            className={listSearch}
           />
           <div className={`${scrollRow} sm:contents`}>
             <button type="button" onClick={() => setFilters({ status: "all" })} className={chip(status === "all")} aria-pressed={status === "all"}>
@@ -470,17 +426,7 @@ export default function LibraryKindPage() {
                 {tr(s.label)} <span className="ml-1 tabular-nums opacity-60">{statusCounts.get(s.value) ?? 0}</span>
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => setFiltersOpen((o) => !o)}
-              aria-expanded={filtersOpen}
-              aria-controls="kind-filters"
-              className={chip(filtersOpen)}
-            >
-              <FilterIcon className={`${inlineIcon} mr-1`} />
-              {tr("Filters")}
-              {activeExtra.length ? <span className="ml-1 tabular-nums opacity-60">{activeExtra.length}</span> : null}
-            </button>
+            <FiltersToggle open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} active={activeExtra.length} controls="kind-filters" />
           </div>
           <span className="ml-auto flex items-center gap-2">
             <select
@@ -489,7 +435,7 @@ export default function LibraryKindPage() {
                 const key = e.target.value as SortKey;
                 setSortState({ key, dir: defaultDir(key) });
               }}
-              className="rounded-full border border-black/10 bg-white px-3 py-1 text-xs text-ink-2"
+              className={listSortSelect}
               aria-label={tr("Sort by")}
             >
               {SORTS.map((s) => (
@@ -498,16 +444,7 @@ export default function LibraryKindPage() {
                 </option>
               ))}
             </select>
-            {/* Covers and phones have no column headers to click: the direction lives here too. */}
-            <button
-              type="button"
-              onClick={() => setSortState({ key: sort, dir: sortDir === "asc" ? "desc" : "asc" })}
-              className="rounded-full border border-black/10 bg-white px-2.5 py-1 text-xs text-ink-2 hover:bg-surface"
-              aria-label={sortDir === "asc" ? tr("Ascending: tap for descending") : tr("Descending: tap for ascending")}
-              title={sortDir === "asc" ? tr("Ascending: tap for descending") : tr("Descending: tap for ascending")}
-            >
-              {sortDir === "asc" ? "↑" : "↓"}
-            </button>
+            <SortDirButton dir={sortDir} onFlip={() => setSortState({ key: sort, dir: sortDir === "asc" ? "desc" : "asc" })} />
             <span className="inline-flex rounded-full border border-black/10 bg-white p-0.5">
               {(["table", "covers"] as const).map((v) => (
                 <button
@@ -525,7 +462,7 @@ export default function LibraryKindPage() {
         </div>
 
         {filtersOpen ? (
-          <div id="kind-filters" className="flex flex-wrap items-center gap-2 rounded-2xl border border-black/5 bg-surface p-3">
+          <FiltersPanel id="kind-filters">
             {genres.length ? (
               <select value={genre} onChange={(e) => setFilters({ genre: e.target.value })} className={pickClass(!!genre)} aria-label={tr("Genre")}>
                 <option value="">{tr("All genres")}</option>
@@ -561,28 +498,15 @@ export default function LibraryKindPage() {
                 {tr("No details")} <span className="ml-1 tabular-nums opacity-60">{unmatched}</span>
               </button>
             ) : null}
-          </div>
+          </FiltersPanel>
         ) : null}
 
         {anyFilter ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {activeExtra.map((x) => (
-              <button
-                key={x.label}
-                type="button"
-                onClick={() => setFilters(x.clear)}
-                className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-deep hover:bg-accent-light"
-                aria-label={tr("Remove filter {v}", { v: x.label })}
-              >
-                {x.label}
-                <CloseIcon className="h-3 w-3" />
-              </button>
-            ))}
-            <span className="text-xs tabular-nums text-muted">{tr("{n} shown", { n: visible.length })}</span>
-            <button type="button" onClick={() => setFilters(NO_LIBRARY_FILTERS)} className="text-xs font-medium text-accent hover:underline">
-              {tr("Clear all")}
-            </button>
-          </div>
+          <ActiveFilters
+            filters={activeExtra.map((x) => ({ label: x.label, clear: () => setFilters(x.clear) }))}
+            shown={visible.length}
+            onClearAll={() => setFilters(NO_LIBRARY_FILTERS)}
+          />
         ) : null}
       </div>
 
@@ -739,14 +663,7 @@ export default function LibraryKindPage() {
         </ul>
       )}
 
-      {isLoaded && shown.length < visible.length ? (
-        <div className="flex items-center justify-center gap-3">
-          <button type="button" onClick={() => setMore({ key: listKey, n: limit + PAGE })} className={investingToolbarBtn}>
-            {tr("Show more")}
-          </button>
-          <span className="text-xs tabular-nums text-subtle">{tr("{shown} of {total}", { shown: shown.length, total: visible.length })}</span>
-        </div>
-      ) : null}
+      <ShowMore shown={shown.length} total={visible.length} onMore={paged.showMore} />
 
       {dialog?.mode === "add" ? (
         <AddBookDialog

@@ -192,7 +192,7 @@ export default function InvestingDashboardPage() {
             sub={
               <>
                 <span className={`font-semibold ${toneClass(totals.pnlPct)}`}>{signedPct(totals.pnlPct, 1)}</span>{" "}
-                {t("on {v} cost · add refills on Finance", { v: formatUsd(totals.cost) })}
+                {t("on {v} cost · add deposits under Operations", { v: formatUsd(totals.cost) })}
               </>
             }
           />

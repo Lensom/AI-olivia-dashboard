@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from app.investing import analysis
+from app.investing import analysis, analysis_common, analysis_portfolio, analysis_review, analysis_ticker
 from app.investing.router import borrowed
 
 USER = SimpleNamespace(id=1, email="me@example.com")
@@ -105,9 +105,12 @@ class LiveData(unittest.TestCase):
             ("_fetch_snapshot", lambda t: None),
             ("get_rates", lambda user: SimpleNamespace(to_usd={"USD": 1.0})),
         ):
-            patcher = mock.patch.object(analysis, name, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
+            # Patched wherever the analysis modules use it (analysis.py only re-exports them).
+            for module in (analysis_common, analysis_portfolio, analysis_review, analysis_ticker):
+                if hasattr(module, name):
+                    patcher = mock.patch.object(module, name, value)
+                    patcher.start()
+                    self.addCleanup(patcher.stop)
 
     def portfolio(self, source):
         facts, account, _ = analysis._gather_portfolio(borrowed(Saved()), USER, lambda user: source)

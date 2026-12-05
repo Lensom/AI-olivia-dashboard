@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertIcon, ChevronIcon, inlineIcon, PencilIcon, StarIcon } from "@/components/layout/icons";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import {
   SORTS,
@@ -20,9 +20,14 @@ import {
 } from "@/features/life/improvements/types";
 import { isWebLink, newId, norm } from "@/features/life/places/types";
 import { apiFetch } from "@/lib/api";
-import { filterSearch, filterSelect } from "@/lib/filter-classes";
+import { ActiveFilters, listSearch, listSortSelect } from "@/features/shared/list-page";
+import { useStoredState, useUrlFilters } from "@/features/shared/url-filters";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
+
+type ImprovementFilters = { q: string; status: StatusFilter; area: string };
+const NO_IMPROVEMENT_FILTERS: ImprovementFilters = { q: "", status: "all", area: "all" };
+const IMPROVEMENT_URL_KEYS = { q: "q", status: "status", area: "area" };
 
 const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-base outline-none focus:border-black/25 sm:text-sm";
 const list = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card";
@@ -362,10 +367,12 @@ function ImprovementsPage() {
   const [data, setData] = useState<Improvements>({ sections: [] });
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [section, setSection] = useState("all");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("sections");
+  // Remembered between visits and kept in the address (url-filters.ts).
+  const [filters, setFilters] = useUrlFilters("olivia.improvements.filters", NO_IMPROVEMENT_FILTERS, IMPROVEMENT_URL_KEYS);
+  const { q: query, status, area: section } = filters;
+  const setSection = (area: string) => setFilters({ area });
+  const [sortState, setSortState] = useStoredState<{ sort: Sort }>("olivia.improvements.sort", { sort: "sections" });
+  const sort = sortState.sort;
   const [editing, setEditing] = useState<Editing | null>(null);
   const [importing, setImporting] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
@@ -673,6 +680,7 @@ function ImprovementsPage() {
             <div className="min-w-0 space-y-4">
               <section className="space-y-2.5" aria-label={t("Filters")}>
                 <div className="flex flex-wrap items-center gap-2">
+                  <input value={query} onChange={(e) => setFilters({ q: e.target.value })} placeholder={t("Search habits and goals…")} aria-label={t("Search habits and goals…")} className={listSearch} />
                   {/* Phones: the status pills scroll sideways on a row of their own; wider screens keep one row. */}
                   <div className="scroll-row flex grow basis-full sm:contents">
                     <span className="inline-flex h-8 items-center rounded-full border border-black/10 bg-white p-0.5" role="group" aria-label={t("Status")}>
@@ -680,7 +688,7 @@ function ImprovementsPage() {
                         <button
                           key={value}
                           type="button"
-                          onClick={() => setStatus(value)}
+                          onClick={() => setFilters({ status: value })}
                           aria-pressed={status === value}
                           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${status === value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
                         >
@@ -690,15 +698,15 @@ function ImprovementsPage() {
                       ))}
                     </span>
                   </div>
-                  <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("Sort")} className={filterSelect}>
+                  <select value={sort} onChange={(e) => setSortState({ sort: e.target.value as Sort })} aria-label={t("Sort")} className={`${listSortSelect} sm:ml-auto`}>
                     {SORTS.map((s) => (
                       <option key={s.value} value={s.value}>
                         {t(s.label)}
                       </option>
                     ))}
                   </select>
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search habits and goals…")} aria-label={t("Search habits and goals…")} className={filterSearch} />
                 </div>
+                {filtering ? <ActiveFilters filters={[]} shown={shown.length} onClearAll={() => setFilters(NO_IMPROVEMENT_FILTERS)} /> : null}
                 <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 lg:hidden" role="group" aria-label={t("Area")}>
                   <button type="button" onClick={() => setSection("all")} aria-pressed={section === "all"} className={chip(section === "all")}>
                     {t("All")}
@@ -847,9 +855,12 @@ function ImprovementsPage() {
 }
 
 export default function Page() {
+  // The filters are read from the address, which a statically built page can only do inside Suspense.
   return (
     <RequireAuth>
-      <ImprovementsPage />
+      <Suspense>
+        <ImprovementsPage />
+      </Suspense>
     </RequireAuth>
   );
 }

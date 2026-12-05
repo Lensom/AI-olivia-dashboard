@@ -30,6 +30,9 @@ export const INVESTING: Record<string, string | string[]> = {
     "Ваші сторінки інвестицій у порядку меню. Змініть порядок або додайте власну сторінку.",
   Reorder: "Змінити порядок",
   "Investing pages": "Сторінки інвестицій",
+  Operations: "Операції",
+  "Deposits & fees": "Поповнення й комісії",
+  "Every buy and sell, deposits, fees and annualized return": "Кожна купівля й продаж, поповнення, комісії та річна дохідність",
   "Custom page": "Власна сторінка",
   "Move {page} earlier": "Перемістити «{page}» вище",
   "Move {page} later": "Перемістити «{page}» нижче",
@@ -136,8 +139,8 @@ export const INVESTING: Record<string, string | string[]> = {
   "incl. {v} cash": "вкл. {v} кешу",
   "Positions vs cost: {v}": "Позиції проти собівартості: {v}",
   "Total return (vs cost basis)": "Загальна дохідність (від собівартості)",
-  "on {v} cost · add refills on Finance":
-    "на {v} собівартості · додайте поповнення на «Фінансах»",
+  "on {v} cost · add deposits under Operations":
+    "на {v} собівартості · додайте поповнення в «Операціях»",
   Today: "Сьогодні",
   "{n} up": "{n} зросли",
   "{n} down": "{n} впали",
@@ -234,8 +237,8 @@ export const INVESTING: Record<string, string | string[]> = {
   "Margin interest {v}": "Відсотки за маржу {v}",
   "Fee, $": "Комісія, $",
   "Fees by date": "Комісії по датах",
-  "Every fee with its date: deposit fees, buy and sell commissions from Activities, fees outside the broker, margin interest. In USD.":
-    "Кожна комісія з датою: за поповнення, за купівлі й продажі з Activities, поза брокером, маржинальні відсотки. У USD.",
+  "Every fee with its date: deposit fees, buy and sell commissions from Trades, fees outside the broker, margin interest. In USD.":
+    "Кожна комісія з датою: за поповнення, за купівлі й продажі з «Угод», поза брокером, маржинальні відсотки. У USD.",
   "Filter fees by year": "Комісії за роком",
   "Filter fees by kind": "Комісії за типом",
   "Deposit fee": "Поповнення",
@@ -404,13 +407,13 @@ export const INVESTING: Record<string, string | string[]> = {
   YoY: "Р/Р",
   "No dated refills yet.": "Поповнень із датою ще немає.",
   "Operating expenses override, $": "Ручні операційні витрати, $",
-  "Leave empty to use all fees: refill commissions plus buy and sell commissions from Activities. Set a total only to match another source (e.g. a broker statement).":
+  "Leave empty to use all fees: refill commissions plus buy and sell commissions from Trades. Set a total only to match another source (e.g. a broker statement).":
     "Залиште порожнім, щоб врахувати всі комісії: за поповнення плюс за купівлю й продаж з «Операцій». Вказуйте суму лише для збігу з іншим джерелом (напр. звітом брокера).",
   "Leave empty to use {v} (refills + buys + sells)":
     "Залиште порожнім, щоб використати {v} (поповнення + купівлі + продажі)",
   "Amount of investments by year": "Сума інвестицій за роками",
   "Deposits vs buys": "Внески проти купівель",
-  "Where topped-up money went each year (buys and sales from Activities, in USD). Unspent = running topped − bought + sold − trade fees: cash not yet in positions.":
+  "Where topped-up money went each year (buys and sales from Trades, in USD). Unspent = running topped − bought + sold − trade fees: cash not yet in positions.":
     "Куди щороку пішли внесені гроші (купівлі й продажі з «Операцій», у USD). Невитрачене = наростаюче внесене − куплено + продано − комісії угод: кеш, ще не вкладений у позиції.",
   Topped: "Внесено",
   Bought: "Куплено",
@@ -572,8 +575,8 @@ export const INVESTING: Record<string, string | string[]> = {
     "Річна дохідність вважає внески того року зробленими 1 січня (як колонка 1Р у записах капіталу на Огляді).",
   "{year} is a partial year (you started mid-year), so the cards above leave it out.":
     "{year} — неповний рік (ви почали посеред року), тож картки вище його не враховують.",
-  "Year to date uses current holdings plus broker cash (enter it on Finance).":
-    "З початку року — за поточними позиціями плюс кеш брокера (внесіть його на «Фінансах»).",
+  "Year to date uses current holdings plus broker cash (enter it under Operations).":
+    "З початку року — за поточними позиціями плюс кеш брокера (внесіть його в «Операціях»).",
   "Add year-end rows in Capital entries on Overview to see performance over time.":
     "Додайте рядки на кінець року в записах капіталу на Огляді, щоб бачити результат у часі.",
   "Risk & income by holding": "Ризик і дохід за позиціями",
@@ -1477,6 +1480,10 @@ export const INVESTING: Record<string, string | string[]> = {
   "{n} bought": "куплено: {n}",
   "Still to buy": "Ще купити",
   "planned prices of {n} items": "заплановані ціни, позицій: {n}",
+  "planned prices of {n} items, {m} of them from Collecting": "заплановані ціни, позицій: {n}, з них з колекції: {m}",
+  "From Collecting": "З колекції",
+  "Edit on Collecting": "Змінити в «Колекціонуванні»",
+  "Open link for {title}": "Відкрити посилання: {title}",
   "Saved against plan": "Зекономлено від плану",
   "planned minus paid, for what you bought": "план мінус сплачено, для купленого",
   "Totals in": "Підсумки в",
