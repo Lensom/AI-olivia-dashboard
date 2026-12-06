@@ -1,49 +1,32 @@
 "use client";
 
+/*
+ * Library Overview: what to read now. It leads with what you're reading and a pick from Want to read, then the best
+ * of the list and the next book of each series you've started, then your recommendations. Everything about the past
+ * (charts, the year in books) is on Stats, achievements and series have their own tabs, and the tabs carry each
+ * type's count, so this page stays short. Same shape as the Cinematography Overview.
+ */
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Poster } from "@/features/cinema/ui";
-import { LibraryAchievementsCard } from "@/features/library/achievements";
+import { CollapsibleCard } from "@/features/investing/dashboard/widgets";
+import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { LibraryAiPicks } from "@/features/library/ai-picks";
-import { LIBRARY_KINDS, libraryKindMeta } from "@/features/library/nav";
+import { downloadLibraryCsv } from "@/features/library/export";
+import { libraryKindMeta } from "@/features/library/nav";
+import { NextInSeriesCard } from "@/features/library/series";
 import type { LibraryItem } from "@/features/library/types";
-import { LibrarySeriesCard } from "@/features/library/series";
-import { Stars } from "@/features/library/ui";
-import { HBars, VBars } from "@/features/shared/bar-charts";
+import { CoverRow, ReadersRating } from "@/features/library/ui";
+import { WhatToRead } from "@/features/library/what-to-read";
 import { useLocale, useT } from "@/lib/i18n";
 import { useLibrary } from "@/state/library-store";
-import { CollapsibleCard } from "@/features/investing/dashboard/widgets";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
 function avgScore(list: LibraryItem[]): number | null {
   const s = list.filter((t) => t.score != null);
   return s.length ? s.reduce((a, t) => a + (t.score ?? 0), 0) / s.length : null;
-}
-
-function countBy(list: LibraryItem[], keys: (t: LibraryItem) => string[]): Map<string, number> {
-  const m = new Map<string, number>();
-  for (const t of list) for (const k of keys(t)) m.set(k, (m.get(k) ?? 0) + 1);
-  return m;
-}
-
-function CoverRow({ list, empty }: { list: LibraryItem[]; empty: string }) {
-  const tr = useT();
-  if (!list.length) return <p className="text-xs text-subtle">{tr(empty)}</p>;
-  return (
-    <ul className="flex gap-3 overflow-x-auto pb-1">
-      {list.map((t) => (
-        <li key={t.id} className="w-24 shrink-0">
-          <Link href={`/library/${libraryKindMeta(t.kind).slug}`} className="group block">
-            <Poster src={t.cover} title={t.title} className="aspect-[2/3] w-24 text-lg transition group-hover:-translate-y-0.5" />
-            <span className="mt-1 block truncate text-xs font-medium text-ink">{t.title}</span>
-            <span className="block truncate text-[11px] text-subtle">{t.authors[0] ?? tr(libraryKindMeta(t.kind).label)}</span>
-            <Stars score={t.score} />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export default function LibraryOverview() {
@@ -54,112 +37,96 @@ export default function LibraryOverview() {
 
   const s = useMemo(() => {
     const read = items.filter((t) => t.status === "read");
-    const finishedYears = read.map((t) => Number(t.finish_date.slice(0, 4))).filter((y) => y > 1900);
-    const perYear = countBy(read, (t) => (t.finish_date ? [t.finish_date.slice(0, 4)] : []));
-    const yearRows: [string, number][] = [];
-    if (finishedYears.length) {
-      for (let y = Math.min(...finishedYears); y <= Math.max(...finishedYears); y++) yearRows.push([String(y), perYear.get(String(y)) ?? 0]);
-    }
-    const thisYearRead = read.filter((t) => t.finish_date.startsWith(String(thisYear)));
-    const lastYearRead = read.filter((t) => t.finish_date.startsWith(String(thisYear - 1))).length;
-    const scoreCounts = countBy(items, (t) => (t.score != null ? [String(Math.round(t.score))] : []));
+    const thisYearRead = read.filter((t) => t.finish_date.startsWith(`${thisYear}-`));
     return {
       read,
       avg: avgScore(items),
       planned: items.filter((t) => t.status === "planned").length,
       reading: items.filter((t) => t.status === "reading"),
       recommended: [...items.filter((t) => t.recommended)].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.finish_date.localeCompare(a.finish_date)),
-      recent: [...read].filter((t) => t.finish_date).sort((a, b) => b.finish_date.localeCompare(a.finish_date)).slice(0, 12),
       thisYear: thisYearRead.length,
-      lastYear: lastYearRead,
+      lastYear: read.filter((t) => t.finish_date.startsWith(`${thisYear - 1}-`)).length,
       pagesThisYear: thisYearRead.reduce((a, t) => a + (t.pages ?? 0), 0),
       pagesTotal: read.reduce((a, t) => a + (t.pages ?? 0), 0),
-      yearRows,
-      scoreRows: [1, 2, 3, 4, 5].map((n) => [`${n}★`, scoreCounts.get(String(n)) ?? 0] as [string, number]),
-      scored: [...scoreCounts.values()].reduce((a, n) => a + n, 0),
-      genreRows: [...countBy(items, (t) => t.genres).entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
-      authorRows: [...countBy(read, (t) => t.authors).entries()].filter((r) => r[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 8),
+      // Want to read, the best-rated by other readers first.
+      next: items
+        .filter((x) => x.status === "planned")
+        .sort((p, q) => (q.source_rating ?? 0) - (p.source_rating ?? 0) || Number(q.recommended) - Number(p.recommended))
+        .slice(0, 6),
     };
   }, [items, thisYear]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{tr(loadError)}</p>;
   if (!isLoaded) return <p className="text-sm text-subtle">{tr("Loading…")}</p>;
 
+  const pages = (key: string, n: number) => tr(key, { n }).replace(String(n), n.toLocaleString(locale));
   const stats = [
     {
       label: tr("Titles"),
       value: String(items.length),
       sub: tr("{read} read · {reading} reading · {planned} want to read", { read: s.read.length, reading: s.reading.length, planned: s.planned }),
     },
-    { label: tr("Average score"), value: s.avg != null ? `★ ${s.avg.toFixed(1)}` : "—", sub: tr("your grades, out of 5") },
     {
       label: tr("Read in {year}", { year: thisYear }),
       value: String(s.thisYear),
-      sub:
-        tr("{n} in {year}", { n: s.lastYear, year: thisYear - 1 }) +
-        (s.pagesThisYear ? ` · ${tr("{n} pages", { n: s.pagesThisYear }).replace(String(s.pagesThisYear), s.pagesThisYear.toLocaleString(locale))}` : ""),
+      sub: tr("{n} in {year}", { n: s.lastYear, year: thisYear - 1 }) + (s.pagesThisYear ? ` · ${pages("{n} pages", s.pagesThisYear)}` : ""),
     },
+    { label: tr("Average score"), value: s.avg != null ? `★ ${s.avg.toFixed(1)}` : "—", sub: tr("your grades, out of 5") },
     {
       label: tr("Recommended"),
       value: String(s.recommended.length),
-      sub: s.pagesTotal
-        ? tr("{n} pages read in total", { n: s.pagesTotal }).replace(String(s.pagesTotal), s.pagesTotal.toLocaleString(locale))
-        : tr("ticked as worth reading"),
+      sub: s.pagesTotal ? pages("{n} pages read in total", s.pagesTotal) : tr("ticked as worth reading"),
     },
   ];
 
   return (
     <div className="space-y-5">
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* One strip of figures instead of a row of cards: they orient, they aren't the page. */}
+      <section className="grid grid-cols-2 gap-y-4 rounded-2xl border border-black/5 bg-white/90 px-4 py-4 shadow-card sm:px-5 lg:grid-cols-4 lg:divide-x lg:divide-black/5" aria-label={tr("Totals")}>
         {stats.map((x) => (
-          <div key={x.label} className={card}>
-            <p className="text-[11px] font-medium text-subtle">{x.label}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-ink sm:text-2xl">{x.value}</p>
-            <p className="mt-0.5 text-xs text-muted">{x.sub}</p>
+          <div key={x.label} className="min-w-0 px-1 lg:px-5 lg:first:pl-0">
+            <p className="text-xs text-subtle">{x.label}</p>
+            <p className="mt-0.5 text-2xl font-semibold tabular-nums text-ink">{x.value}</p>
+            <p className="truncate text-xs text-muted" title={x.sub}>{x.sub}</p>
           </div>
         ))}
       </section>
 
-      {/* Phones: two per row, three covers each. */}
-      <section className="grid grid-cols-2 gap-3 [&>*]:min-w-0 xl:grid-cols-4">
-        {LIBRARY_KINDS.map((k) => {
-          const list = items.filter((t) => t.kind === k.kind);
-          const avg = avgScore(list);
-          const covers = [...list].filter((t) => t.cover).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 4);
-          return (
-            <Link key={k.kind} href={`/library/${k.slug}`} className={`${card} group block transition hover:-translate-y-0.5 hover:bg-white`}>
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="truncate text-sm font-semibold text-ink sm:text-base">{tr(k.label)}</h2>
-                <span className="hidden text-xs text-subtle group-hover:text-ink sm:inline">{tr("Open →")}</span>
-              </div>
-              <p className="mt-0.5 text-xs text-muted">{list.length
-                  ? tr("{n} titles", { n: list.length }) + (avg != null ? ` · ${tr("avg {v}", { v: `★ ${avg.toFixed(1)}` })}` : "")
-                  : tr(k.description)}</p>
-              <div className="mt-3 flex h-[60px] gap-1 overflow-hidden sm:h-[72px] sm:gap-1.5 max-sm:[&>*:nth-child(n+4)]:hidden">
-                {covers.length ? (
-                  covers.map((t) => <Poster key={t.id} src={t.cover} title={t.title} className="h-[60px] w-10 shrink-0 sm:h-[72px] sm:w-12" />)
-                ) : (
-                  <span className="self-center text-xs text-subtle">{list.length ? tr("No covers yet") : tr("Nothing added yet")}</span>
-                )}
-              </div>
-            </Link>
-          );
-        })}
-      </section>
-
-      <LibraryAchievementsCard />
-
       {s.reading.length ? (
-        <CollapsibleCard id="library-reading" title="Reading now">
-          <div className="mt-3">
-            <CoverRow list={s.reading} empty="" />
-          </div>
-        </CollapsibleCard>
+        <section className={card} aria-labelledby="library-reading-title">
+          <h2 id="library-reading-title" className="mb-3 text-base font-semibold text-ink">{tr("Reading now")}</h2>
+          <CoverRow list={s.reading} empty="" />
+        </section>
       ) : null}
 
-      <LibraryAiPicks />
+      <WhatToRead />
 
-      <LibrarySeriesCard />
+      {/* What to read after that: the best of Want to read, and the next book of each series you've started. */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0">
+        {s.next.length ? (
+          <section className={card} aria-labelledby="library-next-title">
+            <h2 id="library-next-title" className="text-sm font-semibold text-ink">{tr("Up next")}</h2>
+            <p className="mb-2 text-xs text-muted">{tr("From Want to read, highest readers' rating first")}</p>
+            <ul>
+              {s.next.map((x) => (
+                <li key={x.id}>
+                  <Link href={`/library/${libraryKindMeta(x.kind).slug}`} className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 hover:bg-surface">
+                    <Poster src={x.cover} title={x.title} className="h-10 w-7 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm text-ink">{x.title}</span>
+                      <span className="block truncate text-[11px] text-subtle">
+                        {[x.authors[0], x.pages ? tr("{n} pages", { n: x.pages }) : ""].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <span className="shrink-0">{x.source_rating != null ? <ReadersRating rating={x.source_rating} votes={null} /> : null}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        <NextInSeriesCard />
+      </div>
 
       <CollapsibleCard id="library-recommended" title="Your recommendations" hint="highest score first">
         <div className="mt-3">
@@ -167,38 +134,15 @@ export default function LibraryOverview() {
         </div>
       </CollapsibleCard>
 
-      <CollapsibleCard id="library-recent" title="Recently finished">
-        <div className="mt-3">
-          <CoverRow list={s.recent} empty="Add a finish date to see your latest reads." />
-        </div>
-      </CollapsibleCard>
+      <LibraryAiPicks />
 
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0">
-        <CollapsibleCard id="library-per-year" title="Finished per year" hint="Titles read, by the year you finished them">
-          <div className="mt-5">
-            <VBars rows={s.yearRows} unit="{n} titles" empty="Add finish dates to see this." />
-          </div>
-        </CollapsibleCard>
-        <CollapsibleCard id="library-scores" title="How you score" hint={tr("{n} graded titles by stars", { n: s.scored })}>
-          <div className="mt-5">
-            <VBars rows={s.scored ? s.scoreRows : []} unit="{n} titles" empty="Grade a title to see this." />
-          </div>
-        </CollapsibleCard>
-        <CollapsibleCard id="library-genres" title="Top genres">
-          <div className="mt-3">
-            {s.genreRows.length ? <HBars rows={s.genreRows} total={items.length} unit="{n} titles" /> : <p className="text-xs text-subtle">{tr("No genres yet.")}</p>}
-          </div>
-        </CollapsibleCard>
-        <CollapsibleCard id="library-authors" title="Authors you read most">
-          <div className="mt-3">
-            {s.authorRows.length ? (
-              <HBars rows={s.authorRows} total={s.read.length} unit="{n} books read" />
-            ) : (
-              <p className="text-xs text-subtle">{tr("Shows once you’ve read two or more books by the same author.")}</p>
-            )}
-          </div>
-        </CollapsibleCard>
-      </section>
+      {items.length ? (
+        <div className="flex justify-end">
+          <button type="button" onClick={() => downloadLibraryCsv(items, `library-${new Date().toISOString().slice(0, 10)}.csv`)} className={investingToolbarBtn}>
+            {tr("Export all to CSV")}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

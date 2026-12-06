@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useBookSeries, type BookSeries } from "@/features/library/series";
 import type { LibraryItem } from "@/features/library/types";
-import { AchievementsCard, grade, mostCommon, type Achievement, type AchievementDef } from "@/features/shared/achievements";
+import { grade, mostCommon, type Achievement, type AchievementDef } from "@/features/shared/achievements";
 import { useLibrary } from "@/state/library-store";
 
 export const LIBRARY_GROUPS = ["Books", "Pages", "Variety", "Scores", "Authors", "Book series"] as const;
@@ -85,10 +85,4 @@ export function useLibraryAchievements(): { achievements: Achievement[]; isLoadi
     return DEFS.map((d) => grade(d, ctx));
   }, [items, series]);
   return { achievements, isLoading };
-}
-
-/** Overview card: medal counts and the three achievements closest to their next medal. */
-export function LibraryAchievementsCard() {
-  const { achievements } = useLibraryAchievements();
-  return <AchievementsCard achievements={achievements} href="/library/achievements" />;
 }

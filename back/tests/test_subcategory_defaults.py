@@ -56,7 +56,7 @@ class Defaults(unittest.TestCase):
         conn, changed = run("library", rows)
         self.assertTrue(changed)
         self.assertEqual(conn.sql, ["INSERT many"])
-        self.assertEqual([(r[3], r[4]) for r in conn.inserted], [("manga", 30), ("magazines", 40), ("achievements", 50), ("series", 60), ("tops", 70)])
+        self.assertEqual([(r[3], r[4]) for r in conn.inserted], [("manga", 30), ("magazines", 40), ("stats", 50), ("achievements", 60), ("series", 70), ("tops", 80)])
 
     def test_a_new_section_gets_its_whole_menu(self):
         conn, _ = run("life", [])
@@ -85,6 +85,19 @@ class Defaults(unittest.TestCase):
     def test_an_existing_cinema_menu_gets_stats_at_the_end(self):
         rows = [r for r in rows_for("cinematography") if r[3] != "stats"]
         conn, changed = run("cinematography", rows)
+        self.assertTrue(changed)
+        self.assertEqual([(r[3], r[4]) for r in conn.inserted], [("stats", max(r[4] for r in rows) + 10)])
+
+    def test_the_library_menu_matches_the_tabs(self):
+        # Must match front/src/features/library/nav.ts: the kinds, then the extra pages.
+        self.assertEqual(
+            [s for _, s in _DEFAULTS["library"]],
+            ["books", "comics", "manga", "magazines", "stats", "achievements", "series", "tops"],
+        )
+
+    def test_an_existing_library_menu_gets_stats_at_the_end(self):
+        rows = [r for r in rows_for("library") if r[3] != "stats"]
+        conn, changed = run("library", rows)
         self.assertTrue(changed)
         self.assertEqual([(r[3], r[4]) for r in conn.inserted], [("stats", max(r[4] for r in rows) + 10)])
 

@@ -79,13 +79,20 @@ def claim_strings(entity: dict, prop: str) -> list[str]:
 
 
 def label(entity: dict, *langs: str) -> str:
+    """The first of `langs` the entity has a label in, else its "mul" label.
+
+    Wikidata now keeps a name shared by every language ("Harry Potter") once, under "mul", and removes the same text
+    from "en". Without the fallback such a series had no English name and was dropped as "not a series"."""
     labels = entity.get("labels") or {}
-    return next((labels[l]["value"] for l in langs if l in labels), "")
+    return next((labels[l]["value"] for l in (*langs, "mul") if l in labels), "")
 
 
 def entities(ids: list[str], props: str = "labels|claims", languages: str = "uk|en") -> dict[str, dict]:
+    """The entities that exist, with their labels in `languages` and always "mul" (see `label`)."""
     out: dict[str, dict] = {}
     ids = list(dict.fromkeys(ids))
+    if "mul" not in languages.split("|"):
+        languages = f"{languages}|mul"
     for i in range(0, len(ids), 50):
         data = api({"action": "wbgetentities", "ids": "|".join(ids[i : i + 50]), "props": props, "languages": languages})
         out.update({k: v for k, v in (data.get("entities") or {}).items() if "missing" not in v})

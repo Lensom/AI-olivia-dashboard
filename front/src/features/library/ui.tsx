@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { StarIcon } from "@/components/layout/icons";
-import { readStatusMeta, type LibraryStatus } from "@/features/library/types";
+import { Poster } from "@/features/cinema/ui";
+import { libraryKindMeta } from "@/features/library/nav";
+import { readStatusMeta, type LibraryItem, type LibraryStatus } from "@/features/library/types";
 import { useLocale, useT } from "@/lib/i18n";
 
 /** Your 1–5 star grade. The count is in the label, so it's not shape-only. */
@@ -41,5 +44,25 @@ export function ReadersRating({ rating, votes }: { rating: number | null; votes:
       ★ {rating.toFixed(1)}
       {votes ? <span className="text-subtle"> · {votes >= 1000 ? `${Math.round(votes / 1000)}K` : votes}</span> : null}
     </span>
+  );
+}
+
+/** A shelf of covers with title, author and your stars; each links to its type's page. */
+export function CoverRow({ list, empty }: { list: LibraryItem[]; empty: string }) {
+  const tr = useT();
+  if (!list.length) return <p className="text-xs text-subtle">{tr(empty)}</p>;
+  return (
+    <ul className="flex gap-3 overflow-x-auto pb-1">
+      {list.map((t) => (
+        <li key={t.id} className="w-24 shrink-0">
+          <Link href={`/library/${libraryKindMeta(t.kind).slug}`} className="group block">
+            <Poster src={t.cover} title={t.title} className="aspect-[2/3] w-24 text-lg transition group-hover:-translate-y-0.5" />
+            <span className="mt-1 block truncate text-xs font-medium text-ink">{t.title}</span>
+            <span className="block truncate text-[11px] text-subtle">{t.authors[0] ?? tr(libraryKindMeta(t.kind).label)}</span>
+            <Stars score={t.score} />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

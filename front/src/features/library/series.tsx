@@ -1,17 +1,15 @@
 "use client";
 
-import { inlineIcon, StarIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FranchiseBadge, tierOf, type FranchiseTier } from "@/features/cinema/franchises";
 import { errorText } from "@/features/cinema/title-dialog";
 import { Poster } from "@/features/cinema/ui";
-import { applyBookDetails, blankItem, type LibraryDetails, type LibraryItem, type LibrarySeries, type LibrarySeriesPart } from "@/features/library/types";
+import { applyBookDetails, blankItem, readStatusMeta, type LibraryDetails, type LibraryItem, type LibrarySeries, type LibrarySeriesPart } from "@/features/library/types";
 import { apiFetch } from "@/lib/api";
 import { useLang, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { useLibrary } from "@/state/library-store";
-import { CollapseToggle, useCardOpen } from "@/features/investing/dashboard/widgets";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
@@ -212,54 +210,54 @@ export function BooksStrip({ s, plan, adding, size = 64 }: { s: BookSeries; plan
   );
 }
 
-/** Overview card: how many series are complete and the ones closest to it, linking to the Series page. */
-export function LibrarySeriesCard() {
-  const [open, setOpen] = useCardOpen("library-series");
+/**
+ * Overview card: the next book of each series you've started and not finished, closest to complete first. A book
+ * not in your library yet can go to Want to read from here; the full albums are on the Book series tab.
+ */
+export function NextInSeriesCard() {
   const t = useT();
   const { series } = useBookSeries();
   const { plan, adding, error } = usePlanBook();
-  if (!series.length) return null;
-  const done = series.filter((s) => s.tier === "gold").length;
-  const closest = series.filter((s) => s.tier !== "gold").sort(bySeriesProgress).slice(0, 3);
+  const next = series.filter((s) => s.read > 0 && s.nextPart).sort(bySeriesProgress).slice(0, 6);
+  if (!next.length) return null;
 
   return (
-    <section className={card} aria-labelledby="series-title">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 id="series-title" className="text-sm font-semibold text-ink">
-            <CollapseToggle open={open} onToggle={() => setOpen(!open)}>{t("Book series")}</CollapseToggle>
-          </h2>
-          {open ? (<p className="text-xs text-muted">{t("{done} of {n} complete · closest to finishing:", { done, n: series.length })}</p>) : null}
-        </div>
-        {open ? (<>
+    <section className={card} aria-labelledby="next-in-series-title">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="next-in-series-title" className="text-sm font-semibold text-ink">{t("Next in series")}</h2>
         <Link href="/library/series" className="text-xs text-muted hover:text-ink">
           {t("All series →")}
         </Link>
-      </>) : null}
-</div>
-      {open ? (<>
+      </div>
+      <p className="mb-2 text-xs text-muted">{t("Series you've started, closest to finishing first")}</p>
       {error ? <p className="mb-2 text-xs text-rose-700">{error}</p> : null}
-      {closest.length ? (
-        <ul className="space-y-4">
-          {closest.map((s) => (
-            <li key={s.id} className="flex gap-4">
-              <SeriesBadge s={s} size={64} />
-              <div className="min-w-0 flex-1">
-                <p className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-sm font-medium text-ink">{s.name}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted">{t("{r} / {n} read", { r: s.read, n: s.total })}</span>
-                </p>
-                <div className="mt-1.5">
-                  <BooksStrip s={s} plan={(x, p) => void plan(x, p)} adding={adding} size={48} />
-                </div>
-              </div>
+      <ul>
+        {next.map((s) => {
+          const p = s.nextPart!;
+          return (
+            <li key={s.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1.5">
+              <Poster src={p.mine?.cover || p.cover} title={p.title} className="h-10 w-7 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-ink">{p.mine?.title || p.title}</span>
+                <span className="block truncate text-[11px] text-subtle">{s.name} · {t("{r} / {n} read", { r: s.read, n: s.total })}</span>
+              </span>
+              {p.mine ? (
+                <span className="shrink-0 text-xs text-ink-2">{t(readStatusMeta(p.mine.status).label)}</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void plan(s, p)}
+                  disabled={adding !== null}
+                  className="shrink-0 rounded-full border border-black/10 bg-white px-2 py-0.5 text-[11px] font-medium text-ink-2 hover:bg-surface disabled:opacity-50"
+                  title={t("Add to Want to read")}
+                >
+                  {adding === p.wikidata_id ? "…" : `+ ${t("Want")}`}
+                </button>
+              )}
             </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-xs font-medium text-amber-700"><StarIcon className={`${inlineIcon} mr-1`} />{t("Every series you've started is complete.")}</p>
-      )}
-    </>) : null}
-</section>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -18,6 +18,7 @@ export const LIBRARY_KINDS: {
 ];
 
 export const LIBRARY_EXTRA_PAGES = [
+  { slug: "stats", label: "Stats" },
   { slug: "achievements", label: "Achievements" },
   { slug: "series", label: "Book series" },
   { slug: "tops", label: "Tops" },

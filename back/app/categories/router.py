@@ -110,6 +110,7 @@ _DEFAULTS: dict[str, list[tuple[str, str]]] = {
         ("Comics", "comics"),
         ("Manga", "manga"),
         ("Magazines", "magazines"),
+        ("Stats", "stats"),
         ("Achievements", "achievements"),
         ("Book series", "series"),
         ("Tops", "tops"),

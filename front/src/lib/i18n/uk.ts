@@ -34,6 +34,7 @@ export const EN_PLURALS: Record<string, [string, string]> = {
   "{n} cartoons": ["{n} cartoon", "{n} cartoons"],
   "{n} TV shows": ["{n} TV show", "{n} TV shows"],
   "{n} books": ["{n} book", "{n} books"],
+  "{n} books to choose from.": ["{n} book to choose from.", "{n} books to choose from."],
   "{n} comics": ["{n} comic", "{n} comics"],
   "{n} magazines": ["{n} magazine", "{n} magazines"],
   "{n} seasons": ["{n} season", "{n} seasons"],
