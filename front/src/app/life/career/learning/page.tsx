@@ -2,59 +2,24 @@
 
 import { useMemo, useState } from "react";
 import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
-import { parseBackupCode, ROADMAP, TRACKS, type Progress, type RoadmapTopic } from "@/features/life/career/roadmap";
+import { parseBackupCode, ROADMAP, TRACKS, type Progress } from "@/features/life/career/roadmap";
 import { useCareer } from "@/features/life/career/store";
+import { RoadmapBoard, type BoardTopic } from "@/features/shared/roadmap-board";
 import { useT } from "@/lib/i18n";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
-const STATE_LABEL = ["Not started", "In progress", "Done"] as const;
-
-const today = () => new Date().toISOString().slice(0, 10);
-const isNow = (tp: RoadmapTopic, day: string) => !!tp.from && !!tp.to && tp.from <= day && day <= tp.to;
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={`rounded-full border px-3 py-1 text-xs font-medium ${on ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"}`}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function CareerLearningPage() {
   const t = useT();
   const { data, update } = useCareer();
   const progress = data.progress;
-  const [mustOnly, setMustOnly] = useState(false);
-  const [hideDone, setHideDone] = useState(false);
   const [code, setCode] = useState("");
   const [note, setNote] = useState<string | null>(null);
-  const [day] = useState(today);
   function save(next: Progress) {
     update(["progress"], () => ({ progress: next }));
   }
 
-  /** One click: in progress; two: done; three: back to not started. */
-  function cycle(id: string) {
-    const next = { ...progress };
-    const s = ((next[id] ?? 0) + 1) % 3;
-    if (s) next[id] = s as 1 | 2;
-    else delete next[id];
-    save(next);
-  }
-
-  const totals = useMemo(() => {
-    const all = ROADMAP.flatMap((tp) => tp.items);
-    const done = all.filter((i) => progress[i.id] === 2).length;
-    const doing = all.filter((i) => progress[i.id] === 1).length;
-    const must = all.filter((i) => i.must);
-    return { total: all.length, done, doing, mustDone: must.filter((i) => progress[i.id] === 2).length, must: must.length };
-  }, [progress]);
-  const pct = totals.total ? Math.round((totals.done / totals.total) * 100) : 0;
+  const topics = useMemo<BoardTopic[]>(() => ROADMAP.map((tp) => ({ ...tp, key: tp.title, look: TRACKS[tp.track] })), []);
 
   function importCode() {
     const parsed = parseBackupCode(code);
@@ -69,92 +34,7 @@ export default function CareerLearningPage() {
 
   return (
     <div className="space-y-5">
-        <section className={`${card} sticky top-2 z-10 space-y-3`} aria-label={t("Progress")}>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="text-3xl font-semibold tabular-nums text-ink">{pct}%</p>
-            <div className="min-w-[180px] flex-1">
-              <div className="flex h-2.5 overflow-hidden rounded-full bg-well" aria-hidden>
-                <span className="block h-full bg-emerald-600" style={{ width: `${(totals.done / (totals.total || 1)) * 100}%` }} />
-                <span className="block h-full bg-amber-400" style={{ width: `${(totals.doing / (totals.total || 1)) * 100}%` }} />
-              </div>
-              <p className="mt-1 text-xs tabular-nums text-muted">
-                {t("Done {d} of {n} · in progress {p}", { d: totals.done, n: totals.total, p: totals.doing })} · {t("must-have {d} of {n}", { d: totals.mustDone, n: totals.must })}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <Chip on={mustOnly} onClick={() => setMustOnly(!mustOnly)}>{t("Must-have only")}</Chip>
-              <Chip on={hideDone} onClick={() => setHideDone(!hideDone)}>{t("Hide done")}</Chip>
-            </div>
-          </div>
-        </section>
-
-        {(
-          <ol className="relative space-y-6 pl-9 before:absolute before:bottom-2 before:left-[11px] before:top-2 before:w-0.5 before:bg-line">
-            {ROADMAP.map((tp, n) => {
-              const look = TRACKS[tp.track];
-              const done = tp.items.filter((i) => progress[i.id] === 2).length;
-              const complete = done === tp.items.length;
-              const now = isNow(tp, day);
-              const items = tp.items.filter((i) => (!mustOnly || i.must) && (!hideDone || progress[i.id] !== 2));
-              return (
-                <li key={tp.title} className="relative">
-                  <span
-                    className={`absolute -left-9 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 bg-white font-mono text-[11px] font-bold ${look.dot} ${complete ? "!bg-current" : ""}`}
-                    aria-hidden
-                  >
-                    <span className={complete ? "text-white" : ""}>{complete ? "✓" : n}</span>
-                  </span>
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h2 className="text-lg font-semibold text-ink">{tp.title}</h2>
-                    <span className={`rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${look.tag}`}>{look.label}</span>
-                    {now ? <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-paper">{t("Now")}</span> : null}
-                    <span className="text-xs text-subtle">{tp.when}</span>
-                    <span className="ml-auto font-mono text-xs tabular-nums text-subtle">
-                      {done}/{tp.items.length}
-                    </span>
-                  </div>
-                  <p className="mb-2.5 mt-1 max-w-3xl text-sm text-muted">{tp.why}</p>
-                  {items.length ? (
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                      {items.map((i) => {
-                        const s = progress[i.id] ?? 0;
-                        return (
-                          <button
-                            key={i.id}
-                            type="button"
-                            onClick={() => cycle(i.id)}
-                            aria-label={`${i.name}: ${t(STATE_LABEL[s])}`}
-                            className={`flex min-w-0 items-start gap-2.5 rounded-lg border-[1.5px] px-3 py-2 text-left transition ${
-                              s === 2 ? "border-emerald-500 bg-emerald-50" : s === 1 ? "border-amber-400 bg-amber-50" : i.must ? `${look.must} bg-white` : "border-black/10 bg-white"
-                            } hover:shadow-sm`}
-                          >
-                            <span
-                              aria-hidden
-                              className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-[1.5px] text-xs font-bold ${
-                                s === 2 ? "border-emerald-600 bg-emerald-600 text-white" : s === 1 ? "border-amber-500 text-amber-600" : "border-faint"
-                              }`}
-                            >
-                              {s === 2 ? "✓" : s === 1 ? "…" : ""}
-                            </span>
-                            <span className="min-w-0">
-                              <span className={`block text-sm font-semibold leading-snug text-ink ${s === 2 ? "line-through decoration-emerald-600/60" : ""}`}>
-                                {i.name}
-                                {!i.must ? <span className="ml-1.5 text-[10px] font-medium text-subtle">{t("bonus")}</span> : null}
-                              </span>
-                              {i.hint ? <span className="mt-0.5 block text-xs leading-snug text-muted">{i.hint}</span> : null}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-subtle">{t("Nothing left here with these filters.")}</p>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        )}
+        <RoadmapBoard topics={topics} progress={progress} onChange={save} />
 
         <details className={card}>
           <summary className="cursor-pointer text-sm font-semibold text-ink">{t("Bring over progress from the HTML roadmap")}</summary>

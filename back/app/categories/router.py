@@ -119,6 +119,7 @@ _DEFAULTS: dict[str, list[tuple[str, str]]] = {
         ("Tasks", "tasks"),
         ("Plans", "plans"),
         ("Improvements", "improvements"),
+        ("Roadmaps", "roadmaps"),
         ("Career", "career"),
         ("Purchases", "purchases"),
         ("Collecting", "collection"),

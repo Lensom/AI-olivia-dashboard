@@ -1,14 +1,11 @@
 """Life → Plans: a checklist of goals for each year, as the yearly notes on the phone were, since 2020.
 
-A year can also carry a roadmap: the same year laid out month by month, in steps tagged with an area of life
-(Health, Money…), grouped into stages. The roadmap's steps are ticked on their own and are not linked to the
-checklist's goals: a goal like "80 kg" is one line in the checklist and several steps in the roadmap, and keeping
-the two apart is simpler than keeping them in sync. Items nest one level deep, as the notes do
+The month-by-month roadmap a year used to carry moved to Roadmaps (app/roadmaps/router.py); a "roadmap" left
+in an old document is dropped with the other unknown keys on the next save. Items nest one level deep, as the notes do
 ("For me" → "Seiko watch"). The whole document is saved at once, as Purchases does."""
 
 from __future__ import annotations
 
-import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -23,7 +20,6 @@ from app.versioning import BaseVersion, check_base_version
 router = APIRouter(prefix="/life/plans", tags=["plans"])
 
 Id = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
-_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def _strip(v: object) -> object:
@@ -59,58 +55,11 @@ class Group(BaseModel):
         return _strip(v)
 
 
-class Area(BaseModel):
-    key: Id
-    name: str = Field(min_length=1, max_length=60)
-    color: str = "#8f8676"
-
-    @field_validator("color")
-    @classmethod
-    def _hex(cls, v: str) -> str:
-        # The page puts it into a style attribute: only a plain hex colour gets there.
-        if not _COLOR.match(v):
-            raise ValueError("a colour is #rrggbb")
-        return v
-
-
-class Stage(BaseModel):
-    month: int = Field(ge=0, le=11)  # the stage starts before this month (0 = January)
-    title: str = Field(min_length=1, max_length=150)
-
-
-class Step(BaseModel):
-    id: Id
-    text: str = Field(min_length=1, max_length=300)
-    area: str = Field(default="", max_length=40)  # an Area.key; an unknown one shows grey
-    done: bool = False
-
-    # Before the length checks, so a text of only spaces counts as empty.
-    @field_validator("text", mode="before")
-    @classmethod
-    def _trim(cls, v: object) -> object:
-        return _strip(v)
-
-
-class Month(BaseModel):
-    title: str = Field(default="", max_length=60)  # what the month is about: "Offer", "Moving"
-    steps: list[Step] = Field(default_factory=list, max_length=100)
-
-
-class Roadmap(BaseModel):
-    lead: str = Field(default="", max_length=1000)
-    finish: str = Field(default="", max_length=300)  # the line at the end of the road
-    areas: list[Area] = Field(default_factory=list, max_length=30)
-    stages: list[Stage] = Field(default_factory=list, max_length=12)
-    # Always twelve, January first, so a step's month is its position.
-    months: list[Month] = Field(default_factory=lambda: [Month() for _ in range(12)], min_length=12, max_length=12)
-
-
 class Year(BaseModel):
     id: Id
     year: int = Field(ge=1900, le=2200)
     title: str = Field(default="", max_length=150)  # the note's own heading, when it had one
     groups: list[Group] = Field(default_factory=list, max_length=50)
-    roadmap: Roadmap | None = None
 
 
 class Plans(BaseModel):

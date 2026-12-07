@@ -187,7 +187,7 @@ Books, comics, manga and magazines, replacing the Notion reading table. The cate
 
 ## Features: Life
 
-The **Life** category (slug `life`, `/life`) holds its pages in three groups, in the tabs and the menu alike: what you do day to day (**Tasks**, **Plans**, **Improvements**), **Career**, then the long lists (**Purchases**, **Collecting**, **Must visit**, **Games**). Pages of your own follow as a fourth group. `/life` opens Tasks, and the old `/tasks` and `/games` addresses redirect. Each page is headed by its tab name with where things stand underneath (tasks in progress, goals done this year, places still to visit, applications sent…), and new vacancies worth a look show as a number on the Career tab. Improvements, Purchases and Must visit remember their search, filters and sort between visits, and keep the filters in the address. The pages are created as Life's default subcategories (`back/app/categories/router.py`, `front/src/features/life/nav.ts`). On Home, the Life card shows tasks to do, in progress, and games finished this year.
+The **Life** category (slug `life`, `/life`) holds its pages in three groups, in the tabs and the menu alike: what you do day to day (**Tasks**, **Plans**, **Improvements**, **Roadmaps**), **Career**, then the long lists (**Purchases**, **Collecting**, **Must visit**, **Games**). Pages of your own follow as a fourth group. `/life` opens Tasks, and the old `/tasks` and `/games` addresses redirect. Each page is headed by its tab name with where things stand underneath (tasks in progress, goals done this year, places still to visit, applications sent…), and new vacancies worth a look show as a number on the Career tab. Improvements, Purchases and Must visit remember their search, filters and sort between visits, and keep the filters in the address. The pages are created as Life's default subcategories (`back/app/categories/router.py`, `front/src/features/life/nav.ts`). On Home, the Life card shows tasks to do, in progress, and games finished this year.
 
 ### Pages (hidden for now)
 
@@ -226,7 +226,7 @@ The job search for a move to the Netherlands at `/life/career`, in five tabs:
 - **Weekly plan**: every week by phase, the weekly rhythm, from offer to moving, and what to do without an offer by 14.02 (`front/src/features/life/career/plan.ts`).
 - **Jobs**: the vacancy search described below.
 - **Applications**: where you applied (company, wave, channel, stage, salary, sponsorship, notes), an IND register check per company, and the funnel against the guide's healthy rates. Marking a vacancy *Applied* on the Jobs page adds it here.
-- **Learning**: the Node + AI roadmap (`roadmap.ts`), with progress from the old HTML version brought over by its backup code.
+- **Learning**: the Node + AI roadmap (`roadmap.ts`), with progress from the old HTML version brought over by its backup code. Roadmaps shows its roadmaps the same way.
 - **Cheat sheets**: the guide's scripts with a copy button, referral templates, your five STAR stories, the offer checklist and the rules (`guide.ts`).
 
 Everything is one document per account (`GET/PUT /life/career`, each tab saving only its part; `POST /life/career/applications`, `POST /life/career/sponsors`).
@@ -261,15 +261,23 @@ One document per account (`GET/PUT /life/places`; `POST /life/places/images` for
 
 ### Plans
 
-Goals for each year at `/life/plans`, the yearly notes from the phone (2020 onwards) moved into one place. Pick a year at the top; each shows how much of it is done, and past years look like an archive. The **⋯** next to the year holds its title, **Move unfinished to <next year>**, the roadmap's JSON export / import, and deleting.
+Goals for each year at `/life/plans`, the yearly notes from the phone (2020 onwards) moved into one place. Pick a year at the top; each shows how much of it is done, and past years look like an archive. The **⋯** next to the year holds its title, **Move unfinished to <next year>** and deleting. The 2027 roadmap that lived here moved to [Roadmaps](#roadmaps).
 
 - **Checklist**: groups of goals (*Життя*, *Фінанси*, *Покупки*), each goal with optional sub-goals one level deep (*Для дому* → *Пилосос*); a goal with sub-goals shows how many of them are done. Chips at the top show every group's progress and jump to it; **Hide done** leaves only what's still open, and a group with everything done folds into one green line. An open goal that was also left open the year before is marked **from 2026**, or **year 3** and so on when it has been carried longer. Tick a goal by its circle; its **⋯** renames it in place, adds a sub-goal, moves it up, down or to another group, nests it under the goal above (or takes it out) and deletes it. **+ Goal** under a group adds goals one after another. Groups are renamed, moved and deleted from their own **⋯**.
 - **Move unfinished to the next year** copies the goals still open (and the open sub-goals of a ticked category) into the next year, into groups of the same name, skipping goals already there. The year is created if it doesn't exist yet.
 - **Paste from Notes**: copy a note on the phone and paste it. A line after an empty line with lines under it becomes a group, `✓` / `◦` lines come in ticked or not, and a first line like `2027` (or `2022 Привычки, здоровье`) sets the year and title. Notes drops the indentation, so the preview has → / ← to put a line under the one above before importing. Pasting into a year that has goals adds them after, or replaces them if you choose.
-- **Roadmap** (optional, per year): the same year laid out month by month, in steps coloured by area (Health, Money…), with stages over the months and a line about the year. Tick steps, filter by area; the current month is marked and scrolled to once per visit (**To this month** goes back to it). A month that is over with steps left shows how many, and each of those steps gets **→** to move it to the next month (or **Move what's left** for all of them); December's stay. **Edit** adds, renames (in place) and deletes steps and month titles; areas and stages are edited as JSON. Steps are not linked to the checklist's goals: each is ticked on its own.
-- **Home** shows this month's roadmap steps (January's in December, when next year has a roadmap and this one doesn't) to tick off there, with how many are left from earlier months and a link to the roadmap.
 
 One document per account (`GET/PUT /life/plans`).
+
+### Roadmaps
+
+Long plans laid out as steps to tick at `/life/roadmaps`, in the same look as Career → Learning, one tab each:
+
+- **Plans 2027** (`/life/roadmaps`): the year month by month, moved from Plans: each month a topic in one of four stages, each step tagged with an area (Нідерланди, Здоровʼя, Фінанси…) and filterable by it. January–April is the job search's season, with everything else kept to a minimum; books are checked each quarter instead of one a month. Purchases, trips and the half marathon are bonuses.
+- **Sport** (`/life/roadmaps/sport`): from a beginner's level with dumbbells and a mat at home: a three-month calisthenics programme (foundation, volume, strength), daily mobility, running from April (5 km, then a 10 km race in September, the half marathon in October as a bonus), a pull-up bar and gym after the move, and weight down to 80 kg with a check each quarter.
+- **Cooking** (`/life/roadmaps/cooking`): from almost nothing: a kitchen kit, the first five dishes with the techniques they teach, a weekly menu and meal prep from February, the healthy plate, and 15+ dishes by the end of the year.
+
+Click an item once for *in progress*, twice for *done*, a third time to clear it. **Now** marks the topic whose dates include today; **Must-have only** and **Hide done** filter the list. The roadmaps themselves are written in `front/src/features/life/roadmaps/*.ts`; only the progress is stored (`GET/PUT /life/roadmaps`, one document per account). **Home** shows this month of the 2027 roadmap (January from December on) to tick off there, with how many are left from earlier months, and under it Sport and Cooking in a few lines: what's open in their topics running today (in progress first, or the topics that start next), with overall progress and a link to the tab.
 
 ## Deploy (Vercel)
 
@@ -293,7 +301,8 @@ back/
     categories/          # sidebar categories and subcategories
     cinema/              # /cinema endpoints: titles, TMDB search/details/match, Notion import
     tasks/               # /tasks endpoints: the task board (GET/PUT)
-    plans/               # /life/plans endpoints: yearly checklists and roadmaps (GET/PUT)
+    plans/               # /life/plans endpoints: yearly checklists (GET/PUT)
+    roadmaps/            # /life/roadmaps endpoints: progress of the roadmaps (GET/PUT)
     pages/               # /pages endpoints: Life pages (tree, content, move, delete)
     library/             # /library endpoints: books, Open Library / Google Books / Wikidata lookup, Notion import, series, AI picks
     investing/
@@ -330,6 +339,7 @@ All endpoints are under the `/api` prefix (e.g. `/api/investing/holdings`); the 
 | Purchases | `GET/PUT /life/purchases` |
 | Must visit | `GET/PUT /life/places`, `POST /life/places/images`, `POST /life/places/ideas` |
 | Plans | `GET/PUT /life/plans` |
+| Roadmaps | `GET/PUT /life/roadmaps` |
 | Jobs | `GET /life/jobs`, `POST /life/jobs/refresh`, `POST /life/jobs/score`, `POST/DELETE /life/jobs/cv`, `PATCH /life/jobs/{id}` |
 | Life | `GET/POST /pages`, `GET/PATCH/DELETE /pages/{id}` (PATCH moves too: `parent_id`, `sort_order`) |
 | Sections | `GET/PUT` on `/investing/holdings`, `/refills`, `/activities`, `/capital-entries`, `/picking`, `/notes`, `/crypto` (+ `POST /investing/crypto/import` for a Binance CSV), `/total`, `/broker` (cash, dividends, attention thresholds) |

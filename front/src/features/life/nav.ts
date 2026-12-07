@@ -6,6 +6,7 @@ export const LIFE_PAGES: { slug: string; label: string; groupStart?: boolean }[]
   { slug: "tasks", label: "Tasks" },
   { slug: "plans", label: "Plans" },
   { slug: "improvements", label: "Improvements" },
+  { slug: "roadmaps", label: "Roadmaps" },
   { slug: "career", label: "Career", groupStart: true },
   { slug: "purchases", label: "Purchases", groupStart: true },
   { slug: "collection", label: "Collecting" },

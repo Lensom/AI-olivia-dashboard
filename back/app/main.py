@@ -29,6 +29,7 @@ from app.places.router import router as places_router
 from app.improvements.router import router as improvements_router
 from app.purchases.router import router as purchases_router
 from app.plans.router import router as plans_router
+from app.roadmaps.router import router as roadmaps_router
 from app.games.router import router as games_router
 from app.jobs.router import router as jobs_router
 from app.jobs import router as jobs_router_module
@@ -152,6 +153,7 @@ app.include_router(places_router, prefix=API_PREFIX)
 app.include_router(improvements_router, prefix=API_PREFIX)
 app.include_router(purchases_router, prefix=API_PREFIX)
 app.include_router(plans_router, prefix=API_PREFIX)
+app.include_router(roadmaps_router, prefix=API_PREFIX)
 app.include_router(career_router, prefix=API_PREFIX)
 _llm = (
     LLMClient(

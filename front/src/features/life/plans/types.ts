@@ -1,23 +1,15 @@
-/** Life → Plans (back/app/plans/router.py): a checklist of goals per year, and for some years a month-by-month roadmap.
- *  The roadmap's steps are ticked on their own: they are not linked to the checklist's goals. */
+/** Life → Plans (back/app/plans/router.py): a checklist of goals per year. The 2027 roadmap that lived here moved to
+ *  Roadmaps (features/life/roadmaps). */
 
 export type SubItem = { id: string; text: string; done: boolean };
 export type Item = SubItem & { children: SubItem[] };
 export type Group = { id: string; title: string; items: Item[] };
 
-export type Area = { key: string; name: string; color: string };
-export type Stage = { month: number; title: string };
-export type Step = { id: string; text: string; area: string; done: boolean };
-export type Month = { title: string; steps: Step[] };
-export type Roadmap = { lead: string; finish: string; areas: Area[]; stages: Stage[]; months: Month[] };
-
-export type Year = { id: string; year: number; title: string; groups: Group[]; roadmap: Roadmap | null };
+export type Year = { id: string; year: number; title: string; groups: Group[] };
 export type Plans = { years: Year[] };
 
 export const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().replace(/-/g, "") : `${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
-
-export const emptyRoadmap = (): Roadmap => ({ lead: "", finish: "", areas: [], stages: [], months: Array.from({ length: 12 }, () => ({ title: "", steps: [] })) });
 
 export const sortYears = (years: readonly Year[]) => [...years].sort((a, b) => b.year - a.year);
 
@@ -34,16 +26,7 @@ export function checklistCount(groups: readonly Group[]) {
   return { done, total };
 }
 
-export function stepsCount(steps: readonly Step[]) {
-  return { done: steps.filter((s) => s.done).length, total: steps.length };
-}
-
-export const roadmapCount = (r: Roadmap) => stepsCount(r.months.flatMap((m) => m.steps));
-
 export const percent = ({ done, total }: { done: number; total: number }) => (total ? Math.round((done / total) * 100) : 0);
-
-/** A colour safe for a style attribute; anything else is the neutral grey. */
-export const safeColor = (c: string) => (/^#[0-9a-fA-F]{6}$/.test(c) ? c : "#8f8676");
 
 // ---- Paste from Notes: plain lines, a heading per block, nested lines indented ----
 
@@ -124,53 +107,6 @@ export function parseNote(text: string): { year: number | null; title: string; g
   return { year, title, groups: groups.filter((g) => g.items.length || g.title), lineOf };
 }
 
-// ---- Roadmap JSON: this page's export, or one written by hand ----
-
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-const key = (v: unknown) => (typeof v === "string" ? v.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) : "");
-
-/**
- * `{lead, finish, areas: [{key, name, color}], stages: [{month, title}], months: [{title, steps: [{text, area, done}]}]}`
- * with months January first. Returns null when there are no months to read.
- */
-export function readRoadmap(data: unknown): Roadmap | null {
-  const d = data as Partial<Record<keyof Roadmap, unknown>> | null;
-  if (!d || typeof d !== "object" || !Array.isArray(d.months) || !d.months.length) return null;
-  const areas = (Array.isArray(d.areas) ? d.areas : [])
-    .map((a: { key?: unknown; name?: unknown; color?: unknown }) => ({ key: key(a?.key), name: str(a?.name, 60), color: safeColor(str(a?.color, 7)) }))
-    .filter((a) => a.key && a.name)
-    .slice(0, 30);
-  const stages = (Array.isArray(d.stages) ? d.stages : [])
-    .map((s: { month?: unknown; title?: unknown }) => ({ month: Number(s?.month), title: str(s?.title, 150) }))
-    .filter((s) => Number.isInteger(s.month) && s.month >= 0 && s.month <= 11 && s.title)
-    .slice(0, 12);
-  const months = emptyRoadmap().months.map((empty, i) => {
-    const m = (d.months as { title?: unknown; steps?: unknown }[])[i];
-    if (!m || typeof m !== "object") return empty;
-    const steps = (Array.isArray(m.steps) ? m.steps : [])
-      .map((s: { text?: unknown; area?: unknown; done?: unknown }) => ({ id: newId(), text: str(s?.text, 300), area: key(s?.area), done: s?.done === true }))
-      .filter((s) => s.text)
-      .slice(0, 100);
-    return { title: str(m.title, 60), steps };
-  });
-  return { lead: str(d.lead, 1000), finish: str(d.finish, 300), areas, stages, months };
-}
-
-/** The roadmap as readRoadmap takes it, without ids: to edit the areas or stages by hand and import it back. */
-export const exportRoadmap = (r: Roadmap) => ({
-  lead: r.lead,
-  finish: r.finish,
-  areas: r.areas,
-  stages: r.stages,
-  months: r.months.map((m) => ({ title: m.title, steps: m.steps.map(({ text, area, done }) => ({ text, area, done })) })),
-});
-
-/** "Січень", "January": month names from the browser, not the dictionary. */
-export const monthName = (i: number, locale: string) => {
-  const s = new Intl.DateTimeFormat(locale === "uk" ? "uk-UA" : "en-US", { month: "long" }).format(new Date(2000, i, 1));
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
 /** Indents or un-indents one pasted line: a leading tab makes it a sub-goal of the goal above it. */
 export function shiftLine(text: string, line: number, indent: boolean): string {
   const lines = text.replace(/\r/g, "").split("\n");
@@ -219,21 +155,6 @@ export function mergeGroups(target: readonly Group[], incoming: readonly Group[]
     }
   }
   return { groups, added };
-}
-
-/** Whether a month of a year is over, so what's left in it is overdue. */
-export const isPast = (year: number, month: number, now: Date) => year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth());
-
-/** Moves steps (all unfinished ones, or the given ones) from a month to the next; December's stay put. */
-export function moveToNextMonth(r: Roadmap, month: number, ids?: readonly string[]): Roadmap {
-  if (month >= 11) return r;
-  const moving = r.months[month].steps.filter((s) => !s.done && (!ids || ids.includes(s.id)));
-  if (!moving.length) return r;
-  const gone = new Set(moving.map((s) => s.id));
-  return {
-    ...r,
-    months: r.months.map((m, i) => (i === month ? { ...m, steps: m.steps.filter((s) => !gone.has(s.id)) } : i === month + 1 ? { ...m, steps: [...m.steps, ...moving] } : m)),
-  };
 }
 
 /** A goal is finished when it's ticked and nothing under it is still open. */
