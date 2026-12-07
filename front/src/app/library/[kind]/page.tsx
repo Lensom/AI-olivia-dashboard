@@ -36,7 +36,7 @@ import {
   type LibraryDetails,
   type LibraryItem,
 } from "@/features/library/types";
-import { ReadersRating, ReadStatusPill, Stars } from "@/features/library/ui";
+import { ReadersRating, ReadStatusPill, ScoreBadge } from "@/features/library/ui";
 import { useLinkedItem } from "@/features/shared/linked-item";
 import {
   investingMetaBadge,
@@ -534,8 +534,15 @@ export default function LibraryKindPage() {
               >
                 <Poster src={t.cover} title={t.title} className="h-[84px] w-14 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-sm font-medium leading-snug text-ink">{t.title}</span>
-                  {t.authors.length ? <span className="block truncate text-[11px] text-subtle">{t.authors.join(", ")}</span> : null}
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 text-sm font-medium leading-snug text-ink">{t.title}</span>
+                      {t.authors.length ? <span className="block truncate text-[11px] text-subtle">{t.authors.join(", ")}</span> : null}
+                    </span>
+                    <span className="shrink-0">
+                      <ScoreBadge score={t.score} />
+                    </span>
+                  </span>
                   <span className="mt-1 block truncate text-xs text-muted">
                     {[
                       formatDate(t.finish_date, locale),
@@ -553,7 +560,7 @@ export default function LibraryKindPage() {
                   </span>
                   <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     <ReadStatusPill status={t.status} />
-                    <Stars score={t.score} />
+                    {t.source_rating != null ? <ReadersRating rating={t.source_rating} votes={t.source_votes} /> : null}
                     {t.recommended ? (
                       <span className="inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">
                         <CheckIcon className="h-3 w-3" />
@@ -567,7 +574,7 @@ export default function LibraryKindPage() {
           ))}
         </ul>
         <div className={`${investingTableScrollWrap} hidden sm:block`}>
-          <table className="w-full min-w-[1000px] text-left text-sm">
+          <table className="w-full min-w-[1060px] text-left text-sm">
             <thead className="bg-surface text-[11px] text-subtle">
               <tr>
                 <th className="w-10 px-3 py-2 font-medium" title={tr("I recommend it")}>
@@ -575,19 +582,21 @@ export default function LibraryKindPage() {
                   <CheckIcon className="h-3.5 w-3.5" />
                 </th>
                 <SortHeader label={tr("Title")} sortKey="title" sort={sort} dir={sortDir} onSort={sortBy} />
+                <SortHeader label={tr("Author")} sortKey="author" sort={sort} dir={sortDir} onSort={sortBy} />
                 <th className="px-3 py-2 font-medium">{tr("Genre")}</th>
                 <th className="px-3 py-2 font-medium">{tr("Status")}</th>
+                {/* Your score and the readers' sit side by side, as in Cinematography, so the two are easy to compare. */}
                 <SortHeader label={tr("Score")} sortKey="score" sort={sort} dir={sortDir} onSort={sortBy} />
-                <SortHeader label={tr("Author")} sortKey="author" sort={sort} dir={sortDir} onSort={sortBy} />
+                <th className="px-3 py-2 font-medium" title={tr("Readers’ average on the catalogue")}>
+                  {tr("Readers")}
+                </th>
                 <SortHeader label={tr("Finished")} sortKey="finished" sort={sort} dir={sortDir} onSort={sortBy} />
                 {volumes ? (
                   <th className="px-3 py-2 font-medium">{tr("Volumes")}</th>
                 ) : (
                   <SortHeader label={tr("Pages")} sortKey="pages" sort={sort} dir={sortDir} onSort={sortBy} />
                 )}
-                <th className="px-3 py-2 font-medium" title={tr("Readers’ average on the catalogue")}>
-                  {tr("Readers")}
-                </th>
+                <SortHeader label={tr("Published")} sortKey="year" sort={sort} dir={sortDir} onSort={sortBy} />
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5 bg-white">
@@ -604,23 +613,27 @@ export default function LibraryKindPage() {
                   </td>
                   <td className="px-3 py-2.5">
                     <span className="flex items-start gap-2.5">
-                      <Poster src={t.cover} title={t.title} className="h-12 w-8 shrink-0" />
+                      <Poster src={t.cover} title={t.title} className="h-[72px] w-12 shrink-0" />
                       <span className="min-w-0">
                         <span className="block font-medium text-ink">{t.title}</span>
+                        {t.original_title && t.original_title !== t.title ? <span className="block text-xs text-subtle">{t.original_title}</span> : null}
                         {t.notes ? <span className="mt-0.5 line-clamp-1 block text-xs text-muted">{t.notes}</span> : null}
                       </span>
                     </span>
                   </td>
+                  <td className="max-w-[180px] px-3 py-2.5 text-ink-2">{t.authors.join(", ") || <span className="text-subtle">—</span>}</td>
                   <td className="max-w-[200px] px-3 py-2.5">
                     <Tags items={t.genres} max={3} />
                   </td>
                   <td className="px-3 py-2.5">
                     <ReadStatusPill status={t.status} />
                   </td>
-                  <td className="px-3 py-2.5">
-                    <Stars score={t.score} />
+                  <td className="px-3 py-2">
+                    <ScoreBadge score={t.score} size="lg" />
                   </td>
-                  <td className="max-w-[180px] px-3 py-2.5 text-ink-soft">{t.authors.join(", ") || <span className="text-subtle">—</span>}</td>
+                  <td className="px-3 py-2.5">
+                    <ReadersRating rating={t.source_rating} votes={t.source_votes} size="lg" />
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-ink-2">{formatDate(t.finish_date, locale) || "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-ink-2">
                     {volumes
@@ -629,9 +642,7 @@ export default function LibraryKindPage() {
                         : "—"
                       : (t.pages ?? "—")}
                   </td>
-                  <td className="px-3 py-2.5">
-                    <ReadersRating rating={t.source_rating} votes={t.source_votes} />
-                  </td>
+                  <td className="px-3 py-2.5 tabular-nums text-ink-2">{t.year ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -645,6 +656,11 @@ export default function LibraryKindPage() {
               <button type="button" onClick={() => setDialog({ mode: "edit", item: t, isNew: false })} className="group block w-full text-left">
                 <span className="relative block">
                   <Poster src={t.cover} title={t.title} className="aspect-[2/3] w-full text-2xl shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md" />
+                  {t.score != null ? (
+                    <span className="absolute left-1.5 top-1.5">
+                      <ScoreBadge score={t.score} />
+                    </span>
+                  ) : null}
                   {t.recommended ? (
                     <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-white">
                       <CheckIcon className="h-3 w-3" />
@@ -653,10 +669,15 @@ export default function LibraryKindPage() {
                   ) : null}
                 </span>
                 <span className="mt-1.5 block truncate text-sm font-medium text-ink">{t.title}</span>
-                <span className="block truncate text-xs text-subtle">{t.authors.join(", ")}</span>
-                <span className="mt-0.5 block">
-                  <Stars score={t.score} />
+                <span className="block truncate text-xs text-subtle">
+                  {t.authors.join(", ")}
+                  {t.status !== "read" ? ` · ${tr(READ_STATUSES.find((s) => s.value === t.status)?.label ?? "")}` : ""}
                 </span>
+                {t.source_rating != null ? (
+                  <span className="mt-0.5 block">
+                    <ReadersRating rating={t.source_rating} votes={t.source_votes} />
+                  </span>
+                ) : null}
               </button>
             </li>
           ))}

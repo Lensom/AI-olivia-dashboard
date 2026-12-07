@@ -23,6 +23,21 @@ export function Stars({ score, size = "sm" }: { score: number | null; size?: "sm
   );
 }
 
+/** Your grade as a badge, the way Cinematography shows its score: darker means higher, and the number is always
+ * there, so colour isn't the only cue. Five small stars are hard to compare down a long column; a number isn't. */
+export function ScoreBadge({ score, size = "sm" }: { score: number | null; size?: "sm" | "lg" }) {
+  const t = useT();
+  if (score == null) return <span className="text-subtle">—</span>;
+  const tone = score >= 5 ? "bg-ink text-paper" : score >= 4 ? "bg-ink-2 text-paper" : score >= 3 ? "bg-well-2 text-ink-2" : "bg-sunken text-subtle";
+  const dims = size === "lg" ? "gap-1 px-2 py-1 text-sm" : "gap-0.5 px-1.5 py-0.5 text-xs";
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-md font-semibold tabular-nums ${dims} ${tone}`} aria-label={t("{v} out of 5", { v: score })} title={`${score} / 5`}>
+      <StarIcon className={`${size === "lg" ? "h-3.5 w-3.5" : "h-3 w-3"} ${score >= 3 ? "text-gold" : ""}`} />
+      {Number.isInteger(score) ? score : score.toFixed(1)}
+    </span>
+  );
+}
+
 export function ReadStatusPill({ status }: { status: LibraryStatus }) {
   const t = useT();
   const s = readStatusMeta(status);
@@ -34,15 +49,27 @@ export function ReadStatusPill({ status }: { status: LibraryStatus }) {
   );
 }
 
-/** Readers' average from the catalogue (Open Library / Google Books), out of 5. */
-export function ReadersRating({ rating, votes }: { rating: number | null; votes: number | null }) {
+/** Readers' average from the catalogue (Open Library / Google Books), out of 5. `lg` is the table's column, set like
+ * Cinematography's IMDb rating: the number reads first, the vote count after it. */
+export function ReadersRating({ rating, votes, size = "sm" }: { rating: number | null; votes: number | null; size?: "sm" | "lg" }) {
   const t = useT();
   const locale = useLocale();
   if (rating == null) return <span className="text-subtle">—</span>;
+  const title = votes ? t("Readers’ average from {n} ratings", { n: votes }).replace(String(votes), votes.toLocaleString(locale)) : t("Readers’ average");
+  const count = votes ? (votes >= 1000 ? `${Math.round(votes / 1000)}K` : String(votes)) : "";
+  if (size === "lg") {
+    return (
+      <span className="inline-flex items-baseline gap-1 whitespace-nowrap" title={title}>
+        <StarIcon className="h-3 w-3 self-center text-gold" />
+        <span className="text-sm font-semibold tabular-nums text-ink">{rating.toFixed(1)}</span>
+        {count ? <span className="text-[11px] tabular-nums text-subtle">{count}</span> : null}
+      </span>
+    );
+  }
   return (
-    <span className="whitespace-nowrap text-xs tabular-nums text-ink-2" title={votes ? t("Readers’ average from {n} ratings", { n: votes }).replace(String(votes), votes.toLocaleString(locale)) : t("Readers’ average")}>
+    <span className="whitespace-nowrap text-xs tabular-nums text-ink-2" title={title}>
       ★ {rating.toFixed(1)}
-      {votes ? <span className="text-subtle"> · {votes >= 1000 ? `${Math.round(votes / 1000)}K` : votes}</span> : null}
+      {count ? <span className="text-subtle"> · {count}</span> : null}
     </span>
   );
 }
