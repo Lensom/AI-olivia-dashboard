@@ -1,23 +1,74 @@
 from __future__ import annotations
 
+import logging
+import socket
+import sys
+import threading
+
+from psycopg import Connection
 from psycopg_pool import ConnectionPool
+
+_log = logging.getLogger(__name__)
+
+# Seconds a query may wait for the server to acknowledge it before the socket is declared dead.
+DEAD_SOCKET_SECONDS = 10
+# Windows' option for it (ws2ipdef.h); Python's socket module doesn't name it.
+_TCP_MAXRT = 5
+
+
+def cap_retransmissions(conn: Connection) -> None:
+    """On Windows, makes a query on a dead connection fail in seconds instead of about a minute.
+
+    `tcp_user_timeout` does this on Linux, but Windows ignores it, and keepalives don't help while a query waits for
+    its answer. Windows then retransmits for about 60 s before giving up, so after the laptop slept or Wi-Fi changed
+    every request that drew a dead connection hung a minute: the menu never loaded and the pages stayed empty.
+    """
+    if sys.platform != "win32":
+        return
+    sock = socket.socket(fileno=conn.pgconn.socket)
+    try:
+        sock.setsockopt(socket.IPPROTO_TCP, _TCP_MAXRT, DEAD_SOCKET_SECONDS)
+    except OSError as e:
+        _log.warning("Couldn't cap retransmissions on a database connection: %s", e)
+    finally:
+        sock.detach()  # the socket belongs to libpq: don't close it
 
 
 def create_pool(database_url: str) -> ConnectionPool:
     # Neon uses Postgres; SSL is typically required and included in the URL.
     # Neon closes idle connections (compute suspends): check each one before handing it out and
     # retire idle ones early, so a request never gets a dead connection.
-    return ConnectionPool(
+    pool: ConnectionPool
+    sweeping = threading.Lock()
+
+    def sweep() -> None:
+        try:
+            pool.check()
+        finally:
+            sweeping.release()
+
+    def check(conn: Connection) -> None:
+        try:
+            ConnectionPool.check_connection(conn)
+        except Exception:
+            # Connections die together (sleep, network change, Neon suspending): when one fails, the idle ones beside
+            # it are likely dead too. Check them all in the background so the next requests don't each draw one.
+            if sweeping.acquire(blocking=False):
+                threading.Thread(target=sweep, name="pool-sweep", daemon=True).start()
+            raise
+
+    pool = ConnectionPool(
         conninfo=database_url,
         min_size=1,
         max_size=10,
         open=True,
         timeout=5,
-        check=ConnectionPool.check_connection,
+        check=check,
+        configure=cap_retransmissions,
         max_idle=240,
         # A connection whose network quietly died (the laptop slept, Wi-Fi changed, Neon suspended) would otherwise
         # hang a request until the page gives up after a minute: fail it in seconds so the next try gets a fresh one.
-        # tcp_user_timeout works on Linux (Vercel); Windows ignores it and relies on keepalives.
+        # tcp_user_timeout works on Linux (Vercel); on Windows `cap_retransmissions` does its job.
         kwargs={
             "connect_timeout": 10,
             "keepalives": 1,
@@ -27,6 +78,7 @@ def create_pool(database_url: str) -> ConnectionPool:
             "tcp_user_timeout": 15000,
         },
     )
+    return pool
 
 
 def init_db(pool: ConnectionPool) -> None:

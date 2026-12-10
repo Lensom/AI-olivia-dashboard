@@ -23,6 +23,9 @@ type CategoriesStore = {
 
 const CategoriesContext = createContext<CategoriesStore | null>(null);
 
+/** Waits before each new try at loading the menu. */
+const MENU_RETRY_MS = [2_000, 5_000, 15_000];
+
 export function CategoriesProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -115,7 +118,21 @@ export function CategoriesProvider({ children }: { children: ReactNode }) {
     }
     // In parallel: the menus don't need the category list to load first.
     refresh().catch(() => {});
-    refreshAllSubcategories().catch(() => {});
+    // Without the menu a section page has nothing to open, so a failed load is tried again rather than left empty
+    // until a reload (after the laptop wakes, the first requests can fail while the server replaces dead connections).
+    let cancelled = false;
+    let timer: number | undefined;
+    const loadMenu = (attempt: number) => {
+      refreshAllSubcategories().catch(() => {
+        if (cancelled || attempt >= MENU_RETRY_MS.length) return;
+        timer = window.setTimeout(() => loadMenu(attempt + 1), MENU_RETRY_MS[attempt]);
+      });
+    };
+    loadMenu(0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [token, refresh, refreshAllSubcategories]);
 
   return (
