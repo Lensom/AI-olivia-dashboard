@@ -14,7 +14,7 @@ export default function RoadmapsLayout({ children }: { children: React.ReactNode
       <div className="mx-auto max-w-5xl space-y-5">
         <div>
           <h1 className="text-3xl font-semibold text-ink">{t("Roadmaps")}</h1>
-          <p className="mt-1 text-sm text-muted">{t("Long plans laid out as steps to tick: the year 2027, sport and cooking.")}</p>
+          <p className="mt-1 text-sm text-muted">{t("Long plans laid out as steps to tick: the year 2027, sport, cooking and Romanian.")}</p>
         </div>
         <nav className="flex flex-wrap gap-1.5" aria-label={t("Roadmaps")}>
           {ROADMAPS.map(({ def, href }) => {

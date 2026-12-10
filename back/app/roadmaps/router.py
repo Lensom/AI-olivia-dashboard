@@ -1,5 +1,5 @@
-"""Life → Roadmaps: long plans laid out as topics to tick, as Career's learning roadmap is: the year 2027, sport and
-cooking.
+"""Life → Roadmaps: long plans laid out as topics to tick, as Career's learning roadmap is: the year 2027, sport,
+cooking and Romanian.
 
 What each roadmap holds is written in the frontend (front/src/features/life/roadmaps/*.ts); only the progress is
 stored here, by roadmap and item id → 1 in progress / 2 done. Ids are kept forever once used, so a new or reworded

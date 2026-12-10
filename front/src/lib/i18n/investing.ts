@@ -1586,7 +1586,8 @@ export const INVESTING: Record<string, string | string[]> = {
 
   // Life → Roadmaps
   Roadmaps: "Роудмапи",
-  "Long plans laid out as steps to tick: the year 2027, sport and cooking.": "Довгі плани, розкладені на кроки: 2027 рік, спорт і готування.",
+  "Long plans laid out as steps to tick: the year 2027, sport, cooking and Romanian.": "Довгі плани, розкладені на кроки: 2027 рік, спорт, готування і румунська.",
+  "Romanian": "Румунська",
   "Plans 2027": "Плани 2027",
   Sport: "Спорт",
   Cooking: "Готування",

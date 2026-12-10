@@ -5,6 +5,7 @@ import { useState } from "react";
 import { topicPeriod, type BoardProgress, type BoardTopic } from "@/features/shared/roadmap-board";
 import { COOKING } from "@/features/life/roadmaps/cooking";
 import { PLANS_2027 } from "@/features/life/roadmaps/plans-2027";
+import { ROMANIAN } from "@/features/life/roadmaps/romanian";
 import { SPORT } from "@/features/life/roadmaps/sport";
 import { currentTopic, overdueCount, useRoadmapProgress, type RoadmapDef } from "@/features/life/roadmaps/types";
 import { useLocale, useT } from "@/lib/i18n";
@@ -154,20 +155,32 @@ function CompactRoadmap({ def, href, progress, save }: { def: RoadmapDef; href: 
   );
 }
 
+const COMPACT: { def: RoadmapDef; href: string }[] = [
+  { def: SPORT, href: "/life/roadmaps/sport" },
+  { def: COOKING, href: "/life/roadmaps/cooking" },
+  { def: ROMANIAN, href: "/life/roadmaps/romanian" },
+];
+
+/** A roadmap whose last topic is over leaves Home: Romanian runs only through June. */
+const stillRunning = (def: RoadmapDef, day: string) => def.topics.some((tp) => !tp.to || tp.to >= day);
+
 /**
- * Home → the roadmaps: this month of 2027 in full, Sport and Cooking in a few lines under it. One load and one save
- * for all three, so a tick in one card never puts back another's.
+ * Home → the roadmaps: this month of 2027 in full, the others in a few lines under it. One load and one save for
+ * all of them, so a tick in one card never puts back another's.
  */
 export function HomeRoadmaps({ token }: { token: string | null }) {
   const { doc, error, save } = useRoadmapProgress(token);
+  const [day] = useState(() => new Date().toISOString().slice(0, 10));
   if (!doc) return null;
   const of = (def: RoadmapDef) => doc.progress[def.slug] ?? {};
+  const shown = COMPACT.filter(({ def }) => stillRunning(def, day));
   return (
     <div className="space-y-3 sm:space-y-4">
       <ThisMonthCard progress={of(PLANS_2027)} save={save} error={error} />
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
-        <CompactRoadmap def={SPORT} href="/life/roadmaps/sport" progress={of(SPORT)} save={save} />
-        <CompactRoadmap def={COOKING} href="/life/roadmaps/cooking" progress={of(COOKING)} save={save} />
+      <div className={`grid gap-3 sm:gap-4 md:grid-cols-2 ${shown.length === 3 ? "xl:grid-cols-3" : ""}`}>
+        {shown.map(({ def, href }) => (
+          <CompactRoadmap key={def.slug} def={def} href={href} progress={of(def)} save={save} />
+        ))}
       </div>
     </div>
   );

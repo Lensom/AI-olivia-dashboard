@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Life → Roadmaps (back/app/roadmaps/router.py): the roadmaps are written here, in plans-2027.ts, sport.ts and
- * cooking.ts; the server keeps only the progress, per roadmap slug and item id. Ids must never change once used:
+ * Life → Roadmaps (back/app/roadmaps/router.py): the roadmaps are written here, in plans-2027.ts, sport.ts,
+ * cooking.ts and romanian.ts; the server keeps only the progress, per roadmap slug and item id. Ids must never change once used:
  * reword an item freely, but give a new item a new id.
  */
 
