@@ -1,8 +1,7 @@
 "use client";
 
-import { PLANS_2027 } from "@/features/life/roadmaps/plans-2027";
-import { RoadmapTab } from "@/features/life/roadmaps/tab";
+import { RoadmapsByMonth } from "@/features/life/roadmaps/by-month";
 
-export default function Plans2027Page() {
-  return <RoadmapTab def={PLANS_2027} />;
+export default function RoadmapsByMonthPage() {
+  return <RoadmapsByMonth />;
 }

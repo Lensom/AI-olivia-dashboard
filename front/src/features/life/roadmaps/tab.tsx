@@ -1,7 +1,7 @@
 "use client";
 
 import { RoadmapBoard } from "@/features/shared/roadmap-board";
-import { useRoadmapProgress, type RoadmapDef } from "@/features/life/roadmaps/types";
+import { useRoadmapProgress, withFollows, type RoadmapDef } from "@/features/life/roadmaps/types";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
@@ -20,7 +20,7 @@ export function RoadmapTab({ def }: { def: RoadmapDef }) {
           lead={def.lead}
           finish={def.finish}
           dates
-          progress={doc.progress[def.slug] ?? {}}
+          progress={withFollows(def, doc.progress)}
           onChange={(next) => save(def.slug, next)}
         />
       ) : error ? null : (

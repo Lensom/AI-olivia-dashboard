@@ -1,0 +1,183 @@
+/**
+ * What each month of the 2027 roadmaps gives if its plan is done: the results in a few lines, and the habits and
+ * goals of Life → Improvements it completes ("done") or moves along ("step"). Improvements are the owner's own list,
+ * so they are named here by their ids there; one deleted from the list is simply left out of the overview.
+ */
+
+export type Will = "done" | "step";
+export type OutcomeLink = { id: string; will: Will; /** Which part of the month does it. */ via: string };
+export type MonthOutcome = { result: string[]; improvements: OutcomeLink[] };
+
+// The Improvements items, by what they are, so the months below read as plain words.
+const I = {
+  sleep: "48d0871c4fa94e0d91a9d719a1a40dc4",
+  autosave: "8de2cb01521449e6a47f6ea8727a79b4",
+  strength: "6ecc98fa850143dcac97e89e4411a206",
+  cardio: "7e9ad1d0155a4978b917bea2bc88bbd8",
+  posture: "ec735e920b924747af3ab66920f4fd52",
+  dentist: "30ba64be0a0d4739ab26797bb0e83680",
+  checkup: "ba59ccba5a4646dd8a94e7a538aa235c",
+  cooking: "13fcd7db1c1c4563bfb7b152d6bc41eb",
+  diet: "65a01fa54324413590b925a818b936ba",
+  water: "62df1d9a8be64e31a1fc8dc23b6cc1da",
+  fastfood: "a25325c80779403d9582d2635d1a9fa6",
+  skinRoutine: "7c2ea0795fbe40de90a71147be70cecd",
+  spf: "1eda92538a994c5eba4a35b42c932f18",
+  screen: "8f1ecf3c8a444651b9cf4bb8bfc2a05c",
+  english: "8c07ee7b89614d3f8a9f05c6c30bd11e",
+  books: "900f5cf6ecd749e28f6558f831af425b",
+  howThings: "add5e78f1187452fb96ca71fd0f6434e",
+  review: "7983d82d2fb14e91bd4e867a718ff395",
+  cushion: "c8987f5e1228429caac64987e0308483",
+  carService: "ebaa179d8ccc48e5b14b50d5d2668125",
+  declutter: "a16f8b87bc3f499fad7dcd16f9404903",
+  dates: "d2898353a92842d0afe375e06d2c987d",
+  gifts: "ef0d980ab1b748d3a08f3815f2856e55",
+  memories: "7d9f4e9a22584b32b3846e039e5af793",
+  newEachSeason: "60dae55afb284acc9c06146464d43a15",
+};
+
+const done = (id: string, via: string): OutcomeLink => ({ id, will: "done", via });
+const step = (id: string, via: string): OutcomeLink => ({ id, will: "step", via });
+
+/** By month, "2027-01". */
+export const OUTCOMES: Record<string, MonthOutcome> = {
+  "2027-01": {
+    result: [
+      "CV і LinkedIn англійською готові, 40+ відгуків і 2 mock-інтервʼю за плечима",
+      "12 тренувань: тіло звикло до трьох на тиждень, є точка відліку — заміри, тест, вага",
+      "Режим сну 23/24:00 – 08/09:00 тримається цілий місяць",
+      "Кухня зібрана; ніж, варіння і омлет — напамʼять",
+      "Румунська: вимова, 150 слів, можеш представитися",
+      "Подушка 420 €, інвестиції 500 $, автоперекази в день зарплати; новий акумулятор",
+    ],
+    improvements: [
+      done(I.sleep, "Звичка місяця: режим сну"),
+      done(I.autosave, "Автоперекази в день зарплати"),
+      step(I.strength, "Перший місяць по 3 тренування"),
+      step(I.dentist, "Консультація і коронка"),
+      step(I.cooking, "Кухня і перша база"),
+      step(I.diet, "Правило тарілки, білок у кожному прийомі їжі"),
+      step(I.water, "Вода 2 л у роудмапі ваги"),
+      step(I.cushion, "+420 €"),
+      step(I.dates, "Вечір без телефонів щотижня"),
+      step(I.review, "Перший огляд місяця"),
+      step(I.carService, "Заміна акумулятора"),
+    ],
+  },
+  "2027-02": {
+    result: [
+      "Активні інтервʼю, нотатка після кожного, список документів на переїзд",
+      "План лікування шкіри від дерматолога, щоденна рутина і SPF",
+      "Ліміт екранного часу в телефоні працює",
+      "Нова страва щотижня; румунською — перша розмова з живою людиною",
+      "Мобільність 10 хвилин щодня, перший легкий тиждень у тренуваннях",
+      "Подушка 840 €, інвестиції 1,000 $, машина пройшла чекап",
+    ],
+    improvements: [
+      done(I.screen, "Звичка місяця: ліміт екранного часу"),
+      done(I.skinRoutine, "Шкіра: щоденна рутина"),
+      done(I.spf, "SPF щоранку"),
+      done(I.carService, "Чекап машини"),
+      step(I.english, "Мовлення: відповіді на запис щотижня"),
+      step(I.posture, "Мобільність 10 хв щодня"),
+      step(I.cooking, "Нова страва щотижня"),
+      step(I.cushion, "+420 €, разом 840 €"),
+    ],
+  },
+  "2027-03": {
+    result: [
+      "Фінальні етапи або перший офер; бюджет переїзду пораховано, план Б готовий",
+      "Три місяці тренувань: повторний тест покаже різницю з січнем",
+      "5 страв без рецепта і заготовки на 2–3 дні",
+      "Аналізи і чекап — твій і Насті",
+      "RAR і страхування машини; правило 48 годин для покупок",
+      "Подушка 1,260 €, інвестиції 1,500 $, 3 книги з 10, ревізія першого кварталу",
+    ],
+    improvements: [
+      done(I.strength, "Три місяці по 3 тренування"),
+      done(I.cooking, "5 страв без рецепта і заготовки"),
+      done(I.checkup, "Аналізи крові і чекап"),
+      done(I.review, "Три огляди місяця і ревізія Q1"),
+      step(I.books, "3 книги з 10"),
+      step(I.howThings, "Як працюють речі: 3 теми (бонус)"),
+      step(I.cushion, "Разом 1,260 €"),
+    ],
+  },
+  "2027-04": {
+    result: [
+      "Офер від 6,000 € gross; віза, документи і пошук житла в роботі",
+      "Фастфуд — не частіше разу на тиждень",
+      "Біг стартував; мобільність щодня вже звичка",
+      "Румунська A1: тест і 10 хвилин про себе без підготовки",
+      "Бюджет на переїзд зібрано, зайве продано або віддано",
+    ],
+    improvements: [
+      done(I.fastfood, "Звичка місяця: фастфуд ≤ 1 раз на тиждень"),
+      done(I.posture, "Третій місяць мобільності щодня"),
+      step(I.cardio, "Біг: з нуля до 5 км"),
+      step(I.declutter, "Розхаращення перед переїздом"),
+    ],
+  },
+  "2027-05": {
+    result: [
+      "Переїзд разом з Настею; BSN, банк і страховка",
+      "Машина продана або перевезена",
+      "Спорт і румунська не обірвались: мінімум 2 тренування і 10 хвилин мови",
+    ],
+    improvements: [step(I.cardio, "Пробіжки не обриваються в переїзд")],
+  },
+  "2027-06": {
+    result: [
+      "Ти в новому місті: huisarts, зал, маршрути для бігу",
+      "Перші 5 км без зупинок",
+      "Румунська: пів року, розмова 15 хвилин; режим сну повернувся після переїзду",
+      "Новий бюджет з 11% на інвестиції; інвестиції 2,500 $",
+      "Вдома готуєш 4–5 разів на тиждень, побачення раз на місяць, 5 книг з 10",
+    ],
+    improvements: [
+      done(I.cardio, "Перші 5 км"),
+      step(I.dates, "Побачення місяця"),
+      step(I.books, "5 книг з 10"),
+    ],
+  },
+  "2027-07": {
+    result: [
+      "Підготовка до 10 км, стретчинг щодня, вага під контролем",
+      "Стоматолог: чистка через пів року",
+      "Подушка 2,195 €, інвестиції 3,000 $",
+      "Подорож з палатками (бонус)",
+    ],
+    improvements: [
+      done(I.dentist, "Чистка через 6 місяців"),
+      step(I.diet, "Зважування і контроль харчування"),
+      step(I.newEachSeason, "Подорож з палатками"),
+      step(I.cushion, "Разом 2,195 €"),
+    ],
+  },
+  "2027-08": {
+    result: [
+      "Лікування за чекапами: ти, Настя, Олівер",
+      "Вініловий програвач для Насті",
+      "Рішення про напівмарафон",
+      "Подушка 3,130 €, інвестиції 3,500 $",
+    ],
+    improvements: [step(I.gifts, "Вініловий програвач для Насті"), step(I.memories, "Подорож №3 і побачення"), step(I.cushion, "Разом 3,130 €")],
+  },
+  "2027-09": {
+    result: ["Забіг 10 км", "Шкіра: результат лікування", "8 книг з 10, подушка 4,065 €, інвестиції 4,000 $"],
+    improvements: [step(I.newEachSeason, "Забіг 10 км"), step(I.books, "8 книг з 10")],
+  },
+  "2027-10": {
+    result: ["Подушка 5,000 € — ціль року", "Подорож за межі Європи", "Напівмарафон, якщо в серпні вирішив «так»"],
+    improvements: [done(I.cushion, "5,000 € — ціль року"), step(I.memories, "Подорож за межі Європи"), step(I.newEachSeason, "Напівмарафон або подорож")],
+  },
+  "2027-11": {
+    result: ["Bitty pop!: колекцію завершено", "Портфель без жодної продажі за рік", "Інвестиції 4,800 $"],
+    improvements: [],
+  },
+  "2027-12": {
+    result: ["80 кг", "15+ страв у репертуарі", "10 книг з 10", "5,000 $ інвестовано; підсумки року і план 2028"],
+    improvements: [done(I.books, "10 книг з 10"), done(I.diet, "80 кг і 15+ страв")],
+  },
+};

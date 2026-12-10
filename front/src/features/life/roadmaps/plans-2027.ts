@@ -4,24 +4,11 @@
  * rest is the plan. Ids are kept forever (see types.ts).
  */
 
-import type { BoardTag } from "@/features/shared/roadmap-board";
-import { item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
-
-const TAGS: Record<string, BoardTag> = {
-  nl: { label: "Нідерланди", tag: "bg-orange-50 text-orange-800" },
-  health: { label: "Здоровʼя", tag: "bg-red-50 text-red-800" },
-  sport: { label: "Спорт", tag: "bg-green-50 text-green-800" },
-  life: { label: "Життя", tag: "bg-gray-100 text-gray-700" },
-  cook: { label: "Готування", tag: "bg-yellow-50 text-yellow-800" },
-  love: { label: "Олівер та Настя", tag: "bg-pink-50 text-pink-800" },
-  mind: { label: "Ментал", tag: "bg-violet-50 text-violet-800" },
-  dev: { label: "Розвиток", tag: "bg-sky-50 text-sky-800" },
-  travel: { label: "Подорожі", tag: "bg-cyan-50 text-cyan-800" },
-  money: { label: "Фінанси", tag: "bg-amber-50 text-amber-800" },
-  buy: { label: "Покупки", tag: "bg-slate-100 text-slate-700" },
-  car: { label: "Машина", tag: "bg-purple-50 text-purple-800" },
-  review: { label: "Ревізія", tag: "bg-stone-200 text-stone-800" },
-};
+import { AREAS } from "@/features/life/roadmaps/areas";
+import { COOKING } from "@/features/life/roadmaps/cooking";
+import { ROMANIAN } from "@/features/life/roadmaps/romanian";
+import { SPORT } from "@/features/life/roadmaps/sport";
+import { follow, item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
 
 const STAGE = {
   1: look("amber", "1 етап: оффер і база"),
@@ -34,37 +21,47 @@ const LAST_DAY = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 const month = (n: number, stage: keyof typeof STAGE, title: string, why: string, items: ReturnType<typeof item>[]) => {
   const mm = String(n).padStart(2, "0");
+  const to = `2027-${mm}-${LAST_DAY[n - 1]}`;
   // The month itself is the label before the title and the number on the dot; "when" is left for anything extra.
-  return { key: `m${n}`, title, look: STAGE[stage], when: "", mark: String(n), from: `2027-${mm}-01`, to: `2027-${mm}-${LAST_DAY[n - 1]}`, why, items };
+  // In the calendar the month's goals start in its first two weeks, and its review takes the last day.
+  return {
+    key: `m${n}`,
+    title,
+    look: STAGE[stage],
+    when: "",
+    mark: String(n),
+    from: `2027-${mm}-01`,
+    to,
+    why,
+    ongoing: true,
+    items: items.map((i) => (i.tag === "review" && !i.on ? { ...i, on: to } : i)),
+  };
 };
 
 const review = (id: string) => item(id, "Огляд місяця", "15 хв: що вийшло, що перенести", 1, "review");
 
 export const PLANS_2027: RoadmapDef = {
   slug: "plans-2027",
-  label: "Plans 2027",
-  lead: "Головна ціль року: робота і переїзд у Нідерланди. Січень–квітень — сезон оферу: пошук роботи на повну, усе інше в режимі підтримки, не більше трьох головних цілей на місяць. Оффер пізніше — етап «Переїзд» зсувається за ним, а місяці до того лишаються підтримкою. Гроші: переїзд → подушка → інвестиції. Щонеділі 10 хвилин дивишся цей роудмап; невиконане переносиш, а не кидаєш; ніколи не пропускай двічі.",
+  label: "Year plan",
+  lead: "Головна ціль року: робота і переїзд у Нідерланди. Січень–квітень — сезон оферу: головне в кожному місяці — робота, решта пунктів — підтримка малими кроками, більшість на кілька хвилин; завалює — переносиш їх, а не пошук. Оффер пізніше — етап «Переїзд» зсувається за ним, а місяці до того лишаються підтримкою. Гроші: переїзд → подушка → інвестиції. Щонеділі — огляд тижня в календарі: які звички втримав і що перенести; невиконане переносиш, а не кидаєш; ніколи не пропускай двічі.",
   finish: "Новий рівень: Нідерланди, звички, фінансова дисципліна. Ніколи не пропускай двічі. Невиконане переноситься, а не кидається.",
-  tags: TAGS,
+  tags: AREAS,
   topics: [
-    month(1, 1, "Старт без перевантаження", "Перший етап: оффер і база. Звички, гроші й здоровʼя запускаються разом із пошуком роботи.", [
+    month(1, 1, "Старт без перевантаження", "Перший етап: оффер і база. У січні стартують пошук роботи, спорт, сон і румунська, а з готування — лише кухня і база; страви щотижня, мовлення і чекап Насті — з лютого й березня, щоб не запускати все за один тиждень.", [
       item("jan-cv", "CV і LinkedIn англійською", "", 1, "nl"),
       item("jan-apply", "10+ відгуків на тиждень", "", 1, "nl"),
       item("jan-mock", "2 mock-інтервʼю", "", 1, "nl"),
       item("jan-dentist", "Стоматолог: консультація і коронка", "", 1, "health"),
-      item("jan-nastya", "Настя: чекап", "", 1, "health"),
-      item("jan-train", "Почати програму «Спорт»", "3 тренування на тиждень; 2 — тиждень зараховано", 1, "sport"),
-      item("jan-weigh", "Зважування: старт до 80 кг", "", 1, "sport"),
+      follow(item("jan-train", "Почати програму «Спорт»", "3 тренування на тиждень; 2 — тиждень зараховано", 1, "sport"), SPORT, "start"),
+      follow(item("jan-weigh", "Зважування: старт до 80 кг", "", 1, "sport"), SPORT, "s-measure"),
       item("jan-habit", "Звичка місяця: режим сну 23/24:00 – 08/09:00", "Лягати до опівночі, вставати до девʼятої. Сон тримає все інше: вагу, фокус, інтервʼю", 1, "life"),
-      item("jan-romanian", "Румунська: старт, 20 хв щодня", "Див. роудмап «Румунська»", 1, "dev"),
+      follow(item("jan-cook", "Кухня і база: ніж, варіння, омлет", "Див. роудмап «Готування»; страва на тиждень — з лютого", 1, "cook"), COOKING, "kitchen", "base"),
+      follow(item("jan-romanian", "Румунська: старт, 20 хв щодня", "Див. роудмап «Румунська»", 1, "ro"), ROMANIAN, "start"),
       item("jan-drive", "Водіння 1/6: центр раз на тиждень", "", 1, "mind"),
-      item("jan-dish", "1 нова страва на тиждень", "Див. роудмап «Готування»", 1, "cook"),
-      item("jan-speak", "Мовлення: 2 хв відповіді на запис щотижня", "Питання з інтервʼю англійською, переслухати і сказати краще", 1, "mind"),
       item("jan-nophone", "Вечір без телефонів щотижня", "", 1, "love"),
       item("jan-auto", "Автоперекази в день зарплати", "", 1, "money"),
       item("jan-cushion", "Подушка +420 €", "Разом 420 €", 1, "money"),
       item("jan-invest", "Інвестиції +500 $", "Разом 500 $", 1, "money"),
-      item("jan-ssd", "SSD", "", 0, "buy"),
       item("jan-battery", "Заміна акумулятора", "", 1, "car"),
       review("jan-review"),
     ]),
@@ -76,14 +73,15 @@ export const PLANS_2027: RoadmapDef = {
       item("feb-skin", "Шкіра: щоденна рутина + SPF", "", 1, "health"),
       item("feb-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
       item("feb-habit", "Звичка місяця: ліміт екранного часу в телефоні", "", 1, "life"),
-      item("feb-base5", "База з 5 страв без рецепта", "", 1, "cook"),
-      item("feb-prep", "Заготовки на 2–3 дні", "Економлять вечори в місяці інтервʼю", 1, "cook"),
+      follow(item("feb-dish", "1 нова страва на тиждень", "Кухню зібрано в січні. Див. роудмап «Готування»", 1, "cook"), COOKING, "d-chicken", "d-pasta", "d-grain", "d-salad"),
       item("feb-deep", "Глибока робота 60–90 хв щодня", "", 1, "mind"),
-      item("feb-romanian", "Румунська: розмова щотижня", "Одна тема на тиждень: родина, робота", 1, "dev"),
+      item("feb-speak", "Мовлення: 2 хв відповіді на запис щотижня", "Питання з інтервʼю англійською, переслухати і сказати краще", 1, "mind"),
+      follow(item("feb-romanian", "Румунська: перша розмова, далі щотижня", "Одна тема на тиждень: родина, робота", 1, "ro"), ROMANIAN, "ro-t-first"),
       item("feb-drive", "Водіння 2/6: години пік", "", 1, "mind"),
       item("feb-cushion", "Подушка +420 €", "Разом 840 €", 1, "money"),
       item("feb-invest", "Інвестиції +500 $", "Разом 1,000 $", 1, "money"),
       item("feb-coffee", "Кавомашина", "", 0, "buy"),
+      item("feb-ssd", "SSD", "", 0, "buy"),
       item("feb-carcheck", "Чекап машини", "", 1, "car"),
       review("feb-review"),
     ]),
@@ -92,6 +90,9 @@ export const PLANS_2027: RoadmapDef = {
       item("mar-car", "Рішення по машині", "", 1, "nl"),
       item("mar-budget", "Порахувати бюджет на переїзд", "", 1, "nl"),
       item("mar-blood", "Аналізи крові і мій чекап", "", 1, "health"),
+      item("mar-nastya", "Настя: чекап", "Разом з моїм: один похід, одні аналізи", 1, "health"),
+      follow(item("mar-base5", "База з 5 страв без рецепта", "", 1, "cook"), COOKING, "d-norecipe"),
+      follow(item("mar-prep", "Заготовки на 2–3 дні", "Економлять вечори в місяці фінальних етапів", 1, "cook"), COOKING, "s-prep"),
       item("mar-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
       item("mar-habit", "Звичка місяця: правило 48 год для покупок", "", 1, "life"),
       item("mar-drive", "Водіння 3/6: траса і вечірні поїздки", "", 1, "mind"),
@@ -101,7 +102,7 @@ export const PLANS_2027: RoadmapDef = {
       item("mar-rar", "Пройти RAR", "", 1, "car"),
       item("mar-insurance", "Страхування", "", 1, "car"),
       item("mar-planb", "План Б: якщо оферу ще немає", "Етап «Переїзд» зсувається за офером; квітень–травень — підтримка, без нових цілей", 1, "nl"),
-      item("mar-romanian", "Румунська: теперішній час і щоденні теми", "", 1, "dev"),
+      follow(item("mar-romanian", "Румунська: теперішній час і щоденні теми", "", 1, "ro"), ROMANIAN, "m3"),
       item("mar-books", "Книги: 3 з 10", "Скільки встиг — не догоняти поспіхом", 1, "dev"),
       item("mar-how", "Як працюють речі: 3 теми за квартал", "", 0, "dev"),
       item("mar-review", "Ревізія Q1", "Що вийшло за квартал, що змінити", 1, "review"),
@@ -116,7 +117,7 @@ export const PLANS_2027: RoadmapDef = {
       item("apr-habit", "Звичка місяця: фастфуд ≤ 1 раз на тиждень", "Готування вже є, тож замінити є чим", 1, "life"),
       item("apr-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
       item("apr-drive", "Водіння 4/6: паркування в місті", "", 1, "mind"),
-      item("apr-romanian", "Румунська: перевірка A1", "Тест і 10 хвилин про себе без підготовки", 1, "dev"),
+      follow(item("apr-romanian", "Румунська: перевірка A1", "Тест і 10 хвилин про себе без підготовки", 1, "ro"), ROMANIAN, "a1"),
       item("apr-movebudget","Бюджет на переїзд зібрано", "", 1, "money"),
       item("apr-invest", "Інвестиції +500 $", "Разом 2,000 $", 1, "money"),
       item("apr-seiko", "Seiko: нагорода за оффер", "", 0, "buy"),
@@ -128,7 +129,7 @@ export const PLANS_2027: RoadmapDef = {
       item("may-bsn", "Реєстрація, BSN, банк, страховка", "", 1, "life"),
       item("may-train", "Мінімум 2 тренування на тиждень", "", 1, "sport"),
       item("may-drive", "Водіння 5/6: довга поїздка", "", 1, "mind"),
-      item("may-romanian", "Румунська: 10 хв щодня, не обірвати", "", 1, "dev"),
+      follow(item("may-romanian", "Румунська: 10 хв щодня, не обірвати", "", 1, "ro"), ROMANIAN, "keep"),
       item("may-invest", "Інвестиції: пауза на переїзд", "Портфель без продажів", 1, "money"),
       review("may-review"),
     ]),
@@ -140,8 +141,8 @@ export const PLANS_2027: RoadmapDef = {
       item("jun-drive", "Водіння 6/6: впевнено в новому місті", "", 1, "mind"),
       item("jun-vacuum", "Пилосос", "", 0, "buy"),
       item("jun-soda", "Газованка замість покупної води", "", 0, "buy"),
-      item("jun-cook", "Готувати вдома 4–5 разів на тиждень", "", 1, "cook"),
-      item("jun-romanian", "Румунська: підсумок півроку, A2", "Розмова 15 хв без переходу на іншу мову", 1, "dev"),
+      follow(item("jun-cook", "Готувати вдома 4–5 разів на тиждень", "", 1, "cook"), COOKING, "n-home45"),
+      follow(item("jun-romanian", "Румунська: підсумок півроку, A2", "Розмова 15 хв без переходу на іншу мову", 1, "ro"), ROMANIAN, "a2"),
       item("jun-sleep", "Режим сну 23/24:00 – 08/09:00 у новому місті", "Переїзд збиває сон: повернути режим з першого тижня", 1, "life"),
       item("jun-train", "3 тренування на тиждень", "", 1, "sport"),
       item("jun-halfreg", "Обрати забіг на 10 км", "Вересень; напівмарафон у жовтні — бонус", 1, "sport"),
@@ -154,7 +155,7 @@ export const PLANS_2027: RoadmapDef = {
       item("jun-review", "Ревізія Q2", "Що вийшло за квартал, що змінити", 1, "review"),
     ]),
     month(7, 3, "Ритм", "Третій етап: облаштування і ритм. Нових звичок до жовтня не додаємо: ті, що є, тримаються вже в новому місті.", [
-      item("jul-halfprep", "Підготовка до 10 км", "Див. роудмап «Спорт»", 1, "sport"),
+      follow(item("jul-halfprep", "Підготовка до 10 км", "Див. роудмап «Спорт»", 1, "sport"), SPORT, "t-route", "t-long"),
       item("jul-stretch", "Стретчинг 10 хв щодня", "", 1, "sport"),
       item("jul-weigh", "Зважування, контроль харчування", "", 1, "sport"),
       item("jul-dentist", "Стоматолог: чистка (через 6 міс)", "", 1, "health"),
@@ -167,7 +168,7 @@ export const PLANS_2027: RoadmapDef = {
     month(8, 3, "Дім", "", [
       item("aug-vinyl", "Вініловий програвач для Насті", "", 1, "love"),
       item("aug-treat", "Лікування за чекапами: я, Настя, Олівер", "", 1, "health"),
-      item("aug-halfplan", "Напівмарафон: так чи ні", "Так — якщо 10 км даються легко і без болю", 0, "sport"),
+      follow(item("aug-halfplan", "Напівмарафон: так чи ні", "Так — якщо 10 км даються легко і без болю", 0, "sport"), SPORT, "hm-register"),
       item("aug-trip", "Подорож №3: F1 або стенд-ап", "", 0, "travel"),
       item("aug-waffle", "Вафельниця", "", 0, "buy"),
       item("aug-cushion", "Подушка +935 €", "Разом 3,130 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
@@ -177,7 +178,7 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(9, 3, "Впевненість", "", [
       item("sep-skin", "Шкіра: результат", "", 1, "health"),
-      item("sep-10k", "Забіг 10 км", "", 1, "sport"),
+      follow(item("sep-10k", "Забіг 10 км", "", 1, "sport"), SPORT, "t-race"),
       item("sep-cushion", "Подушка +935 €", "Разом 4,065 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
       item("sep-invest", "Інвестиції +500 $", "Разом 4,000 $", 1, "money"),
       item("sep-date", "Побачення місяця", "", 1, "love"),
@@ -186,7 +187,7 @@ export const PLANS_2027: RoadmapDef = {
       item("sep-review", "Ревізія Q3", "Що вийшло за квартал, що змінити", 1, "review"),
     ]),
     month(10, 4, "Вау-місяць", "Четвертий етап: вау і закриття року.", [
-      item("oct-half", "Напівмарафон", "Якщо в серпні вирішив «так»", 0, "sport"),
+      follow(item("oct-half", "Напівмарафон", "Якщо в серпні вирішив «так»", 0, "sport"), SPORT, "hm-race"),
       item("oct-trip", "Подорож №4: за межі Європи", "", 0, "travel"),
       item("oct-matar", "Парфум Matar, Spirit of the Kings", "", 0, "buy"),
       item("oct-cushion", "Подушка +935 €", "Разом 5,000 €", 1, "money"),
@@ -205,8 +206,8 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(12, 4, "Завершення", "", [
       item("dec-trip", "Подорож №5: різдвяна, разом", "", 0, "travel"),
-      item("dec-weigh", "Фінальне зважування: 80 кг", "", 1, "sport"),
-      item("dec-dishes", "15+ страв у репертуарі", "", 1, "cook"),
+      follow(item("dec-weigh", "Фінальне зважування: 80 кг", "", 1, "sport"), SPORT, "w-80"),
+      follow(item("dec-dishes", "15+ страв у репертуарі", "", 1, "cook"), COOKING, "m-15"),
       item("dec-invest", "Інвестиції +200 $", "Разом 5,000 $", 1, "money"),
       item("dec-invested", "Перевірка: 5,000 $ інвестовано", "", 1, "money"),
       item("dec-date", "Побачення місяця", "", 1, "love"),

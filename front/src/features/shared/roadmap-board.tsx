@@ -15,7 +15,20 @@ export type BoardLook = { label: string; dot: string; tag: string; must: string 
 /** A label an item can carry (an area of life), with its own colours; also a filter when a roadmap has them. */
 export type BoardTag = { label: string; tag: string };
 
-export type BoardItem = { id: string; name: string; hint: string; must: boolean; tag?: string };
+export type BoardItem = {
+  id: string;
+  name: string;
+  hint: string;
+  must: boolean;
+  tag?: string;
+  /** Its own day (ISO), for a check that belongs to a date; others are spread over their topic's days. */
+  on?: string;
+  /**
+   * A summary of another roadmap's items (the year plan's "Start the sport programme"): it ticks itself from them,
+   * done when they all are and in progress once any has begun, and isn't clicked. `label` names that roadmap.
+   */
+  follows?: { slug: string; ids: string[]; label: string };
+};
 
 export type BoardTopic = {
   key: string;
@@ -30,6 +43,8 @@ export type BoardTopic = {
   items: BoardItem[];
   /** What the dot on the line shows instead of the topic's position (the month's number, say). */
   mark?: string;
+  /** Habits kept through the whole period: a calendar puts them at its start, where they begin, not spread out. */
+  ongoing?: boolean;
 };
 
 export type BoardProgress = Record<string, 1 | 2>;
@@ -85,6 +100,67 @@ export function cycleProgress(progress: BoardProgress, id: string): BoardProgres
   if (s) next[id] = s as 1 | 2;
   else delete next[id];
   return next;
+}
+
+/** A topic's items as cards to click through not started → in progress → done. */
+export function BoardItems({
+  items,
+  look,
+  tags,
+  progress,
+  onChange,
+}: {
+  items: BoardItem[];
+  look: BoardLook;
+  tags?: Record<string, BoardTag>;
+  progress: BoardProgress;
+  onChange: (next: BoardProgress) => void;
+}) {
+  const t = useT();
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((i) => {
+        const s = progress[i.id] ?? 0;
+        const itemTag = i.tag ? tags?.[i.tag] : undefined;
+        const box = `flex min-w-0 items-start gap-2.5 rounded-lg border-[1.5px] px-3 py-2 text-left transition ${
+          s === 2 ? "border-emerald-500 bg-emerald-50" : s === 1 ? "border-amber-400 bg-amber-50" : i.must ? `${look.must} bg-white` : "border-black/10 bg-white"
+        }`;
+        const body = (
+          <>
+            <span
+              aria-hidden
+              className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-[1.5px] text-xs font-bold ${
+                s === 2 ? "border-emerald-600 bg-emerald-600 text-white" : s === 1 ? "border-amber-500 text-amber-600" : "border-faint"
+              }`}
+            >
+              {s === 2 ? "✓" : s === 1 ? "…" : ""}
+            </span>
+            <span className="min-w-0">
+              <span className={`block text-sm font-semibold leading-snug text-ink ${s === 2 ? "line-through decoration-emerald-600/60" : ""}`}>
+                {i.name}
+                {!i.must ? <span className="ml-1.5 text-[10px] font-medium text-subtle">{t("bonus")}</span> : null}
+              </span>
+              {i.hint ? <span className="mt-0.5 block text-xs leading-snug text-muted">{i.hint}</span> : null}
+              {i.follows ? <span className="mt-0.5 block text-[11px] leading-snug text-subtle">{t("Ticks itself from {name}", { name: t(i.follows.label) })}</span> : null}
+              {itemTag ? <span className={`mt-1 inline-block rounded px-1.5 py-px text-[10.5px] font-semibold ${itemTag.tag}`}>{itemTag.label}</span> : null}
+            </span>
+          </>
+        );
+        // A summary of another roadmap ticks itself from it, so it isn't a button.
+        if (i.follows)
+          return (
+            <div key={i.id} className={box} aria-label={`${i.name}: ${t(STATE_LABEL[s])}`}>
+              {body}
+            </div>
+          );
+        return (
+          <button key={i.id} type="button" onClick={() => onChange(cycleProgress(progress, i.id))} aria-label={`${i.name}: ${t(STATE_LABEL[s])}`} className={`${box} hover:shadow-sm`}>
+            {body}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export function RoadmapBoard({
@@ -188,40 +264,7 @@ export function RoadmapBoard({
               </div>
               {tp.why ? <p className="mb-2.5 mt-1 max-w-3xl text-sm text-muted">{tp.why}</p> : <div className="mb-2.5" />}
               {items.length ? (
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((i) => {
-                    const s = progress[i.id] ?? 0;
-                    const itemTag = i.tag ? tags?.[i.tag] : undefined;
-                    return (
-                      <button
-                        key={i.id}
-                        type="button"
-                        onClick={() => onChange(cycleProgress(progress, i.id))}
-                        aria-label={`${i.name}: ${t(STATE_LABEL[s])}`}
-                        className={`flex min-w-0 items-start gap-2.5 rounded-lg border-[1.5px] px-3 py-2 text-left transition ${
-                          s === 2 ? "border-emerald-500 bg-emerald-50" : s === 1 ? "border-amber-400 bg-amber-50" : i.must ? `${tp.look.must} bg-white` : "border-black/10 bg-white"
-                        } hover:shadow-sm`}
-                      >
-                        <span
-                          aria-hidden
-                          className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-[1.5px] text-xs font-bold ${
-                            s === 2 ? "border-emerald-600 bg-emerald-600 text-white" : s === 1 ? "border-amber-500 text-amber-600" : "border-faint"
-                          }`}
-                        >
-                          {s === 2 ? "✓" : s === 1 ? "…" : ""}
-                        </span>
-                        <span className="min-w-0">
-                          <span className={`block text-sm font-semibold leading-snug text-ink ${s === 2 ? "line-through decoration-emerald-600/60" : ""}`}>
-                            {i.name}
-                            {!i.must ? <span className="ml-1.5 text-[10px] font-medium text-subtle">{t("bonus")}</span> : null}
-                          </span>
-                          {i.hint ? <span className="mt-0.5 block text-xs leading-snug text-muted">{i.hint}</span> : null}
-                          {itemTag ? <span className={`mt-1 inline-block rounded px-1.5 py-px text-[10.5px] font-semibold ${itemTag.tag}`}>{itemTag.label}</span> : null}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <BoardItems items={items} look={tp.look} tags={tags} progress={progress} onChange={onChange} />
               ) : (
                 <p className="text-xs text-subtle">{t("Nothing left here with these filters.")}</p>
               )}
