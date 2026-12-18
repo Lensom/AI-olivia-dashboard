@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
-import { newId, STAGES, stageIndex, useCareer, type Application, type Stage } from "@/features/life/career/store";
+import { NEW_APPLICATION, newId, STAGES, stageIndex, useCareer, type Application, type Stage } from "@/features/life/career/store";
 import { apiFetch } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
@@ -37,7 +37,7 @@ function AddForm() {
   const badUrl = a.url.trim() !== "" && !isWeb(a.url);
   function add() {
     if (!a.company.trim() || badUrl || !a.applied) return;
-    const app: Application = { id: newId(), company: a.company.trim(), role: a.role.trim(), url: a.url.trim(), wave: a.wave, applied: a.applied, channel: a.channel, stage: "applied", closed: "", salary: "", sponsorship: "unknown", notes: "", job_id: "" };
+    const app: Application = { ...NEW_APPLICATION, id: newId(), company: a.company.trim(), role: a.role.trim(), url: a.url.trim(), wave: a.wave, applied: a.applied, channel: a.channel };
     update(["applications"], (d) => ({ applications: [app, ...d.applications] }));
     setA({ ...a, company: "", role: "", url: "" });
   }

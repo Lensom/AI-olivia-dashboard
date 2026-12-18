@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from fastapi import HTTPException
 
-from app.career.router import CareerData, save_career
+from app.career.router import CareerSave, save_career
 from app.documents import read_document, save_document
 
 SAVED = datetime(2026, 12, 1, 9, 30, tzinfo=timezone.utc)
@@ -76,7 +76,7 @@ class CareerMerge(unittest.TestCase):
     def test_a_partial_save_locks_the_row_before_merging_and_keeps_the_parts_not_sent(self):
         conn = Conn({"checks": {"a": True}, "notes": {"n": "kept"}}, SAVED)
         user = SimpleNamespace(id=1)
-        saved = save_career(CareerData(checks={"b": True}), user, conn)
+        saved = save_career(CareerSave(checks={"b": True}), user, conn)
         self.assertIn("FOR UPDATE", conn.sql[0])
         self.assertEqual(saved.checks, {"b": True})
         self.assertEqual(saved.notes, {"n": "kept"})

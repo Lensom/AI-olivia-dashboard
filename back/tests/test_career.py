@@ -5,10 +5,11 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.career import router as career
-from app.career.router import Application, CareerData, add_application, check_sponsors, get_career, save_career, week_of
+from app.career.router import Application, CareerData, CareerSave, add_application, check_sponsors, get_career, save_career, week_of
 
 
 class Conn:
@@ -39,9 +40,9 @@ class Document(unittest.TestCase):
 
     def test_each_page_saves_only_its_part(self):
         conn = Conn()
-        save_career(CareerData(progress={"l-tok": 2}), USER, conn)
-        save_career(CareerData(checks={"w1-linkedin": True}), USER, conn)  # the plan page doesn't know the roadmap
-        save_career(CareerData(applications=[application()]), USER, conn)
+        save_career(CareerSave(progress={"l-tok": 2}), USER, conn)
+        save_career(CareerSave(checks={"w1-linkedin": True}), USER, conn)  # the plan page doesn't know the roadmap
+        save_career(CareerSave(applications=[application()]), USER, conn)
         doc = get_career(USER, conn)
         self.assertEqual(doc.progress, {"l-tok": 2})
         self.assertEqual(doc.checks, {"w1-linkedin": True})
@@ -72,7 +73,7 @@ class Applications(unittest.TestCase):
 
     def test_adding_keeps_the_rest_of_the_document(self):
         conn = Conn()
-        save_career(CareerData(progress={"l-tok": 1}), USER, conn)
+        save_career(CareerSave(progress={"l-tok": 1}), USER, conn)
         add_application(application(), USER, conn)
         self.assertEqual(get_career(USER, conn).progress, {"l-tok": 1})
 
@@ -106,6 +107,58 @@ class Weeks(unittest.TestCase):
         self.assertEqual(week_of("2026-11-29"), "2026-11-23")  # Sunday
         self.assertEqual(week_of("2026-11-23"), "2026-11-23")
         self.assertEqual(week_of("2027-01-01"), "2026-12-28")
+
+
+class PartVersions(unittest.TestCase):
+    """Each part has its own version, so saves of different parts never block each other, and a stale save of the
+    same part is refused instead of overwriting it."""
+
+    def setUp(self):
+        self.conn = Conn()
+        self.first = save_career(CareerSave(applications=[application("a1")], base={"applications": "none"}), USER, self.conn)
+
+    def test_a_save_from_the_version_it_saw_goes_through_and_gets_a_new_one(self):
+        seen = self.first.versions["applications"]
+        doc = save_career(CareerSave(applications=[application("a2")], base={"applications": seen}), USER, self.conn)
+        self.assertNotEqual(doc.versions["applications"], seen)
+        self.assertEqual([a.id for a in doc.applications], ["a2"])
+
+    def test_a_stale_save_of_the_same_part_is_refused_and_changes_nothing(self):
+        seen = self.first.versions["applications"]
+        save_career(CareerSave(applications=[application("a2")], base={"applications": seen}), USER, self.conn)  # another tab
+        with self.assertRaises(HTTPException) as caught:
+            save_career(CareerSave(applications=[], base={"applications": seen}), USER, self.conn)
+        self.assertEqual(caught.exception.status_code, 409)
+        self.assertEqual(caught.exception.detail["code"], "version_conflict")
+        self.assertEqual([a.id for a in get_career(USER, self.conn).applications], ["a2"])
+
+    def test_saving_another_part_meanwhile_does_not_block_a_save(self):
+        seen = self.first.versions["applications"]
+        save_career(CareerSave(checks={"w1-linkedin": True}, base={"checks": "none"}), USER, self.conn)
+        doc = save_career(CareerSave(applications=[], base={"applications": seen}), USER, self.conn)
+        self.assertEqual(doc.applications, [])
+        self.assertEqual(doc.checks, {"w1-linkedin": True})
+
+    def test_an_application_added_from_jobs_makes_an_older_save_of_applications_stale(self):
+        seen = self.first.versions["applications"]
+        add_application(application("from-jobs", job_id="j1"), USER, self.conn)
+        with self.assertRaises(HTTPException):
+            save_career(CareerSave(applications=[], base={"applications": seen}), USER, self.conn)
+        self.assertEqual({a.id for a in get_career(USER, self.conn).applications}, {"a1", "from-jobs"})
+
+    def test_a_tab_that_saw_no_version_cannot_overwrite_a_part_saved_since(self):
+        with self.assertRaises(HTTPException):
+            save_career(CareerSave(applications=[], base={"applications": "none"}), USER, self.conn)
+
+    def test_a_document_from_before_versions_still_saves(self):
+        conn = Conn()
+        conn.row = ({"checks": {"old": True}}, "2026-11-01")
+        doc = save_career(CareerSave(checks={"new": True}, base={"checks": "none"}), USER, conn)
+        self.assertEqual(doc.checks, {"new": True})
+
+    def test_a_save_without_base_is_taken_as_before(self):
+        doc = save_career(CareerSave(applications=[]), USER, self.conn)
+        self.assertEqual(doc.applications, [])
 
 
 if __name__ == "__main__":

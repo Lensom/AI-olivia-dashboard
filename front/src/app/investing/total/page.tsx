@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseCryptoAmount } from "@/features/investing/crypto-format";
 import { formatUsd, parseUsd } from "@/features/investing/format";
 import { AccountsCard } from "@/features/investing/total/accounts";
@@ -50,6 +50,11 @@ export default function InvestingTotalPage() {
   const [mode, setMode] = useState<"view" | "edit">("view");
   const [rates, setRates] = useState<{ to_usd: Record<string, number>; date: string | null } | null>(null);
   const [nowMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  // What's on screen now, so a save that finishes after you typed more doesn't replace those edits.
+  const latest = useRef<TotalData | null>(null);
+  useEffect(() => {
+    latest.current = data;
+  }, [data]);
 
   useEffect(() => {
     if (!token) return;
@@ -88,6 +93,7 @@ export default function InvestingTotalPage() {
       setSaveError("Fix the years in Spent by year: each is a year from 1900 to 2200.");
       return;
     }
+    const sent = data;
     setSaving(true);
     setSaveError(null);
     try {
@@ -96,10 +102,13 @@ export default function InvestingTotalPage() {
         method: "PUT",
         body: JSON.stringify(data),
       });
-      setData({ accounts: res.accounts, expenses: res.expenses ?? [], goals: res.goals, months: res.months, rate_overrides: res.rate_overrides });
       setUpdatedAt(res.updated_at);
-      setDirty(false);
       setPrefilled(false);
+      // Edited again while saving: keep those edits on screen and unsaved.
+      if (latest.current === sent) {
+        setData({ accounts: res.accounts, expenses: res.expenses ?? [], goals: res.goals, months: res.months, rate_overrides: res.rate_overrides });
+        setDirty(false);
+      }
     } catch {
       setSaveError("Couldn’t save — try again.");
     } finally {

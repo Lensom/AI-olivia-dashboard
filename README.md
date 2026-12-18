@@ -229,7 +229,7 @@ The job search for a move to the Netherlands at `/life/career`, in five tabs:
 - **Learning**: the Node + AI roadmap (`roadmap.ts`), with progress from the old HTML version brought over by its backup code. Roadmaps shows its roadmaps the same way.
 - **Cheat sheets**: the guide's scripts with a copy button, referral templates, your five STAR stories, the offer checklist and the rules (`guide.ts`).
 
-Everything is one document per account (`GET/PUT /life/career`, each tab saving only its part; `POST /life/career/applications`, `POST /life/career/sponsors`).
+Everything is one document per account (`GET/PUT /life/career`, each tab saving only its part; `POST /life/career/applications`, `POST /life/career/sponsors`). Each part has its own version: saves of different parts never block each other, but a change to a part that another tab saved since is refused with the reload banner instead of overwriting it.
 
 ### Collecting
 

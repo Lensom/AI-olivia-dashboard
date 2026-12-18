@@ -6,14 +6,21 @@
 - applications: where you applied and how far each got, for the funnel
 - notes: your own lines for the STAR stories
 
-Each page saves only its part: a PUT changes the fields it sends and keeps the rest."""
+Each page saves only its part: a PUT changes the fields it sends and keeps the rest. So the whole-document version
+check other sections use would refuse a save just because another page saved a different part; instead each part
+has its own version (`versions`, a random token per save of that part). A save sends the versions it saw for the
+parts it changes (`base`) and is refused with 409 if one of those parts changed since: two tabs editing
+applications, or this page and the Jobs page adding one, no longer overwrite each other. A save without `base` (an
+old tab) is taken as before."""
 
 from __future__ import annotations
 
 import re
+import secrets
 import threading
 import time
 from datetime import date as Date
+from collections.abc import Iterable
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -24,6 +31,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 from app.auth.router import get_conn, get_current_user
 from app.auth.schemas import UserResponse
 from app.jobs.sponsors import company_key, fetch_registers
+from app.versioning import CONFLICT_DETAIL
 
 router = APIRouter(prefix="/life/career", tags=["career"])
 
@@ -72,8 +80,28 @@ class CareerData(BaseModel):
     notes: dict[ItemId, Annotated[str, StringConstraints(max_length=4000)]] = Field(default_factory=dict, max_length=100)
 
 
+Part = Literal["progress", "checks", "weeks", "applications", "notes"]
+# The version a tab sends for a part it saw no version of (nothing saved there yet, or saved before versions).
+NO_VERSION = "none"
+
+
+class CareerSave(CareerData):
+    # The version of each part this save changes, as the tab last saw it.
+    base: dict[Part, Annotated[str, StringConstraints(max_length=40)]] | None = None
+
+
 class CareerResponse(CareerData):
     updated_at: str | None = None
+    versions: dict[str, str] = Field(default_factory=dict)
+
+
+def _versions(saved: dict[str, Any]) -> dict[str, str]:
+    v = saved.get("versions")
+    return {k: x for k, x in v.items() if isinstance(x, str)} if isinstance(v, dict) else {}
+
+
+def _bump(versions: dict[str, str], parts: Iterable[str]) -> dict[str, str]:
+    return {**versions, **{p: secrets.token_hex(8) for p in parts}}
 
 
 def _load(conn: Connection, user_id: int, *, for_update: bool = False) -> tuple[dict[str, Any], Any]:
@@ -98,28 +126,40 @@ def _store(conn: Connection, user_id: int, data: dict[str, Any]) -> CareerRespon
     return CareerResponse(**data, updated_at=str(row[0]) if row else None)
 
 
+def _with_versions(data: dict[str, Any], versions: dict[str, str]) -> dict[str, Any]:
+    return {**data, "versions": versions}
+
+
 @router.get("", response_model=CareerResponse)
 def get_career(
     user: Annotated[UserResponse, Depends(get_current_user)],
     conn: Annotated[Connection, Depends(get_conn)],
 ):
     data, updated = _load(conn, user.id)
-    return CareerResponse(**CareerData(**data).model_dump(), updated_at=str(updated) if updated else None)
+    return CareerResponse(**CareerData(**data).model_dump(), updated_at=str(updated) if updated else None, versions=_versions(data))
 
 
 @router.put("", response_model=CareerResponse)
 def save_career(
-    payload: CareerData,
+    payload: CareerSave,
     user: Annotated[UserResponse, Depends(get_current_user)],
     conn: Annotated[Connection, Depends(get_conn)],
 ):
-    """Saves the parts sent; the others stay as they are (each page sends only its own)."""
+    """Saves the parts sent; the others stay as they are (each page sends only its own). 409 if a part it changes
+    was saved elsewhere since the version in `base`."""
     saved, _ = _load(conn, user.id, for_update=True)
+    versions = _versions(saved)
+    parts = [f for f in payload.model_fields_set if f != "base"]
+    if payload.base is not None:
+        for part in parts:
+            seen = payload.base.get(part)
+            if seen is not None and seen != versions.get(part, NO_VERSION):
+                raise HTTPException(status_code=409, detail=CONFLICT_DETAIL)
     data = CareerData(**saved).model_dump()
     sent = payload.model_dump()
-    for field in payload.model_fields_set:
+    for field in parts:
         data[field] = sent[field]
-    return _store(conn, user.id, data)
+    return _store(conn, user.id, _with_versions(data, _bump(versions, parts)))
 
 
 @router.post("/applications", response_model=CareerResponse)
@@ -136,7 +176,8 @@ def add_application(
         if len(data["applications"]) >= 1000:
             raise HTTPException(status_code=422, detail="Too many applications")
         data["applications"] = [payload.model_dump(), *data["applications"]]
-    return _store(conn, user.id, data)
+        return _store(conn, user.id, _with_versions(data, _bump(_versions(saved), ["applications"])))
+    return _store(conn, user.id, _with_versions(data, _versions(saved)))
 
 
 # ---- Is a company a recognised sponsor? The registers the Jobs page uses, kept for a day here. ----

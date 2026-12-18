@@ -6,7 +6,7 @@ import { RequireAuth } from "@/components/auth/require-auth";
 import { investingPrimarySaveActive, investingPrimarySaveDisabled, investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { apiFetch, type ApiError } from "@/lib/api";
 import { useLang, useLocale, useT } from "@/lib/i18n";
-import { newId } from "@/features/life/career/store";
+import { NEW_APPLICATION, newId, useCareer } from "@/features/life/career/store";
 import { JOBS_SEEN_EVENT } from "@/features/life/career/jobs-news";
 import { useAuth } from "@/state/auth-store";
 
@@ -200,6 +200,7 @@ const inputCls = "rounded-full border border-black/10 bg-white px-3 py-1.5 text-
 
 function JobsPage() {
   const { token } = useAuth();
+  const { addApplication } = useCareer();
   const t = useT();
   const locale = useLocale();
   const [lang] = useLang();
@@ -341,11 +342,7 @@ function JobsPage() {
       await apiFetch(`/life/jobs/${job.id}`, { method: "PATCH", token, body: JSON.stringify({ status }) });
       if (status === "applied") {
         // Into Career → Applications, for the funnel; the same vacancy is only added once.
-        await apiFetch("/life/career/applications", {
-          method: "POST",
-          token,
-          body: JSON.stringify({ id: newId(), company: job.company || job.title, role: job.title, url: job.url, applied: new Date().toISOString().slice(0, 10), channel: "direct", job_id: job.id }),
-        }).catch(() => {});
+        await addApplication({ ...NEW_APPLICATION, id: newId(), company: job.company || job.title, role: job.title, url: job.url, applied: new Date().toISOString().slice(0, 10), job_id: job.id }).catch(() => {});
       }
     } catch (err) {
       setState(before);

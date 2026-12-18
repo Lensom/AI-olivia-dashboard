@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { addDays, mondayOf, PHASES, PLAN, weekFor, WEEKLY_BASE, type PlanWeek } from "@/features/life/career/plan";
 import { ROADMAP, TRACKS } from "@/features/life/career/roadmap";
-import { newId, stageIndex, useCareer, type Application, type WeekCounts } from "@/features/life/career/store";
+import { NEW_APPLICATION, newId, stageIndex, useCareer, type Application, type WeekCounts } from "@/features/life/career/store";
 import { useLocale, useT } from "@/lib/i18n";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
@@ -42,7 +42,7 @@ function QuickApply({ day }: { day: string }) {
   function add() {
     const name = company.trim();
     if (!name) return;
-    const a: Application = { id: newId(), company: name, role: "", url: "", wave, applied: day, channel, stage: "applied", closed: "", salary: "", sponsorship: "unknown", notes: "", job_id: "" };
+    const a: Application = { ...NEW_APPLICATION, id: newId(), company: name, wave, applied: day, channel };
     update(["applications"], (d) => ({ applications: [a, ...d.applications] }));
     setCompany("");
   }

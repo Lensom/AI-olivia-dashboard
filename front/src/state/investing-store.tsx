@@ -699,6 +699,8 @@ export function InvestingProvider({ children }: { children: ReactNode }) {
     void refreshNotes().catch(() => {});
     void refreshMetrics().catch(() => {});
     void refreshRefills().catch(() => {});
+    // The refresh functions are new on every render and read the current token, so token is the real dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, active]);
 
   const store = useMemo<InvestingStore>(() => {
