@@ -11,6 +11,7 @@ import { FranchisesBoard } from "@/features/cinema/franchises-board";
 import { AchievementsBoard } from "@/features/shared/achievements";
 import { useT } from "@/lib/i18n";
 import { useCinema } from "@/state/cinema-store";
+import { SkeletonCards } from "@/components/skeleton";
 
 export default function CinemaAchievementsPage() {
   const t = useT();
@@ -19,7 +20,7 @@ export default function CinemaAchievementsPage() {
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
   // Franchise medals need the TMDB collections, which arrive after the titles: wait, so the count doesn't jump.
-  if (!isLoaded || isLoading) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
+  if (!isLoaded || isLoading) return <SkeletonCards />;
   return (
     <div className="space-y-10">
       <AchievementsBoard achievements={achievements} groups={GROUPS} />

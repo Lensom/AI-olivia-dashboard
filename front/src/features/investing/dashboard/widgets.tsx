@@ -382,7 +382,7 @@ export function PerformanceBars({ positions }: { positions: Position[] }) {
           >
             <span className="font-semibold text-ink">{p.ticker}</span>
             <span className="relative h-3">
-              <span className="absolute inset-y-[-3px] left-1/2 w-px bg-black/25" />
+              <span className="absolute inset-y-[-3px] left-1/2 w-px bg-scrim/25" />
               <span
                 className={[
                   "absolute inset-y-0",

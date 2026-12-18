@@ -249,7 +249,7 @@ export function GroupCard({
     return (
       <section id={`group-${group.id}`} className="scroll-mt-20 rounded-2xl border border-emerald-200 bg-emerald-50/70" aria-label={group.title || t("Goals")}>
         <button type="button" onClick={() => setOpened(true)} aria-expanded={false} className="flex w-full items-center gap-2 px-4 py-3 text-left">
-          <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-emerald-600 text-[12px] font-bold text-white" aria-hidden>
+          <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-emerald-600 text-[12px] font-bold text-on-strong" aria-hidden>
             ✓
           </span>
           <span className="min-w-0 truncate text-lg font-semibold text-emerald-900">{group.title || t("Goals")}</span>
@@ -274,7 +274,7 @@ export function GroupCard({
           htmlFor={`p-${x.id}`}
           aria-hidden
           className={`mt-px flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[13px] font-bold leading-none transition-colors motion-reduce:transition-none peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-1 ${
-            x.done ? "border-emerald-600 bg-emerald-600 text-white" : "border-black/20 bg-white text-transparent hover:border-black/45"
+            x.done ? "border-emerald-600 bg-emerald-600 text-on-strong" : "border-black/20 bg-white text-transparent hover:border-black/45"
           }`}
         >
           ✓

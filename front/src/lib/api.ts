@@ -25,6 +25,8 @@ export type ApiError = {
 export const AUTH_EXPIRED_EVENT = "olivia:auth-expired";
 /** Dispatched on window when a save was refused because another tab or device saved a newer version. */
 export const VERSION_CONFLICT_EVENT = "olivia:version-conflict";
+/** An answer came from the offline copy (public/sw.js), not the server: the page shows what was loaded last. */
+export const OFFLINE_COPY_EVENT = "olivia:offline-copy";
 
 /** FastAPI errors are {"detail": "..."}, {"detail": {"code", "message"}} or, for validation, {"detail": [{"msg": "..."}]}. */
 async function readError(res: Response): Promise<ApiError> {
@@ -193,6 +195,7 @@ async function send<T>(path: string, opts: RequestInit & { token?: string; timeo
       }
       throw await readError(res);
     }
+    if (res.headers.get("X-Olivia-Offline") && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(OFFLINE_COPY_EVENT));
     if (res.status === 204) return undefined as T; // "done", with no body to read
     try {
       return (await res.json()) as T; // the timeout covers the body too: it can stall after the headers arrived

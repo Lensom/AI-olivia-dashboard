@@ -8,6 +8,7 @@ import { CollapseScope } from "@/features/investing/dashboard/widgets";
 import { investingPrimarySaveActive, investingToolbarBtnSm } from "@/features/investing/ui/investing-classes";
 import { useT } from "@/lib/i18n";
 import { useSavedDoc } from "@/lib/use-saved-doc";
+import { PageSkeleton } from "@/components/skeleton";
 
 /** Mirrors back/app/tasks/router.py. */
 type TaskStatus = "todo" | "hold" | "in_progress" | "completed";
@@ -112,7 +113,7 @@ function TaskCard({
           aria-label={done ? t("Reopen “{title}”", { title: task.title }) : t("Complete “{title}”", { title: task.title })}
           aria-pressed={done}
           className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] transition ${
-            done ? "border-emerald-500 bg-emerald-500 text-white" : "border-black/25 text-transparent hover:border-emerald-500 hover:text-emerald-500"
+            done ? "border-emerald-500 bg-emerald-500 text-on-strong" : "border-black/25 text-transparent hover:border-emerald-500 hover:text-emerald-500"
           }`}
         >
           <CheckIcon className="h-3 w-3" />
@@ -322,7 +323,7 @@ export default function TasksPage() {
         {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(error)}</p> : null}
 
         {!loaded ? (
-          <p className="text-sm text-subtle">{t("Loading…")}</p>
+          <PageSkeleton sections={2} rows={4} />
         ) : (
           <>
             {/* Phones: one column at a time, picked here. */}

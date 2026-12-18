@@ -173,8 +173,8 @@ export function BooksStrip({ s, plan, adding, size = 64 }: { s: BookSeries; plan
           <li key={p.wikidata_id} className="shrink-0" style={{ width: size }}>
             <span className="relative block">
               <Poster src={p.mine?.cover || p.cover} title={p.title} className={`aspect-[2/3] w-full ${status === "read" ? "" : "opacity-40 grayscale"}`} />
-              {status === "read" ? <span className="absolute right-1 top-1 rounded bg-emerald-600 px-1 text-[10px] font-semibold text-white">✓</span> : null}
-              {p.index ? <span className="absolute left-1 top-1 rounded bg-black/55 px-1 text-[10px] font-semibold text-white">{p.index}</span> : null}
+              {status === "read" ? <span className="absolute right-1 top-1 rounded bg-emerald-600 px-1 text-[10px] font-semibold text-on-strong">✓</span> : null}
+              {p.index ? <span className="absolute left-1 top-1 rounded bg-scrim/55 px-1 text-[10px] font-semibold text-on-strong">{p.index}</span> : null}
             </span>
             <span className="mt-1 block truncate text-[11px] text-ink-2" title={p.title}>
               {p.title}

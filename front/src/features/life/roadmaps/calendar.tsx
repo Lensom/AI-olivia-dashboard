@@ -62,7 +62,7 @@ export function PlannedRow({ p, progress, onProgress, onMove }: { p: Planned; pr
       <span
         aria-hidden
         className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-[1.5px] text-xs font-bold ${
-          s === 2 ? "border-emerald-600 bg-emerald-600 text-white" : s === 1 ? "border-amber-500 text-amber-600" : "border-faint"
+          s === 2 ? "border-emerald-600 bg-emerald-600 text-on-strong" : s === 1 ? "border-amber-500 text-amber-600" : "border-faint"
         }`}
       >
         {s === 2 ? "✓" : s === 1 ? "…" : ""}
@@ -216,7 +216,7 @@ function DayDialog({
   const nav = "rounded-full border border-black/10 px-2.5 py-1 text-sm text-ink-2 hover:bg-surface";
   const review = hasReview(day);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onDay(null)}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onDay(null)}>
       <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
         <div className="flex items-center gap-2">
           <button type="button" className={nav} onClick={() => onDay(addDays(day, -1))} aria-label={t("Previous day")}>

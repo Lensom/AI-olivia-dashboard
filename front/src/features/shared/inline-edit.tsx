@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { focusFirstItem, onMenuKeys } from "@/lib/menu-keys";
 
 /** Inline editing and the ⋯ row menu, shared by the Life pages (Plans, Purchases) so they behave the same way. */
 
@@ -76,10 +77,18 @@ export type MenuItem = { label: string; onClick: () => void; danger?: boolean; h
 export function Menu({ items, label, buttonClass = rowMenuBtn }: { items: MenuItem[]; label: string; buttonClass?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    focusFirstItem(menu.current);
     const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // Esc gives focus back to ⋯, so the keyboard isn't left at the top of the page.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
     return () => {
@@ -90,11 +99,32 @@ export function Menu({ items, label, buttonClass = rowMenuBtn }: { items: MenuIt
   const shown = items.filter((i) => !i.hidden);
   return (
     <div ref={box} className="relative shrink-0">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((o) => !o)} className={buttonClass}>
+      <button
+        ref={trigger}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+        className={buttonClass}
+      >
         ⋯
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-52 overflow-hidden rounded-xl border border-black/10 bg-white py-1 text-left shadow-overlay">
+        <div
+          ref={menu}
+          role="menu"
+          aria-label={label}
+          onKeyDown={onMenuKeys}
+          onBlur={(e) => !box.current?.contains(e.relatedTarget as Node) && setOpen(false)}
+          className="absolute right-0 top-full z-30 mt-1 min-w-52 overflow-hidden rounded-xl border border-black/10 bg-white py-1 text-left shadow-overlay">
           {shown.map((i) => (
             <button
               key={i.label}

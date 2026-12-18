@@ -9,6 +9,7 @@ import { apiFetch } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { useCinema } from "@/state/cinema-store";
+import { SkeletonCards } from "@/components/skeleton";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 /** How many people show at first and per "Show more"; each batch is looked up on TMDB in one call. */
@@ -131,7 +132,7 @@ export default function CinemaPeoplePage() {
   }, [token, namesKey, role, key, tmdbEnabled]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
-  if (!isLoaded) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
+  if (!isLoaded) return <SkeletonCards cover="aspect-square" />;
 
   // While "Show more" looks up the next batch, the people already found stay as they are (same role only: a
   // director's films and an actor's are different lists).

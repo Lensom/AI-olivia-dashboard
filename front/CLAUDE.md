@@ -30,7 +30,8 @@ hex value in a class (`text-[#…]`). Warm neutrals: text `text-ink` / `ink-2` /
 lightest; `subtle` is the lightest grey allowed for readable text), surfaces `bg-surface` / `background` / `sunken` /
 `well`, `paper` for text on ink, `accent` for links and selection, `shadow-card` for cards, plus `border-black/5`–`/10`
 and `rounded-2xl` cards. `faint` and `line-strong` are for placeholders, disabled controls, dots and rules only.
-Chart and map colours set from JS (SVG attributes, Leaflet) stay literal there. Reuse class constants like `card`,
+Series colours of charts and maps set from JS (SVG attributes, Leaflet) stay literal there; their neutrals don't (see
+Dark theme below). Reuse class constants like `card`,
 `field`, `btn`, `chip` from nearby pages or `lib/filter-classes.ts` instead of inventing new looks. Must work on a
 phone: inputs at least 16px (iOS zoom), tables usable when narrow.
 
@@ -38,8 +39,16 @@ Icons are the stroke SVGs in `components/layout/icons.tsx` (`inlineIcon` for one
 Emoji are fine only as user data (page icons, place categories). Labels and table heads are sentence case, not
 tracked capitals, and a page title has no small label above it.
 
+Dark theme: `:root.dark` in `globals.css` swaps the token values, `white`/`black` and Tailwind's colour scales, so
+classes need no `dark:` variants. Two exceptions keep their colour in both themes: `text-on-strong` for text on a
+strong colour (instead of `text-white`) and `scrim` for dimming behind dialogs or over photos (instead of `bg-black/40`).
+SVG drawn in JS takes neutrals as classes (`className="fill-subtle"`), not `fill="#…"`, so charts follow the theme.
+
 ## UX conventions
 
+- While a page's data loads, show `PageSkeleton` / `SkeletonRows` / `SkeletonCards` (`components/skeleton.tsx`), not a
+  "Loading…" line.
+- Deletes don't ask first: use `editWithUndo` from `useSavedDoc` (or `offerUndo` + `putBack` from `lib/undo.ts`).
 - Saved data shows immediately; live/slow data (quotes, AI, TMDB) fills in after it arrives with a loading state,
   and an error never hides the user's own data.
 - Text links that come from user data render only if `http(s)://`.

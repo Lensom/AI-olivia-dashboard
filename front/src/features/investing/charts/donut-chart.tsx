@@ -93,7 +93,7 @@ export function DonutChart({
             onMouseLeave={() => setHover(null)}
           />
         ))}
-        <circle cx={cx} cy={cy} r={r - 18} fill="#faf8f2" stroke="rgba(0,0,0,0.04)" />
+        <circle className="fill-surface" cx={cx} cy={cy} r={r - 18} stroke="rgba(0,0,0,0.04)" />
         <text
           x={cx}
           y={cy - 2}

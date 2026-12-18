@@ -85,7 +85,7 @@ export function YearlyInvestmentsBarChart({
         role="img"
         aria-label={tr(title)}
       >
-        <rect x="0" y="0" width={viewW} height={viewH} fill="#ffffff" />
+        <rect className="fill-white" x="0" y="0" width={viewW} height={viewH} />
         {ticks.map((tv) => {
           const gy = PAD_T + INNER_H - (tv / yMax) * INNER_H;
           return (
@@ -98,11 +98,10 @@ export function YearlyInvestmentsBarChart({
                 stroke="rgba(0,0,0,0.08)"
                 strokeWidth={1}
               />
-              <text
+              <text className="fill-subtle"
                 x={PAD_L - 8}
                 y={gy + 4}
                 textAnchor="end"
-                fill="#7f7668"
                 fontSize={10}
               >
                 {formatYTick(tv)}
@@ -110,12 +109,11 @@ export function YearlyInvestmentsBarChart({
             </g>
           );
         })}
-        <text
+        <text className="fill-muted"
           x={12}
           y={PAD_T + INNER_H / 2}
           transform={`rotate(-90 12 ${PAD_T + INNER_H / 2})`}
           textAnchor="middle"
-          fill="#655d51"
           fontSize={11}
         >
           {tr(yAxisLabel)}
@@ -133,32 +131,29 @@ export function YearlyInvestmentsBarChart({
               strokeWidth={1}
             />
             {b.value > 0 && (
-              <text
+              <text className="fill-ink-2"
                 x={b.x + b.w / 2}
                 y={b.y - 6}
                 textAnchor="middle"
-                fill="#3b352d"
                 fontSize={10}
               >
                 {Math.round(b.value).toLocaleString(locale)}
               </text>
             )}
-            <text
+            <text className="fill-ink-2"
               x={b.x + b.w / 2}
               y={PAD_T + INNER_H + 18}
               textAnchor="middle"
-              fill="#3b352d"
               fontSize={11}
             >
               {b.year}
             </text>
           </g>
         ))}
-        <text
+        <text className="fill-muted"
           x={PAD_L + INNER_W / 2}
           y={viewH - 10}
           textAnchor="middle"
-          fill="#655d51"
           fontSize={11}
         >
           {tr(xAxisLabel)}

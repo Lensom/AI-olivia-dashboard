@@ -34,7 +34,7 @@ function Segmented<V extends string>({ options, value, onChange, label }: { opti
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${o.value === value ? "bg-ink text-white" : "text-muted hover:bg-surface"}`}
+          className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${o.value === value ? "bg-ink text-on-strong" : "text-muted hover:bg-surface"}`}
         >
           {o.label}
         </button>
@@ -436,7 +436,7 @@ function Insiders({ d, token }: { d: StockDetail; token: string | null }) {
       </button>
       {open ? (
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse text-left text-xs">
+          <table className="stack-table w-full min-w-[520px] border-collapse text-left text-xs">
             <thead className="text-[11px] text-subtle">
               <tr>
                 <th className="py-1.5 pr-3 font-medium">{t("Date")}</th>

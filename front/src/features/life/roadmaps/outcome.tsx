@@ -13,6 +13,7 @@ import { statusMeta, type Improvements, type Status } from "@/features/life/impr
 import { OUTCOMES } from "@/features/life/roadmaps/outcomes";
 import { useLocale, useT } from "@/lib/i18n";
 import { useSavedDoc } from "@/lib/use-saved-doc";
+import { SkeletonRows } from "@/components/skeleton";
 
 const OPEN_KEY = "olivia.roadmaps.outcome";
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
@@ -84,7 +85,7 @@ export function MonthOutcome({ monthKey }: { monthKey: string }) {
                 </Link>
               </div>
               {error ? <p className="mb-1.5 text-xs text-rose-700">{t(error)}</p> : null}
-              {!doc && !error ? <p className="text-sm text-subtle">{t("Loading…")}</p> : null}
+              {!doc && !error ? <SkeletonRows rows={3} /> : null}
               <ul className="space-y-1.5">
                 {linked.map(({ id, will, via, item, group }) => {
                   const meta = statusMeta(item.status);

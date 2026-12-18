@@ -7,6 +7,7 @@ import { Stars } from "@/features/library/ui";
 import { TopsBoard, type TopDimension, type TopItem } from "@/features/shared/tops-board";
 import { useT, type T } from "@/lib/i18n";
 import { useLibrary } from "@/state/library-store";
+import { SkeletonCards } from "@/components/skeleton";
 
 const KINDS = LIBRARY_KINDS.map((k) => ({ value: k.kind, label: k.label }));
 
@@ -48,7 +49,7 @@ export default function LibraryTopsPage() {
   const topItems = useMemo(() => items.map((t) => libraryTopItem(t, tr)), [items, tr]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{tr(loadError)}</p>;
-  if (!isLoaded) return <p className="text-sm text-subtle">{tr("Loading…")}</p>;
+  if (!isLoaded) return <SkeletonCards />;
 
   return (
     <TopsBoard

@@ -2,6 +2,7 @@
 
 import { UpcomingRow, useUpcoming, type Upcoming } from "@/features/cinema/upcoming";
 import { useLocale, useT } from "@/lib/i18n";
+import { SkeletonCards } from "@/components/skeleton";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
@@ -27,7 +28,7 @@ export default function CinemaUpcomingPage() {
   const { soon, justOut, today, isLoading } = useUpcoming();
   const month = (ym: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" });
 
-  if (isLoading) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
+  if (isLoading) return <SkeletonCards />;
 
   return (
     <div className="space-y-5">

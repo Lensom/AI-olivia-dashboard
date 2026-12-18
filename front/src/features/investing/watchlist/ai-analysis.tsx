@@ -31,7 +31,7 @@ type AnalysisResponse = {
 };
 
 const VERDICTS: Record<Verdict, { label: string; cls: string }> = {
-  strong_buy: { label: "Strong buy", cls: "bg-emerald-600 text-white" },
+  strong_buy: { label: "Strong buy", cls: "bg-emerald-600 text-on-strong" },
   buy: { label: "Buy now", cls: "bg-emerald-100 text-emerald-800" },
   hold: { label: "Keep holding", cls: "bg-sky-100 text-sky-800" },
   wait: { label: "Wait for a better price", cls: "bg-amber-100 text-amber-800" },

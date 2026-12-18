@@ -61,7 +61,8 @@ export function InvestingProvider({ children }: { children: ReactNode }) {
     updatedAt: string | null;
     fromBroker?: boolean;
   }>({ source: "default", updatedAt: null });
-  const [isHoldingsLoading, setHoldingsLoading] = useState(false);
+  // True until the first load ends, so pages show placeholders rather than "No holdings yet" for a moment.
+  const [isHoldingsLoading, setHoldingsLoading] = useState(true);
   const [isMarketPricesLoading, setMarketPricesLoading] = useState(false);
   // Where the live prices came from: "freedom24" (your broker, real time) or "" (Yahoo and friends).
   const [quotesSource, setQuotesSource] = useState("");
@@ -121,6 +122,7 @@ export function InvestingProvider({ children }: { children: ReactNode }) {
       setHoldings([]);
       setHoldingsMeta({ source: "default", updatedAt: null });
       setHoldingsDirty(false);
+      setHoldingsLoading(false);
       return;
     }
     setHoldingsLoading(true);

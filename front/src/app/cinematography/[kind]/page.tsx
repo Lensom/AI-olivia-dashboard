@@ -46,9 +46,11 @@ import {
 } from "@/features/investing/ui/investing-classes";
 import { apiFetch } from "@/lib/api";
 import { facetCounts } from "@/lib/facets";
+import { offerUndo, putBack } from "@/lib/undo";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { useCinema } from "@/state/cinema-store";
+import { SkeletonCards } from "@/components/skeleton";
 
 type SortKey = "score" | "imdb_rating" | "title" | "year" | "view_year" | "added";
 const SORTS: { value: SortKey; label: string }[] = [
@@ -537,7 +539,7 @@ export default function CinemaKindPage() {
       </div>
 
       {!isLoaded ? (
-        <p className="text-sm text-subtle">{tr("Loading…")}</p>
+        <SkeletonCards cards={12} />
       ) : !mine.length ? (
         <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">
           <p className="text-sm font-medium text-ink">{tr("Nothing here yet")}</p>
@@ -590,7 +592,7 @@ export default function CinemaKindPage() {
                     <StatusPill status={t.status} />
                     {t.imdb_rating != null ? <ImdbRating rating={t.imdb_rating} votes={t.imdb_votes} imdbId="" /> : null}
                     {t.recommended ? (
-                      <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">✓ {tr("Rec.")}</span>
+                      <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-on-strong">✓ {tr("Rec.")}</span>
                     ) : null}
                   </span>
                 </span>
@@ -623,7 +625,19 @@ export default function CinemaKindPage() {
             </thead>
             <tbody className="divide-y divide-black/5 bg-white">
               {shown.map((t) => (
-                <tr key={t.id} className="cursor-pointer align-top transition hover:bg-surface" onClick={() => setDialog({ mode: "edit", title: t, isNew: false })}>
+                <tr
+                  key={t.id}
+                  tabIndex={0}
+                  aria-label={t.title}
+                  className="cursor-pointer align-top transition hover:bg-surface focus-visible:bg-surface"
+                  onClick={() => setDialog({ mode: "edit", title: t, isNew: false })}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      setDialog({ mode: "edit", title: t, isNew: false });
+                    }
+                  }}
+                >
                   <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
@@ -678,7 +692,7 @@ export default function CinemaKindPage() {
                   <Poster src={t.poster} title={t.title} className="aspect-[2/3] w-full text-2xl shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md" />
                   <span className="absolute left-1.5 top-1.5"><ScoreBadge score={t.score} /></span>
                   {t.recommended ? (
-                    <span className="absolute right-1.5 top-1.5 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-white">✓ {tr("Rec.")}</span>
+                    <span className="absolute right-1.5 top-1.5 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-on-strong">✓ {tr("Rec.")}</span>
                   ) : null}
                 </span>
                 <span className="mt-1.5 block truncate text-sm font-medium text-ink">{t.title}</span>
@@ -720,7 +734,16 @@ export default function CinemaKindPage() {
             dismiss();
           }}
           onSave={saveTitle}
-          onDelete={editing.isNew ? undefined : () => update((list) => list.filter((x) => x.id !== editing.title.id))}
+          onDelete={
+            editing.isNew
+              ? undefined
+              : async () => {
+                  const gone = editing.title;
+                  const at = items.findIndex((x) => x.id === gone.id);
+                  await update((list) => list.filter((x) => x.id !== gone.id));
+                  offerUndo("/cinema", tr("Deleted “{title}”", { title: gone.title }), () => void update((list) => putBack(list, gone, at)));
+                }
+          }
         />
       ) : null}
     </div>

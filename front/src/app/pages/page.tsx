@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { defaultIcon, emptyTable, type PageKind } from "@/features/pages/types";
 import { useLocale, useT } from "@/lib/i18n";
 import { usePages } from "@/state/pages-store";
+import { SkeletonRows } from "@/components/skeleton";
 
 export default function LifeHome() {
   const t = useT();
@@ -39,7 +40,7 @@ export default function LifeHome() {
       </div>
 
       {!isLoaded ? (
-        <p className="text-sm text-subtle">{t("Loading…")}</p>
+        <SkeletonRows />
       ) : !pages.length ? (
         <div className="rounded-2xl border border-dashed border-black/10 px-6 py-10 text-center text-sm text-muted">
           {t("No pages yet. Start with an article like “Financial rules” or a table like “Purchases”. Pages can hold subpages, as deep as you like.")}

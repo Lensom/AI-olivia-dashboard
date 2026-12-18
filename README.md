@@ -71,6 +71,14 @@ The **EN / UA** switch in the header changes the whole interface. The choice is 
 
 English text is the key: components call `useT()` from `front/src/lib/i18n.tsx`, e.g. `t("Add task")` or `t("{n} titles", { n })`. The Ukrainian dictionary lives in `front/src/lib/i18n/` (`common.ts`, `media.ts`, `investing.ts`). A value can be an array of plural forms `[one, few, many]`, and a missing entry falls back to English.
 
+## Theme, phone app and offline
+
+- **Theme**: the account menu has **Auto / Light / Dark** (Auto follows the system, also when it switches at sunset). The choice is kept on the device. Dark works by swapping the colour variables in `front/src/app/globals.css` (`:root.dark`), so every page follows; chart lines keep their colours and the Must visit map stays light.
+- **Install**: on a phone, *Add to Home Screen* (Safari) or *Install app* (Chrome) puts Olivia there with its icon, opening full screen (`front/src/app/manifest.ts`, icons drawn by `app/icons/[size]`).
+- **Offline**: a service worker (`front/public/sw.js`, production builds only) keeps the pages and the last answer of every read. Without a network the app opens with what it loaded last and a bar says you're offline; saves aren't queued, so a change made offline is undone with the usual "could not save". The offline copy of your data is cleared on logout and login. Sign-in and Backup never go into it.
+- **Loading**: pages show grey placeholders in the shape of what's coming (`front/src/components/skeleton.tsx`) instead of a "Loading…" line, so nothing jumps when the data arrives.
+- **Keyboard**: **Skip to content** is the first Tab stop; ⋯ menus and the account menu open on ↓ and move with ↑ ↓ Home End, Esc returns to the button; rows of the film and book tables open with Enter.
+
 ## Global search
 
 The search box in the header (between the logo and the EN / UA switch; an icon on phones) opens with a click, **Ctrl K** / **⌘K** or **/**. It finds pages and subpages, your stocks (portfolio and watchlist), films and series, books (by title, original title or author), games, collection, tasks, improvements, purchases, places, Career applications and your own pages (while Pages is on), grouped and best match first; ↑↓ to choose, Enter to open. A film or book opens its edit window on its list page (`?open=<id>`); a game, collection line, improvement, purchase or place opens its page filtered to it (`?q=`). Lists are loaded when the search opens and kept for two minutes (`front/src/components/layout/global-search.tsx`).

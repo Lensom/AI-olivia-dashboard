@@ -9,7 +9,7 @@ import { apiFetch, type ApiError } from "@/lib/api";
 import { useLang, useLocale, useT, type T } from "@/lib/i18n";
 
 const VERDICTS: Record<StockReview["verdict"], { label: string; cls: string }> = {
-  buy: { label: "Buy now", cls: "bg-emerald-600 text-white" },
+  buy: { label: "Buy now", cls: "bg-emerald-600 text-on-strong" },
   buy_partial: { label: "Buy part now", cls: "bg-emerald-100 text-emerald-800" },
   wait_price: { label: "Wait for your price", cls: "bg-amber-100 text-amber-800" },
   no_room: { label: "No room in the portfolio", cls: "bg-sky-100 text-sky-800" },

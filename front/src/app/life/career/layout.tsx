@@ -7,6 +7,7 @@ import { useJobsNews } from "@/features/life/career/jobs-news";
 import { weekFor } from "@/features/life/career/plan";
 import { CareerProvider, stageIndex, useCareer } from "@/features/life/career/store";
 import { useT } from "@/lib/i18n";
+import { PageSkeleton } from "@/components/skeleton";
 
 const TABS = [
   { href: "/life/career", label: "This week" },
@@ -53,7 +54,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             >
               {t(tab.label)}
               {tab.href === "/life/career/jobs" && news ? (
-                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-white" aria-label={t("{n} new worth a look", { n: news })}>
+                <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-on-strong" aria-label={t("{n} new worth a look", { n: news })}>
                   {news}
                 </span>
               ) : null}
@@ -62,7 +63,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         })}
       </nav>
       {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800" role="alert">{t(error)}</p> : null}
-      {loaded ? children : <p className="text-sm text-subtle">{t("Loading…")}</p>}
+      {loaded ? children : <PageSkeleton />}
     </div>
   );
 }

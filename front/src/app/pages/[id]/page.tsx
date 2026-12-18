@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { usePages } from "@/state/pages-store";
+import { PageSkeleton } from "@/components/skeleton";
 
 // The editor touches the DOM, so it only runs in the browser.
 const DocEditor = dynamic(() => import("@/features/pages/doc-editor"), { ssr: false });
@@ -112,7 +113,7 @@ export default function LifePage() {
       </div>
     );
   }
-  if (!page || !isLoaded) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
+  if (!page || !isLoaded) return <PageSkeleton sections={1} rows={8} />;
 
   const summary = byId.get(id);
   const crumbs: { id: string; title: string; icon: string }[] = [];

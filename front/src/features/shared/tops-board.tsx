@@ -296,7 +296,7 @@ function ListCard({
         {confirmDelete ? (
           <span className="ml-auto flex items-center gap-2 text-xs text-rose-800">
             {t("Delete this list?")}
-            <button type="button" onClick={() => void onDelete()} className="rounded-full bg-rose-700 px-3 py-1 font-medium text-white">
+            <button type="button" onClick={() => void onDelete()} className="rounded-full bg-rose-700 px-3 py-1 font-medium text-on-strong">
               {t("Delete")}
             </button>
             <button type="button" onClick={() => setConfirmDelete(false)} className="underline">

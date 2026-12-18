@@ -27,6 +27,7 @@ import {
 } from "@/features/life/collection/types";
 import { useSavedDoc } from "@/lib/use-saved-doc";
 import { useLocale, useT } from "@/lib/i18n";
+import { PageSkeleton } from "@/components/skeleton";
 
 const card = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card";
 const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black/25";
@@ -588,7 +589,7 @@ function CollectionPage({ initialQuery }: { initialQuery: string }) {
         {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800" role="alert">{t(error)}</p> : null}
 
         {!loaded ? (
-          <p className="text-sm text-subtle">{t("Loading…")}</p>
+          <PageSkeleton />
         ) : (
           <>
             {collection.categories.length ? (

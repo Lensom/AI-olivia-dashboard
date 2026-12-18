@@ -7,6 +7,7 @@ import { useState } from "react";
 import { defaultIcon, emptyTable, type PageKind, type PageSummary } from "@/features/pages/types";
 import { useT } from "@/lib/i18n";
 import { usePages } from "@/state/pages-store";
+import { SkeletonRows } from "@/components/skeleton";
 
 const OPEN_KEY = "olivia.pages.open.v1";
 
@@ -193,7 +194,7 @@ export function PageTree() {
         🧬 {t("Life")}
       </Link>
       {!isLoaded ? (
-        <p className="px-2 text-xs text-subtle">{t("Loading…")}</p>
+        <SkeletonRows rows={4} className="px-2" />
       ) : top.length ? (
         <ul>
           {top.map((p) => renderRow(p, 0))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { clearOfflineData } from "@/lib/pwa";
 import { apiFetch, AUTH_EXPIRED_EVENT, type ApiError } from "@/lib/api";
 
 type User = { id: number; email: string };
@@ -123,11 +124,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: JSON.stringify({ email: email.trim(), password }),
     });
+    clearOfflineData();
     writeToken(res.access_token);
     setLoggedOut(false);
   }, []);
 
   const logout = useCallback(() => {
+    clearOfflineData();
     setLoggedOut(true);
     writeToken(null);
     setChecked(null);

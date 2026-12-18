@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The service worker must never be cached itself, or a fixed version would take days to reach phones.
+  async headers() {
+    return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] }];
+  },
   // Pages that were merged into others or retired: old links and bookmarks land where the content went.
   async redirects() {
     return [

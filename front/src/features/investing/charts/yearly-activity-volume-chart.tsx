@@ -114,7 +114,7 @@ export function YearlyActivityVolumeChart({
         role="img"
         aria-label={tr(title)}
       >
-        <rect x="0" y="0" width={viewW} height={viewH} fill="#ffffff" />
+        <rect className="fill-white" x="0" y="0" width={viewW} height={viewH} />
         {ticks.map((tv) => {
           const gy = PAD_T + INNER_H - (tv / yMax) * INNER_H;
           return (
@@ -127,18 +127,17 @@ export function YearlyActivityVolumeChart({
                 stroke="rgba(0,0,0,0.08)"
                 strokeWidth={1}
               />
-              <text x={PAD_L - 8} y={gy + 4} textAnchor="end" fill="#7f7668" fontSize={10}>
+              <text className="fill-subtle" x={PAD_L - 8} y={gy + 4} textAnchor="end" fontSize={10}>
                 {formatYTick(tv)}
               </text>
             </g>
           );
         })}
-        <text
+        <text className="fill-muted"
           x={12}
           y={PAD_T + INNER_H / 2}
           transform={`rotate(-90 12 ${PAD_T + INNER_H / 2})`}
           textAnchor="middle"
-          fill="#655d51"
           fontSize={11}
         >
           USD
@@ -165,22 +164,20 @@ export function YearlyActivityVolumeChart({
               stroke="#b45309"
               strokeWidth={1}
             />
-            <text
+            <text className="fill-ink-2"
               x={g.buy.x + (g.buy.w + 4 + g.sell.w) / 2}
               y={PAD_T + INNER_H + 18}
               textAnchor="middle"
-              fill="#3b352d"
               fontSize={11}
             >
               {g.year}
             </text>
           </g>
         ))}
-        <text
+        <text className="fill-muted"
           x={PAD_L + INNER_W / 2}
           y={viewH - 10}
           textAnchor="middle"
-          fill="#655d51"
           fontSize={11}
         >
           Year

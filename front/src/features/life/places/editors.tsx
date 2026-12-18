@@ -32,7 +32,7 @@ export function Editor({ editing, categories, onSave, onDelete, onClose }: { edi
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
         role="dialog"
         aria-modal="true"
@@ -162,7 +162,7 @@ export function CountriesEditor({ chosen, fromPlaces, onSave, onClose }: { chose
     });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={t("My countries")} className="flex max-h-[90vh] w-full max-w-md flex-col gap-3 rounded-2xl bg-white p-5 shadow-2xl">
         <div className="flex items-baseline gap-2">
           <h2 className="text-lg font-semibold text-ink">{t("My countries")}</h2>

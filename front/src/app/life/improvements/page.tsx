@@ -23,6 +23,7 @@ import { useStoredState, useUrlFilters } from "@/features/shared/url-filters";
 import { useLocale, useT } from "@/lib/i18n";
 import { AddInline, ItemRow, RenameField, StackedBar, StatusButton, card, chip, list, smallBtn, splitEmoji, type Editing, type Row } from "@/features/life/improvements/ui";
 import { Editor, ImportDialog } from "@/features/life/improvements/editors";
+import { PageSkeleton } from "@/components/skeleton";
 
 type ImprovementFilters = { q: string; status: StatusFilter; area: string };
 const NO_IMPROVEMENT_FILTERS: ImprovementFilters = { q: "", status: "all", area: "all" };
@@ -234,7 +235,7 @@ function ImprovementsPage() {
       ) : null}
 
       {!loaded ? (
-        <p className="text-sm text-subtle">{t("Loading…")}</p>
+        <PageSkeleton sections={3} />
       ) : !data.sections.length ? (
         <div className="space-y-3 rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">
           <p className="text-sm text-muted">{t("Start with an area of life, such as Health or Home — or import your list from JSON.")}</p>

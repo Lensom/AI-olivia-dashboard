@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LibraryAnalytics, useLibraryYears, YearInBooks } from "@/features/library/year-in-books";
 import { useT } from "@/lib/i18n";
 import { useLibrary } from "@/state/library-store";
+import { PageSkeleton } from "@/components/skeleton";
 
 const chip = (active: boolean) =>
   `rounded-full px-3 py-1 text-xs font-medium tabular-nums ${active ? "bg-ink text-paper" : "border border-black/10 bg-white text-ink-2 hover:bg-surface"}`;
@@ -24,7 +25,7 @@ function Stats() {
   const years = useLibraryYears();
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
-  if (!isLoaded) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
+  if (!isLoaded) return <PageSkeleton />;
 
   const asked = params.get("year");
   const year = asked === "all" ? null : years.includes(Number(asked)) ? Number(asked) : (years[0] ?? null);

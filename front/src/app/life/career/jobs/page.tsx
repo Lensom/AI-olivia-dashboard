@@ -9,6 +9,7 @@ import { useLang, useLocale, useT } from "@/lib/i18n";
 import { NEW_APPLICATION, newId, useCareer } from "@/features/life/career/store";
 import { JOBS_SEEN_EVENT } from "@/features/life/career/jobs-news";
 import { useAuth } from "@/state/auth-store";
+import { PageSkeleton } from "@/components/skeleton";
 
 /** Mirrors back/app/jobs/router.py. */
 type JobStatus = "new" | "interesting" | "applied" | "interview" | "rejected" | "hidden";
@@ -91,7 +92,7 @@ function Pill({ tone, children }: { tone: "good" | "warn" | "bad" | "plain"; chi
 }
 
 function matchTone(match: number): string {
-  if (match >= 70) return "bg-emerald-600 text-white";
+  if (match >= 70) return "bg-emerald-600 text-on-strong";
   if (match >= 45) return "bg-amber-100 text-amber-900";
   return "bg-sunken text-muted";
 }
@@ -497,7 +498,7 @@ function JobsPage() {
       {state && !jobs.length ? (
         <p className={`${card} text-center text-sm text-subtle`}>{t("Press Refresh vacancies to find the first ones.")}</p>
       ) : !state && !error ? (
-        <p className={`${card} text-center text-sm text-subtle`} role="status">{t("Loading…")}</p>
+        <PageSkeleton sections={1} rows={8} />
       ) : jobs.length && !visible.length ? (
         <p className={`${card} text-center text-sm text-subtle`}>{t("No vacancies match these filters.")}</p>
       ) : (

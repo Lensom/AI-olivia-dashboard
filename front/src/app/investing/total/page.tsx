@@ -31,6 +31,7 @@ import { useAuth } from "@/state/auth-store";
 import { useBroker } from "@/state/broker-store";
 import { useCrypto } from "@/state/crypto-store";
 import { useInvesting } from "@/state/investing-store";
+import { PageSkeleton } from "@/components/skeleton";
 
 export default function InvestingTotalPage() {
   const { token } = useAuth();
@@ -168,7 +169,7 @@ export default function InvestingTotalPage() {
   if (!data) {
     return (
       <div className={investingPageStack}>
-        <p className="text-sm text-subtle">{tr(saveError ?? "Loading…")}</p>
+        {saveError ? <p className="text-sm text-rose-700">{tr(saveError)}</p> : <PageSkeleton sections={3} />}
       </div>
     );
   }

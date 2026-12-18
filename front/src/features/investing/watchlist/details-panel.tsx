@@ -159,7 +159,7 @@ export function DetailsPanel({
                 type="button"
                 onClick={() => setRange(r)}
                 aria-pressed={r === range}
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${r === range ? "bg-ink text-white" : "text-muted hover:bg-surface"}`}
+                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${r === range ? "bg-ink text-on-strong" : "text-muted hover:bg-surface"}`}
               >
                 {r}
               </button>

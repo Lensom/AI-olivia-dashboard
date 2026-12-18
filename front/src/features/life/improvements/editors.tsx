@@ -42,7 +42,7 @@ export function Editor({ editing, sections, onSave, onDelete, onClose }: { editi
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
         role="dialog"
         aria-modal="true"
@@ -143,7 +143,7 @@ export function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean;
   }, [text]);
   const count = parsed ? parsed.sections.reduce((a, s) => a + itemsOf(s).length, 0) : 0;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={t("Import from JSON")} className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-5 shadow-2xl">
         <h2 className="text-lg font-semibold text-ink">{t("Import from JSON")}</h2>
         <p className="text-xs text-muted">{t("Sections → groups (emoji, title) → items (name, details, status: todo / in_progress / done, links).")}</p>

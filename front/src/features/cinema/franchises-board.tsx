@@ -16,6 +16,7 @@ import {
 import { useLocale, useT } from "@/lib/i18n";
 import { useCinema } from "@/state/cinema-store";
 import { scrollRow } from "@/features/investing/ui/investing-classes";
+import { SkeletonCards } from "@/components/skeleton";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
@@ -72,7 +73,7 @@ export function FranchisesBoard() {
   }, [franchises, filter, sort]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
-  if (!isLoaded || isLoading) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
+  if (!isLoaded || isLoading) return <SkeletonCards />;
   if (!franchises.length) {
     return (
       <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">

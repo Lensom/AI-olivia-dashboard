@@ -8,6 +8,7 @@ import { investingPrimarySaveActive } from "@/features/investing/ui/investing-cl
 import { useLocale, useT } from "@/lib/i18n";
 import { useSavedDoc } from "@/lib/use-saved-doc";
 import { CollapseScope } from "@/features/investing/dashboard/widgets";
+import { SkeletonRows } from "@/components/skeleton";
 
 /** Mirrors back/app/games/router.py. */
 type Game = { id: string; title: string; year: number | null; added_at: string };
@@ -170,7 +171,7 @@ function GamesPage({ initialQuery }: { initialQuery: string }) {
         {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(error)}</p> : null}
 
         {!loaded ? (
-          <p className="text-sm text-subtle">{t("Loading…")}</p>
+          <SkeletonRows rows={10} />
         ) : !games.length ? (
           <p className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center text-sm text-muted">{t("Add the first game you've finished above.")}</p>
         ) : (

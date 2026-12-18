@@ -60,7 +60,7 @@ export function DipFinder({
               type="button"
               onClick={() => onPeriod(p)}
               aria-pressed={p === period}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${p === period ? "bg-ink text-white" : "text-muted hover:bg-surface"}`}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${p === period ? "bg-ink text-on-strong" : "text-muted hover:bg-surface"}`}
             >
               {p}
             </button>

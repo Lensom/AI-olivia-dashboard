@@ -74,7 +74,7 @@ export function BarChart({
         </div>
         <div className="relative h-36 min-w-0 flex-1">
           {ticks.map((v) => (
-            <div key={v} aria-hidden className={`absolute inset-x-0 h-px ${v === 0 ? "bg-black/25" : GRID}`} style={{ bottom: `${at(v)}%` }} />
+            <div key={v} aria-hidden className={`absolute inset-x-0 h-px ${v === 0 ? "bg-scrim/25" : GRID}`} style={{ bottom: `${at(v)}%` }} />
           ))}
           <div className="absolute inset-0 flex" onMouseLeave={() => setActive(null)}>
             {periods.map((period, i) => {

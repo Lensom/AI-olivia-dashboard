@@ -37,7 +37,7 @@ type PortfolioAnalysisResponse = {
 };
 
 const HEALTH: Record<Health, { label: string; cls: string }> = {
-  strong: { label: "In great shape", cls: "bg-emerald-600 text-white" },
+  strong: { label: "In great shape", cls: "bg-emerald-600 text-on-strong" },
   good: { label: "Good shape", cls: "bg-emerald-100 text-emerald-800" },
   needs_attention: { label: "Needs attention", cls: "bg-amber-100 text-amber-800" },
   at_risk: { label: "At risk", cls: "bg-rose-100 text-rose-800" },

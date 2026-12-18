@@ -4,6 +4,7 @@ import { LIBRARY_GROUPS, useLibraryAchievements } from "@/features/library/achie
 import { AchievementsBoard } from "@/features/shared/achievements";
 import { useT } from "@/lib/i18n";
 import { useLibrary } from "@/state/library-store";
+import { SkeletonCards } from "@/components/skeleton";
 
 export default function LibraryAchievementsPage() {
   const t = useT();
@@ -12,6 +13,6 @@ export default function LibraryAchievementsPage() {
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
   // Series medals need Wikidata's series, which arrive after the books: wait, so the count doesn't jump.
-  if (!isLoaded || isLoading) return <p className="text-sm text-subtle">{t("Loading…")}</p>;
+  if (!isLoaded || isLoading) return <SkeletonCards />;
   return <AchievementsBoard achievements={achievements} groups={LIBRARY_GROUPS} />;
 }

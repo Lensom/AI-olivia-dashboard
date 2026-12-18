@@ -5,6 +5,7 @@ import { RequireAuth } from "@/components/auth/require-auth";
 import { apiFetch, type ApiError } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
+import { SkeletonRows } from "@/components/skeleton";
 
 /** Backup (back/app/backup/router.py): all your data as a file, and earlier versions of each section to go back to. */
 
@@ -110,7 +111,7 @@ function BackupPage() {
         {notice ? <p className="mt-3 rounded-xl bg-sunken px-3 py-2 text-sm text-ink-2">{notice}</p> : null}
         {error ? <p className="mt-3 text-sm text-rose-700">{error}</p> : null}
         {entries === null ? (
-          error ? null : <p className="mt-4 text-sm text-subtle">{t("Loading…")}</p>
+          error ? null : <SkeletonRows rows={4} className="mt-4" />
         ) : sections.length === 0 ? (
           <p className="mt-4 text-sm text-subtle">{t("Nothing kept yet: versions appear here after your next saves.")}</p>
         ) : (

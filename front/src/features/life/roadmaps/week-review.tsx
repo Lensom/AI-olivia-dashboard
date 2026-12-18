@@ -39,7 +39,7 @@ export function WeekReview({ sunday, weeks, onMark }: { sunday: string; weeks: H
   const kept = habits.filter((h) => marks[h.id] === 1).length;
   const btn = (on: boolean, tone: "kept" | "missed") =>
     `rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-      on ? (tone === "kept" ? "border-emerald-600 bg-emerald-600 text-white" : "border-rose-600 bg-rose-600 text-white") : "border-black/10 bg-white text-ink-2 hover:bg-surface"
+      on ? (tone === "kept" ? "border-emerald-600 bg-emerald-600 text-on-strong" : "border-rose-600 bg-rose-600 text-on-strong") : "border-black/10 bg-white text-ink-2 hover:bg-surface"
     }`;
 
   return (

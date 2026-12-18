@@ -72,7 +72,7 @@ export function ImdbRating({ rating, votes, imdbId }: { rating: number | null; v
   if (rating == null) return <span className="text-subtle">—</span>;
   const body = (
     <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
-      <span className="rounded bg-imdb px-1 text-[10px] font-bold text-black">IMDb</span>
+      <span className="rounded bg-imdb px-1 text-[10px] font-bold text-scrim">IMDb</span>
       <span className="text-sm font-semibold tabular-nums text-ink">{rating.toFixed(1)}</span>
       {votes ? <span className="text-[11px] tabular-nums text-subtle">{formatVotes(votes)}</span> : null}
     </span>
@@ -119,7 +119,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   const tr = useT();
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 px-4 py-10"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim/30 px-4 py-10"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

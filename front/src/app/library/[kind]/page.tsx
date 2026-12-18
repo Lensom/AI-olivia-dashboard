@@ -47,9 +47,11 @@ import {
 } from "@/features/investing/ui/investing-classes";
 import { apiFetch } from "@/lib/api";
 import { facetCounts } from "@/lib/facets";
+import { offerUndo, putBack } from "@/lib/undo";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { useLibrary } from "@/state/library-store";
+import { SkeletonCards } from "@/components/skeleton";
 
 type SortKey = "score" | "finished" | "title" | "author" | "year" | "pages" | "added";
 const SORTS: { value: SortKey; label: string }[] = [
@@ -511,7 +513,7 @@ export default function LibraryKindPage() {
       </div>
 
       {!isLoaded ? (
-        <p className="text-sm text-subtle">{tr("Loading…")}</p>
+        <SkeletonCards cards={12} />
       ) : !mine.length ? (
         <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">
           <p className="text-sm font-medium text-ink">{tr("Nothing here yet")}</p>
@@ -562,7 +564,7 @@ export default function LibraryKindPage() {
                     <ReadStatusPill status={t.status} />
                     {t.source_rating != null ? <ReadersRating rating={t.source_rating} votes={t.source_votes} /> : null}
                     {t.recommended ? (
-                      <span className="inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-on-strong">
                         <CheckIcon className="h-3 w-3" />
                         {tr("Rec.")}
                       </span>
@@ -601,7 +603,19 @@ export default function LibraryKindPage() {
             </thead>
             <tbody className="divide-y divide-black/5 bg-white">
               {shown.map((t) => (
-                <tr key={t.id} className="cursor-pointer align-top transition hover:bg-surface" onClick={() => setDialog({ mode: "edit", item: t, isNew: false })}>
+                <tr
+                  key={t.id}
+                  tabIndex={0}
+                  aria-label={t.title}
+                  className="cursor-pointer align-top transition hover:bg-surface focus-visible:bg-surface"
+                  onClick={() => setDialog({ mode: "edit", item: t, isNew: false })}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      setDialog({ mode: "edit", item: t, isNew: false });
+                    }
+                  }}
+                >
                   <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
@@ -662,7 +676,7 @@ export default function LibraryKindPage() {
                     </span>
                   ) : null}
                   {t.recommended ? (
-                    <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                    <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-on-strong">
                       <CheckIcon className="h-3 w-3" />
                       {tr("Rec.")}
                     </span>
@@ -706,7 +720,16 @@ export default function LibraryKindPage() {
             dismiss();
           }}
           onSave={saveItem}
-          onDelete={editing.isNew ? undefined : () => update((list) => list.filter((x) => x.id !== editing.item.id))}
+          onDelete={
+            editing.isNew
+              ? undefined
+              : async () => {
+                  const gone = editing.item;
+                  const at = items.findIndex((x) => x.id === gone.id);
+                  await update((list) => list.filter((x) => x.id !== gone.id));
+                  offerUndo("/library", tr("Deleted “{title}”", { title: gone.title }), () => void update((list) => putBack(list, gone, at)));
+                }
+          }
         />
       ) : null}
     </div>

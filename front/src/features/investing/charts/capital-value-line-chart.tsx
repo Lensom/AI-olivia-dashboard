@@ -151,7 +151,7 @@ export function CapitalValueLineChart({
             <rect x={PAD_L} y={PAD_T} width={INNER_W} height={INNER_H} />
           </clipPath>
         </defs>
-        <rect x="0" y="0" width={viewW} height={viewH} fill="#ffffff" />
+        <rect className="fill-white" x="0" y="0" width={viewW} height={viewH} />
         {ticks.map((tv, idx) => {
           const gy = tickYs[idx] ?? 0;
           return (
@@ -164,18 +164,17 @@ export function CapitalValueLineChart({
                 stroke="rgba(0,0,0,0.08)"
                 strokeWidth={1}
               />
-              <text x={PAD_L - 8} y={gy + 4} textAnchor="end" fill="#7f7668" fontSize={10}>
+              <text className="fill-subtle" x={PAD_L - 8} y={gy + 4} textAnchor="end" fontSize={10}>
                 {formatYTick(tv)}
               </text>
             </g>
           );
         })}
-        <text
+        <text className="fill-muted"
           x={12}
           y={PAD_T + INNER_H / 2}
           transform={`rotate(-90 12 ${PAD_T + INNER_H / 2})`}
           textAnchor="middle"
-          fill="#655d51"
           fontSize={11}
         >
           USD
@@ -190,26 +189,24 @@ export function CapitalValueLineChart({
             strokeLinecap="butt"
           />
           {circles.map((c, i) => (
-            <circle key={i} cx={c.cx} cy={c.cy} r={3.5} fill="#ffffff" stroke="#4f46e5" strokeWidth={2} />
+            <circle className="fill-white" key={i} cx={c.cx} cy={c.cy} r={3.5} stroke="#4f46e5" strokeWidth={2} />
           ))}
         </g>
         {xLabels.map((xl, i) => (
-          <text
+          <text className="fill-ink-2"
             key={`${xl.label}-${i}`}
             x={xl.x}
             y={PAD_T + INNER_H + 16}
             textAnchor="middle"
-            fill="#3b352d"
             fontSize={10}
           >
             {xl.label}
           </text>
         ))}
-        <text
+        <text className="fill-muted"
           x={PAD_L + INNER_W / 2}
           y={viewH - 10}
           textAnchor="middle"
-          fill="#655d51"
           fontSize={11}
         >
           Date

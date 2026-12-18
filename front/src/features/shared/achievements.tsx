@@ -72,7 +72,7 @@ function MedalRing({ a, size = 72 }: { a: Achievement; size?: number }) {
   return (
     <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} title={t(medal.label)}>
       <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#efe9dc" strokeWidth={stroke} />
+        <circle className="stroke-well" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}

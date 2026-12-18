@@ -267,7 +267,7 @@ export function BookDialog({ initial, isNew, onSave, onDelete, onClose }: Props)
           confirmDelete ? (
             <span className="ml-auto flex items-center gap-2 text-xs text-rose-800">
               {tr("Delete “{title}”?", { title: t.title })}
-              <button type="button" onClick={() => void remove()} disabled={busy !== null} className="rounded-full bg-rose-700 px-3 py-1 font-medium text-white hover:bg-rose-800">
+              <button type="button" onClick={() => void remove()} disabled={busy !== null} className="rounded-full bg-rose-700 px-3 py-1 font-medium text-on-strong hover:bg-rose-800">
                 {busy === "delete" ? tr("Deleting…") : tr("Delete")}
               </button>
               <button type="button" onClick={() => setConfirmDelete(false)} className="underline">

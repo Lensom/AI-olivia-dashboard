@@ -30,6 +30,7 @@ import { ActiveFilters, FiltersPanel, FiltersToggle, listPick, listSearch } from
 import { useUrlFilters } from "@/features/shared/url-filters";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
+import { PageSkeleton } from "@/components/skeleton";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 shadow-card";
 // 16px on phones: iOS zooms into a smaller field.
@@ -214,7 +215,7 @@ function PurchasesPage() {
       ) : null}
 
       {!loaded ? (
-        <p className="text-sm text-subtle">{t("Loading…")}</p>
+        <PageSkeleton />
       ) : data.lists.length === 0 ? (
         <div className={`${card} space-y-3 p-6 text-sm text-muted`}>
           <p>{t("No lists yet. Import your Notion export, or start a list of your own.")}</p>
@@ -402,7 +403,7 @@ function ItemRow({ p, onTick, onOpen }: { p: Purchase; onTick: (bought: boolean)
         aria-pressed={p.bought}
         aria-label={t("Bought: {title}", { title: p.title })}
         className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 text-[12px] font-bold leading-none transition-colors motion-reduce:transition-none ${
-          p.bought ? "border-emerald-600 bg-emerald-600 text-white" : "border-black/20 bg-white text-transparent hover:border-black/45"
+          p.bought ? "border-emerald-600 bg-emerald-600 text-on-strong" : "border-black/20 bg-white text-transparent hover:border-black/45"
         }`}
       >
         ✓
@@ -591,7 +592,7 @@ function ItemDialog({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
         role="dialog"
         aria-modal="true"
@@ -693,7 +694,7 @@ function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean; onImpo
   const currencyOf = (id: string) => currencies[id] ?? guessCurrency(id);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={t("Import JSON")} className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
         <h2 className="text-lg font-semibold text-ink">{t("Import JSON")}</h2>
         <p className="text-sm text-muted">{t("Paste the export or pick the file. The Notion page didn't record currencies: choose one for each list, then fix single items later.")}</p>

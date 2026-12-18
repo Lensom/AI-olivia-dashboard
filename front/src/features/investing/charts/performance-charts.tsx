@@ -73,7 +73,7 @@ export function AnnualReturnsChart({ data, benchmarkLabel }: { data: AnnualRetur
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "rgba(0,0,0,0.35)" : "rgba(0,0,0,0.06)"} />
-              <text x={PAD.l - 8} y={y(t) + 3} textAnchor="end" fontSize="10" fill="#8f8676">
+              <text className="fill-subtle" x={PAD.l - 8} y={y(t) + 3} textAnchor="end" fontSize="10">
                 {t > 0 ? "+" : ""}
                 {t}%
               </text>
@@ -94,7 +94,7 @@ export function AnnualReturnsChart({ data, benchmarkLabel }: { data: AnnualRetur
                 ) : null}
                 {bar(d.you, cx - barW - 1, SERIES_YOU)}
                 {bar(d.benchmark, cx + 1, SERIES_OTHER)}
-                <text x={cx} y={H - 12} textAnchor="middle" fontSize="11" fill="#6f675b">
+                <text className="fill-subtle" x={cx} y={H - 12} textAnchor="middle" fontSize="11">
                   {d.label}
                 </text>
                 <rect
@@ -165,7 +165,7 @@ export function ValueVsInvestedChart({ data }: { data: ValueInvestedPoint[] }) {
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="rgba(0,0,0,0.06)" />
-              <text x={PAD.l - 8} y={y(t) + 3} textAnchor="end" fontSize="10" fill="#8f8676">
+              <text className="fill-subtle" x={PAD.l - 8} y={y(t) + 3} textAnchor="end" fontSize="10">
                 {t >= 1000 ? `$${(t / 1000).toFixed(t % 1000 ? 1 : 0)}k` : `$${t}`}
               </text>
             </g>
@@ -182,9 +182,9 @@ export function ValueVsInvestedChart({ data }: { data: ValueInvestedPoint[] }) {
           ) : null}
           {data.map((d, i) => (
             <g key={d.label}>
-              <circle cx={x(i)} cy={y(d.value)} r={hover === i ? 5 : 3.5} fill={SERIES_YOU} stroke="#fff" strokeWidth={2} />
-              <circle cx={x(i)} cy={y(d.invested)} r={hover === i ? 5 : 3.5} fill={SERIES_OTHER} stroke="#fff" strokeWidth={2} />
-              <text x={x(i)} y={H - 12} textAnchor="middle" fontSize="11" fill="#6f675b">
+              <circle className="stroke-white" cx={x(i)} cy={y(d.value)} r={hover === i ? 5 : 3.5} fill={SERIES_YOU} strokeWidth={2} />
+              <circle className="stroke-white" cx={x(i)} cy={y(d.invested)} r={hover === i ? 5 : 3.5} fill={SERIES_OTHER} strokeWidth={2} />
+              <text className="fill-subtle" x={x(i)} y={H - 12} textAnchor="middle" fontSize="11">
                 {d.label}
               </text>
               <rect

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { dividendsLast12mUsd } from "@/features/investing/broker-section";
 import { useLocale, useT } from "@/lib/i18n";
+import { PageSkeleton, SkeletonTiles } from "@/components/skeleton";
 import { useAuth } from "@/state/auth-store";
 import { useBroker } from "@/state/broker-store";
 import { useInvesting } from "@/state/investing-store";
@@ -120,10 +121,13 @@ export default function InvestingDashboardPage() {
   }
 
   if (positions.length === 0) {
-    return (
-      <div className={`${dashCard} text-sm text-muted`}>
-        {isHoldingsLoading ? t("Loading portfolio…") : t("No holdings yet — add them or import an XLSX on the Portfolio tab.")}
+    return isHoldingsLoading ? (
+      <div className="space-y-4">
+        <SkeletonTiles />
+        <PageSkeleton sections={2} />
       </div>
+    ) : (
+      <div className={`${dashCard} text-sm text-muted`}>{t("No holdings yet — add them or import an XLSX on the Portfolio tab.")}</div>
     );
   }
 

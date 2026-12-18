@@ -41,7 +41,7 @@ export function StatusButton({ status, name, onClick, small = false }: { status:
   const meta = statusMeta(status);
   const look =
     status === "done"
-      ? "border-emerald-500 bg-emerald-500 text-white"
+      ? "border-emerald-500 bg-emerald-500 text-on-strong"
       : status === "in_progress"
         ? "border-amber-400 bg-[linear-gradient(90deg,#fbbf24_50%,#fff_50%)] text-transparent"
         : "border-black/20 bg-white text-transparent hover:border-black/40";

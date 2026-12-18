@@ -88,7 +88,7 @@ export function PasteDialog({
 export function PreviewLine({ text, done, nested, shift }: { text: string; done: boolean; nested?: boolean; shift: { label: string; title: string; run: () => void } | null }) {
   return (
     <span className={`group flex items-start gap-1.5 py-0.5 ${nested ? "pl-6" : ""}`}>
-      <span className={`mt-[3px] flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border text-[9px] leading-none ${done ? "border-emerald-600 bg-emerald-600 text-white" : "border-black/30"}`}>{done ? "✓" : ""}</span>
+      <span className={`mt-[3px] flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border text-[9px] leading-none ${done ? "border-emerald-600 bg-emerald-600 text-on-strong" : "border-black/30"}`}>{done ? "✓" : ""}</span>
       <span className="min-w-0 flex-1">{text}</span>
       {shift ? (
         <button type="button" onClick={shift.run} title={shift.title} aria-label={shift.title} className="shrink-0 rounded px-1.5 text-xs text-subtle hover:bg-black/5 hover:text-ink">

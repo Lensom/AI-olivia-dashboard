@@ -41,7 +41,7 @@ export function MonthlyTotalChart({ data }: { data: MonthlyTotalPoint[] }) {
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="rgba(0,0,0,0.06)" />
-            <text x={PAD.l - 8} y={y(t) + 3} textAnchor="end" fontSize="10" fill="#8f8676">
+            <text className="fill-subtle" x={PAD.l - 8} y={y(t) + 3} textAnchor="end" fontSize="10">
               {t >= 1000 ? `$${(t / 1000).toFixed(t % 1000 ? 1 : 0)}k` : `$${t}`}
             </text>
           </g>
@@ -60,7 +60,7 @@ export function MonthlyTotalChart({ data }: { data: MonthlyTotalPoint[] }) {
                 opacity={hover == null || hover === i ? 1 : 0.55}
               />
               {i % every === 0 || i === data.length - 1 ? (
-                <text x={cx} y={H - 24} textAnchor="middle" fontSize="10" fill="#6f675b">
+                <text className="fill-subtle" x={cx} y={H - 24} textAnchor="middle" fontSize="10">
                   {d.label}
                 </text>
               ) : null}

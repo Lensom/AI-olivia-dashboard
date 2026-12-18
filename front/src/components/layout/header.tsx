@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { focusFirstItem, onMenuKeys } from "@/lib/menu-keys";
+import { ThemeSwitch } from "./theme-switch";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -63,7 +65,11 @@ function AccountMenu({ email, onLogout }: { email: string | null; onLogout: () =
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), ref);
+  useEffect(() => {
+    if (open) focusFirstItem(menu.current);
+  }, [open]);
   const initial = (email ?? "?").trim().charAt(0).toUpperCase() || "?";
   return (
     <div ref={ref} className="relative">
@@ -84,11 +90,12 @@ function AccountMenu({ email, onLogout }: { email: string | null; onLogout: () =
         </span>
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 top-[calc(100%+8px)] w-64 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-overlay">
+        <div ref={menu} role="menu" aria-label={t("Your account")} onKeyDown={onMenuKeys} className="absolute right-0 top-[calc(100%+8px)] w-64 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-overlay">
           <div className="border-b border-black/5 px-4 py-3">
             <p className="text-[11px] font-medium text-subtle">{t("Signed in as")}</p>
             <p className="mt-0.5 truncate text-sm font-medium text-ink">{email ?? "…"}</p>
           </div>
+          <ThemeSwitch />
           <Link href="/backup" role="menuitem" onClick={() => setOpen(false)} className="block w-full px-4 py-2.5 text-left text-sm text-ink-2 hover:bg-surface">
             {t("Backup")}
           </Link>

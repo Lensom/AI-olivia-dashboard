@@ -187,7 +187,7 @@ export function FranchiseBadge({ f, size = 84 }: { f: Pick<Franchise, "name" | "
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }} title={t(tier.label)}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#efe9dc" strokeWidth={stroke} />
+        <circle className="stroke-well" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -248,7 +248,7 @@ export function PartsStrip({ f, plan, adding, size = 64 }: { f: Franchise; plan:
             <span className="relative block">
               <Poster src={p.poster} title={p.title} className={`aspect-[2/3] w-full ${status === "watched" ? "" : "opacity-40 grayscale"}`} />
               {status === "watched" ? (
-                <span className="absolute right-1 top-1 rounded bg-emerald-600 px-1 text-[10px] font-semibold text-white">✓</span>
+                <span className="absolute right-1 top-1 rounded bg-emerald-600 px-1 text-[10px] font-semibold text-on-strong">✓</span>
               ) : null}
             </span>
             <span className="mt-1 block truncate text-[11px] text-ink-2" title={p.title}>

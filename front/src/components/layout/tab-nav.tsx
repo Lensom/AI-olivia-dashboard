@@ -28,7 +28,7 @@ export type TabNavItem = {
 function News({ tab }: { tab: TabNavItem }) {
   if (!tab.news) return null;
   return (
-    <span className="ml-1.5 inline-flex min-w-[1.25rem] justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-white">
+    <span className="ml-1.5 inline-flex min-w-[1.25rem] justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-on-strong">
       <span aria-hidden>{tab.news}</span>
       <span className="sr-only">{tab.newsLabel ?? tab.news}</span>
     </span>

@@ -31,7 +31,7 @@ export default function CareerPlanPage() {
       <section className={card}>
         <h2 className="text-sm font-semibold text-danger">{t("Every week (except the holidays)")}</h2>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
+          <table className="stack-table w-full min-w-[520px] text-left text-sm">
             <thead className="text-[11px] text-subtle">
               <tr>
                 <th className="py-1 pr-3 font-medium">{t("What")}</th>

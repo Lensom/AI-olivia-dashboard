@@ -130,7 +130,7 @@ export function BoardItems({
             <span
               aria-hidden
               className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-[1.5px] text-xs font-bold ${
-                s === 2 ? "border-emerald-600 bg-emerald-600 text-white" : s === 1 ? "border-amber-500 text-amber-600" : "border-faint"
+                s === 2 ? "border-emerald-600 bg-emerald-600 text-on-strong" : s === 1 ? "border-amber-500 text-amber-600" : "border-faint"
               }`}
             >
               {s === 2 ? "✓" : s === 1 ? "…" : ""}
@@ -250,7 +250,7 @@ export function RoadmapBoard({
                 className={`absolute -left-9 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 bg-white font-mono text-[11px] font-bold ${tp.look.dot} ${complete ? "!bg-current" : ""}`}
                 aria-hidden
               >
-                <span className={complete ? "text-white" : ""}>{complete ? "✓" : (tp.mark ?? n)}</span>
+                <span className={complete ? "text-on-strong" : ""}>{complete ? "✓" : (tp.mark ?? n)}</span>
               </span>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 {period ? <span className={`rounded-md px-2 py-0.5 text-sm font-semibold ${now ? "bg-ink text-paper" : "bg-well text-ink"}`}>{period}</span> : null}

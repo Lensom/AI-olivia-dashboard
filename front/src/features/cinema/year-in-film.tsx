@@ -194,7 +194,7 @@ export function YearInFilm({ year }: { year: number }) {
                 <Link href={`/cinematography/${cinemaKindMeta(x.kind).slug}`} className="group block">
                   <span className="relative block">
                     <Poster src={x.poster} title={x.title} className="aspect-[2/3] w-full text-lg transition group-hover:-translate-y-0.5" />
-                    <span className="absolute left-1.5 top-1.5 rounded-full bg-ink px-1.5 text-[11px] font-semibold text-white">#{i + 1}</span>
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-ink px-1.5 text-[11px] font-semibold text-on-strong">#{i + 1}</span>
                     <span className="absolute right-1 top-1">
                       <ScoreBadge score={x.score} />
                     </span>

@@ -7,6 +7,7 @@ import { investingTableScrollWrap, investingToolbarBtn } from "@/features/invest
 import { useLocale, useT } from "@/lib/i18n";
 import { offerUndo, putBack } from "@/lib/undo";
 import { type CryptoDoc, type CryptoTrade, useCrypto } from "@/state/crypto-store";
+import { PageSkeleton } from "@/components/skeleton";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 const field =
@@ -34,7 +35,7 @@ export default function CryptoPage() {
   const hasPrices = positions.some((p) => p.price != null);
 
   if (isCryptoLoading && doc.trades.length === 0) {
-    return <p className="text-sm text-subtle">{t("Loading…")}</p>;
+    return <PageSkeleton sections={3} />;
   }
 
   return (
