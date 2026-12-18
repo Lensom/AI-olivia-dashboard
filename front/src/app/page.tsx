@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
-import { categoryLook, ChevronIcon, PlusIcon } from "@/components/layout/icons";
+import { categoryLook, ChevronIcon } from "@/components/layout/icons";
 import { childLinks } from "@/components/layout/sidebar";
 import { formatUsd, parseUsd } from "@/features/investing/format";
 import { HomeRoadmaps } from "@/features/life/roadmaps/home";
@@ -113,75 +113,6 @@ function SectionCard({ cat, stats, links }: { cat: Category; stats: Stat[] | nul
   );
 }
 
-function AddCategory() {
-  const { create } = useCategories();
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  async function onAdd(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    const trimmed = name.trim();
-    if (trimmed.length < 2) {
-      setError(t("Name is too short"));
-      return;
-    }
-    try {
-      await create(trimmed);
-      setName("");
-      setOpen(false);
-    } catch {
-      setError(t("Failed to create category"));
-    }
-  }
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex min-h-[64px] flex-col items-center sm:min-h-[148px] justify-center gap-2 rounded-2xl border border-dashed border-black/15 text-sm font-medium text-subtle transition hover:border-black/30 hover:bg-white/50 hover:text-ink"
-      >
-        <PlusIcon className="h-5 w-5" />
-        {t("Add category")}
-      </button>
-    );
-  }
-  return (
-    <form onSubmit={onAdd} className={`${card} flex flex-col justify-center gap-2 p-4 sm:p-5`}>
-      <label>
-        <span className="text-xs font-medium text-muted">{t("Category name")}</span>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-          className="mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:border-black/30"
-          placeholder={t("e.g. Health, Learning, Projects…")}
-        />
-      </label>
-      {error ? <p className="text-xs text-rose-700">{error}</p> : null}
-      <div className="flex gap-2">
-        <button type="submit" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper hover:bg-ink-soft">
-          {t("Create")}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(false);
-            setName("");
-            setError(null);
-          }}
-          className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface"
-        >
-          {t("Cancel")}
-        </button>
-      </div>
-    </form>
-  );
-}
-
 export default function Home() {
   const { token } = useAuth();
   const { categories, isLoading, subcategoriesByCategoryId } = useCategories();
@@ -268,7 +199,6 @@ export default function Home() {
                     .slice(0, 5)}
                 />
               ))}
-          {!isLoading ? <AddCategory /> : null}
         </section>
       </div>
     </RequireAuth>

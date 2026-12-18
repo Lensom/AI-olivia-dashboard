@@ -11,7 +11,7 @@ import { useAuth } from "@/state/auth-store";
 import { cinemaPageHref } from "@/features/cinema/nav";
 import { libraryPageHref } from "@/features/library/nav";
 import { lifeNavOrder, lifePageHref } from "@/features/life/nav";
-import { investingNavItems, isBuiltInInvestingPage } from "@/features/investing/nav";
+import { investingNavItems } from "@/features/investing/nav";
 import { useCategories, type Category, type Subcategory } from "@/state/categories-store";
 
 const OPEN_KEY = "olivia.sidebar.open.v1";
@@ -33,33 +33,16 @@ export function childLinks(
   subs: Subcategory[],
 ): { key: string; name: string; href: string; exact?: boolean; groupStart?: boolean }[] {
   if (cat.slug === "investing") {
-    // No home page of its own (/investing opens Overview). Built-in pages share names, order and groups with
-    // the Stocks tabs; custom subcategories follow as a group of their own.
-    return [
-      ...investingNavItems(subs).map((item) => ({ key: item.slug, name: item.label, href: item.href, groupStart: item.groupStart })),
-      ...subs
-        .filter((s) => !isBuiltInInvestingPage(s.slug))
-        .map((s, i) => ({ key: String(s.id), name: s.name, href: `/c/${cat.slug}/${s.slug}`, groupStart: i === 0 })),
-    ];
+    // No home page of its own (/investing opens Overview). Its pages share names, order and groups with the Stocks tabs.
+    return investingNavItems(subs).map((item) => ({ key: item.slug, name: item.label, href: item.href, groupStart: item.groupStart }));
   }
   if (cat.slug === "life") {
     // No overview: just its pages, in groups (/life opens the first one).
     return lifeNavOrder(subs).map((s) => ({ key: String(s.id), name: s.name, href: lifePageHref(s.slug), groupStart: s.groupStart }));
   }
-  const own = { key: "home", name: ["cinematography", "library"].includes(cat.slug) ? "Overview" : "All pages", href: categoryHref(cat.slug), exact: true };
-  return [
-    own,
-    ...subs.map((s) => ({
-      key: String(s.id),
-      name: s.name,
-      href:
-        cat.slug === "cinematography"
-          ? cinemaPageHref(s.slug)
-          : cat.slug === "library"
-            ? libraryPageHref(s.slug)
-            : `/c/${cat.slug}/${s.slug}`,
-    })),
-  ];
+  const own = { key: "home", name: "Overview", href: categoryHref(cat.slug), exact: true };
+  const pageHref = cat.slug === "cinematography" ? cinemaPageHref : libraryPageHref;
+  return [own, ...subs.map((s) => ({ key: String(s.id), name: s.name, href: pageHref(s.slug) }))];
 }
 
 function readOpen(): Record<string, boolean> {
@@ -113,7 +96,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       ) : (
         categories.filter((cat) => isCategoryVisible(cat.slug)).map((cat) => {
           const href = categoryHref(cat.slug);
-          const inside = isActive(pathname, href) || pathname.startsWith(`/c/${cat.slug}/`);
+          const inside = isActive(pathname, href);
           const links = childLinks(cat, subcategoriesByCategoryId[cat.id] ?? []);
           const open = openState[cat.slug] ?? inside;
           const panelId = `sidebar-${cat.slug}`;

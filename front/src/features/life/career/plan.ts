@@ -1,8 +1,10 @@
 /**
- * The weekly plan for a job in the Netherlands (start 23.11.2026). Ticks are stored by item id
- * (back/app/career/router.py), so ids must never change once used.
+ * The weekly plan for a job in the Netherlands, from Monday 04.01.2027. It first started on 23.11.2026 and was moved to
+ * the new year as a whole, so the holiday weeks are no longer part of it; what was ticked by then stays ticked. Ticks
+ * are stored by item id (back/app/career/router.py), so ids must never change once used. The move itself isn't planned
+ * here: it is planned once there is an offer.
  *
- * Learning follows the roadmap (roadmap.ts): AI first, Node.js from the holidays. The plan's original PDF had Node.js
+ * Learning follows the roadmap (roadmap.ts): AI first, Node.js from February. The plan's original PDF had Node.js
  * in weeks 1–4; its learning items were moved to match.
  */
 
@@ -34,15 +36,34 @@ export type PlanWeek = {
 };
 
 export const PLAN_TITLE = "План по тижнях: робота в Нідерландах";
-export const PLAN_GOAL = "Офер Senior Frontend / Product Engineer від компанії-спонсора з базою від €6,500 брутто на місяць · Переїзд: березень–квітень 2027";
+/**
+ * The job search's target and dates: written here once. Roadmaps → Year plan, its month outcomes and the week review
+ * read them from here, so a change to the plan moves them too.
+ */
+export const OFFER = {
+  role: "Senior Frontend / Product Engineer",
+  /** Base salary, € gross a month. */
+  base: 6500,
+  /** The median day an offer comes by, as planned. */
+  expected: "2027-03-22",
+  /** Without an offer by this day, the search widens (NO_OFFER). */
+  widenBy: "2027-03-28",
+};
+
+/** 6500 → "6,500". */
+export const euros = (n: number) => n.toLocaleString("en-US");
+/** "2027-03-22" → "22.03". */
+export const ddmm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+
+export const PLAN_GOAL = `Офер ${OFFER.role} від компанії-спонсора з базою від €${euros(OFFER.base)} брутто на місяць`;
 
 export const PHASES: Record<number, { title: string }> = {
-  1: { title: "Фаза 1. Запуск і пік до свят" },
-  2: { title: "Фаза 2. Свята: легкий режим" },
+  1: { title: "Фаза 1. Запуск" },
+  2: { title: "Фаза 2. Друга хвиля" },
   3: { title: "Фаза 3. Основний бій" },
 };
 
-/** The rhythm every week except the holidays. `key` ties a row to what the page counts. */
+/** The rhythm of every week (a week marked `light` asks for less). `key` ties a row to what the page counts. */
 export const WEEKLY_BASE: { key: "applications" | "messages" | "learning" | "mock" | "post" | "funnel"; what: string; target: string; how: string }[] = [
   { key: "applications", what: "Цільові подачі", target: "8–10", how: "Тільки компанії з реєстру IND. 5–7 ключових слів вакансії в CV. Лист до 150 слів." },
   { key: "messages", what: "Повідомлення людям", target: "5", how: "Реферали від знайомих, 15-хвилинні розмови з незнайомими, follow-up після подачі." },
@@ -56,7 +77,7 @@ const g = (title: string, items: [string, string][]): PlanGroup => ({ title, ite
 
 export const PLAN: PlanWeek[] = [
   {
-    id: "w1", label: "Тиждень 1", phase: 1, from: "2026-11-23", to: "2026-11-29", applications: [5, 5],
+    id: "w1", label: "Тиждень 1", phase: 1, from: "2027-01-04", to: "2027-01-10", applications: [5, 5],
     goal: "Все готово до масових подач + перші 5 подач",
     groups: [
       g("Пошук", [
@@ -80,7 +101,7 @@ export const PLAN: PlanWeek[] = [
     ],
   },
   {
-    id: "w2", label: "Тиждень 2", phase: 1, from: "2026-11-30", to: "2026-12-06", applications: [10, 10],
+    id: "w2", label: "Тиждень 2", phase: 1, from: "2027-01-11", to: "2027-01-17", applications: [10, 10],
     goal: "Повний ритм — 10 подач, 5 повідомлень",
     groups: [
       g("Пошук", [
@@ -96,12 +117,12 @@ export const PLAN: PlanWeek[] = [
     ],
   },
   {
-    id: "w3", label: "Тиждень 3", phase: 1, from: "2026-12-07", to: "2026-12-13", applications: [10, 12],
-    goal: "Найсильніший тиждень — все, що подано до ~15.12, встигає до свят",
+    id: "w3", label: "Тиждень 3", phase: 1, from: "2027-01-18", to: "2027-01-24", applications: [10, 12],
+    goal: "Найсильніший тиждень: максимум подач хвилі B",
     groups: [
       g("Пошук", [
         ["w3-wave-b", "10–12 подач хвилі B"],
-        ["w3-referrals", "Усі реферальні запити по хвилі B надіслати до 13.12"],
+        ["w3-referrals", "Усі реферальні запити по хвилі B надіслати до 24.01"],
         ["w3-followup", "Follow-up усім рекрутерам без відповіді"],
       ]),
       g("Навчання і підготовка", [
@@ -113,12 +134,12 @@ export const PLAN: PlanWeek[] = [
     ],
   },
   {
-    id: "w4", label: "Тиждень 4", phase: 1, from: "2026-12-14", to: "2026-12-20", applications: [8, 8],
-    goal: "Провести перші співбесіди і закрити рік з процесами в роботі",
+    id: "w4", label: "Тиждень 4", phase: 1, from: "2027-01-25", to: "2027-01-31", applications: [8, 8],
+    goal: "Провести перші співбесіди і мати процеси в роботі на лютий",
     groups: [
       g("Пошук", [
         ["w4-apply", "8 подач (B + перші з C, якщо почуваєтесь у формі)"],
-        ["w4-next", "Попросити рекрутерів назвати наступні етапи на січень"],
+        ["w4-next", "Попросити рекрутерів назвати наступні етапи на лютий"],
       ]),
       g("Навчання і підготовка", [
         ["w4-mock", "Mock #3: frontend system design (news feed)"],
@@ -126,21 +147,21 @@ export const PLAN: PlanWeek[] = [
       ]),
     ],
     checkpoint: {
-      date: "2026-12-20",
+      date: "2027-01-31",
       applications: [30, 35],
       calls: [3, 5],
-      text: "Контрольна точка 1 (20.12): ~30–35 подач, 3–5 дзвінків рекрутерів. Якщо дзвінків 0–1 — переглядаємо CV і список компаній.",
+      text: "Контрольна точка 1 (31.01): ~30–35 подач, 3–5 дзвінків рекрутерів. Якщо дзвінків 0–1 — переглядаємо CV і список компаній.",
     },
   },
   {
-    id: "w5", label: "Тижні 5–6", phase: 2, from: "2026-12-21", to: "2027-01-03", applications: [3, 4], light: true,
-    goal: "Не випасти з ритму, але відпочити. Найм у NL у ці тижні майже стоїть",
+    id: "w5", label: "Тижні 5–6", phase: 2, from: "2027-02-01", to: "2027-02-14", applications: [8, 10],
+    goal: "Друга хвиля подач і перші технічні етапи",
     groups: [
       g("Пошук", [
-        ["w5-apply", "3–4 подачі на тиждень, щоб бути в черзі на початок січня"],
-        ["w5-reply", "Відповідати рекрутерам, не більше"],
+        ["w5-apply", "8–10 подач на тиждень: хвиля C і нові вакансії"],
+        ["w5-reply", "Відповідати рекрутерам у день листа"],
       ]),
-      g("Навчання", [
+      g("Навчання і підготовка", [
         ["w5-courses", "Курси Claude Academy: Tool Use, Intro to MCP"],
         ["w5-ai", "Перша AI-фіча у своєму проєкті (tool calling)"],
         ["w5-node", "Node.js: основи рантайму — event loop, async-патерни, модулі, core API"],
@@ -148,11 +169,11 @@ export const PLAN: PlanWeek[] = [
     ],
   },
   {
-    id: "w7", label: "Тиждень 7", phase: 3, from: "2027-01-04", to: "2027-01-10", applications: [10, 10],
-    goal: "Перезапуск — усі процеси знову в русі",
+    id: "w7", label: "Тиждень 7", phase: 3, from: "2027-02-15", to: "2027-02-21", applications: [10, 10],
+    goal: "Усі процеси в русі",
     groups: [
       g("Пошук", [
-        ["w7-followup", "Follow-up усім процесам і рекрутерам 05.01"],
+        ["w7-followup", "Follow-up усім процесам і рекрутерам без відповіді"],
         ["w7-apply", "10 подач: залишок B + хвиля C (Adyen, Booking, Uber, Stripe)"],
       ]),
       g("Навчання і підготовка", [
@@ -163,11 +184,11 @@ export const PLAN: PlanWeek[] = [
     ],
   },
   {
-    id: "w8", label: "Тиждень 8", phase: 3, from: "2027-01-11", to: "2027-01-17", applications: [8, 10],
+    id: "w8", label: "Тиждень 8", phase: 3, from: "2027-02-22", to: "2027-02-28", applications: [8, 10],
     goal: "Технічні етапи без провалів",
     groups: [
       g("Пошук", [
-        ["w8-apply", "8–10 подач, нові вакансії після свят"],
+        ["w8-apply", "8–10 подач, нові вакансії"],
         ["w8-notes", "Після кожної співбесіди — 10 хвилин нотаток і розбір зі мною"],
       ]),
       g("Навчання і підготовка", [
@@ -178,7 +199,7 @@ export const PLAN: PlanWeek[] = [
     ],
   },
   {
-    id: "w9", label: "Тиждень 9", phase: 3, from: "2027-01-18", to: "2027-01-24", applications: [8, 8],
+    id: "w9", label: "Тиждень 9", phase: 3, from: "2027-03-01", to: "2027-03-07", applications: [8, 8],
     goal: "Вийти на фінальні етапи",
     groups: [
       g("Пошук", [
@@ -192,13 +213,13 @@ export const PLAN: PlanWeek[] = [
       ]),
     ],
     checkpoint: {
-      date: "2027-01-24",
+      date: "2027-03-07",
       applications: [65, 70],
-      text: "Контрольна точка 2 (24.01): ~65–70 подач. Якщо відгук нижче 1 з 10 — міняємо CV і канали. Якщо дзвінки є, а технічних етапів немає — переписуємо pitch.",
+      text: "Контрольна точка 2 (07.03): ~65–70 подач. Якщо відгук нижче 1 з 10 — міняємо CV і канали. Якщо дзвінки є, а технічних етапів немає — переписуємо pitch.",
     },
   },
   {
-    id: "w10", label: "Тиждень 10", phase: 3, from: "2027-01-25", to: "2027-01-31", applications: [8, 8],
+    id: "w10", label: "Тиждень 10", phase: 3, from: "2027-03-08", to: "2027-03-14", applications: [8, 8],
     goal: "2–3 процеси у фіналі одночасно",
     groups: [
       g("Пошук", [
@@ -213,8 +234,8 @@ export const PLAN: PlanWeek[] = [
     ],
   },
   {
-    id: "w11", label: "Тижні 11–12", phase: 3, from: "2027-02-01", to: "2027-02-14", applications: [8, 8],
-    goal: "Офер і переговори (медіанна дата оферу — ~08.02)",
+    id: "w11", label: "Тижні 11–12", phase: 3, from: "2027-03-15", to: "2027-03-28", applications: [8, 8],
+    goal: `Офер і переговори (медіанна дата оферу — ~${ddmm(OFFER.expected)})`,
     groups: [
       g("Офер", [
         ["w11-wait", "Не приймати одразу: «Can I have a few days to review it with my partner?»"],
@@ -231,19 +252,14 @@ export const PLAN: PlanWeek[] = [
   },
 ];
 
-/** From an offer to moving, as planned (~6–8 weeks). */
-export const AFTER_OFFER: [string, string][] = [
-  ["Тиждень після підпису", "Повідомити Eeze. Notice period у Румунії зазвичай 20 робочих днів — перевірте контракт."],
-  ["Тижні 1–3", "Роботодавець подає HSM у IND для вас і партнера. Для визнаного спонсора рішення зазвичай ~2 тижні (юридичний максимум — 90 днів)."],
-  ["Тижні 2–5", "Візит до посольства NL за візою MVV (якщо потрібна). Апостилі та переклади документів. Пошук житла."],
-  ["Березень – квітень 2027", "Переїзд, реєстрація в муніципалітеті (BSN), банк, медичне страхування."],
-];
+/** The day the search widens without an offer, as the page shows it. */
+export const NO_OFFER_BY = ddmm(OFFER.widenBy);
 
-export const NO_OFFER_BY_FEB: string[] = [
+export const NO_OFFER: string[] = [
   "Це нормально: базовий шанс на цю дату ~50%. Не змінюємо стратегію, змінюємо слабкий етап воронки.",
   "Розбираємо всі відмови і фідбек, підтягуємо слабкий тип співбесіди.",
   "Розширюємо коло: frontend-leaning fullstack, product engineer, Ейндговен і Роттердам, remote у NL-компанії з переїздом пізніше.",
-  "Продовжуємо ритм до 92% шансу (~травень 2027).",
+  "Продовжуємо ритм до 92% шансу (~середина червня 2027).",
 ];
 
 /** The plan's week for a day; before the start, the first; after the end, the last. */
@@ -267,3 +283,11 @@ export const addDays = (day: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
+
+/** A checkpoint of the plan by its number, 1 or 2. */
+export function checkpoint(n: 1 | 2): Checkpoint {
+  return PLAN.filter((w) => w.checkpoint).map((w) => w.checkpoint!)[n - 1]!;
+}
+
+/** "30–35", or "8" when both ends are the same. */
+export const range = ([a, b]: [number, number]) => (a === b ? String(a) : `${a}–${b}`);

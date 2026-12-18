@@ -11,6 +11,7 @@ export default function LifeLayout({ children }: { children: React.ReactNode }) 
   const t = useT();
   // New vacancies worth a look show on Career, where Jobs now lives.
   const news = useJobsNews();
+  const role = LIFE_PAGES.find((p) => pathname === `/life/${p.slug}` || pathname.startsWith(`/life/${p.slug}/`))?.role;
   return (
     <div className="space-y-5">
       <TabNav
@@ -24,6 +25,7 @@ export default function LifeLayout({ children }: { children: React.ReactNode }) 
           newsLabel: t("{n} new worth a look", { n: news }),
         }))}
       />
+      {role ? <p className="-mt-2 text-xs text-subtle">{t(role)}</p> : null}
       {children}
     </div>
   );

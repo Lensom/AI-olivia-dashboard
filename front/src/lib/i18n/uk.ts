@@ -77,6 +77,4 @@ export const EN_PLURALS: Record<string, [string, string]> = {
   "Charts and insights for all titles or one type. {n} titles in view.": ["Charts and insights for all titles or one type. {n} title in view.", "Charts and insights for all titles or one type. {n} titles in view."],
   "within ±1 point, {n} titles": ["within ±1 point, {n} title", "within ±1 point, {n} titles"],
   // Life
-  "{n} subpages": ["{n} subpage", "{n} subpages"],
-  "Delete this table and its {n} rows?": ["Delete this table and its {n} row?", "Delete this table and its {n} rows?"],
 };

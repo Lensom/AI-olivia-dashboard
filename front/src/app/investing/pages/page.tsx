@@ -23,12 +23,11 @@ const DESCRIPTION: Record<string, string> = {
 };
 
 /**
- * Every investing page as a tile with a live figure, and the place to reorder them or add your own.
+ * Every investing page as a tile with a live figure, and the place to reorder them.
  * Pages move only inside their group (stocks, money, net worth, notes, then yours), the way the menu shows them.
  */
 export default function InvestingPagesPage() {
-  const { categories, subcategoriesByCategoryId, refreshSubcategories, reorderSubcategories, createSubcategory } =
-    useCategories();
+  const { categories, subcategoriesByCategoryId, refreshSubcategories, reorderSubcategories } = useCategories();
   const { holdings, refills, activities, pickingRows, notes } = useInvesting();
   const t = useT();
   const investing = useMemo(() => categories.find((c) => c.slug === "investing"), [categories]);
@@ -43,8 +42,6 @@ export default function InvestingPagesPage() {
   const [dragId, setDragId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [newName, setNewName] = useState("");
 
   const tiles = draft ?? saved;
 
@@ -91,17 +88,6 @@ export default function InvestingPagesPage() {
     return next;
   }
 
-  async function addPage() {
-    if (!investing || newName.trim().length < 2) return;
-    try {
-      await createSubcategory(investing.id, newName.trim());
-      setNewName("");
-      setAdding(false);
-    } catch {
-      setError("Couldn't create the page.");
-    }
-  }
-
   return (
     <RequireAuth>
       <div className="space-y-5">
@@ -111,7 +97,7 @@ export default function InvestingPagesPage() {
             <p className="mt-1.5 text-sm text-muted">
               {reordering
                 ? t("Drag tiles (or use the arrows) to set the order inside each group. It applies to the menu and the Stocks tabs.")
-                : t("Your investing pages in menu order. Reorder them, or add a page of your own.")}
+                : t("Your investing pages in menu order.")}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -124,7 +110,6 @@ export default function InvestingPagesPage() {
               onClick={() => {
                 setReordering((v) => !v);
                 setDraft(null);
-                setAdding(false);
               }}
               className={
                 reordering
@@ -227,30 +212,6 @@ export default function InvestingPagesPage() {
           {tiles.length === 0 ? <li className="text-sm text-subtle">{t("Loading pages…")}</li> : null}
         </ul>
 
-        {reordering ? (
-          adding ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void addPage()}
-                placeholder={t("Page name")}
-                className="w-56 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm outline-none focus:border-black/20"
-                autoFocus
-              />
-              <button type="button" onClick={() => void addPage()} className={investingToolbarBtn}>
-                {t("Add")}
-              </button>
-              <button type="button" onClick={() => setAdding(false)} className="text-xs text-muted hover:text-ink">
-                {t("Cancel")}
-              </button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setAdding(true)} className="text-xs text-muted underline decoration-black/15 underline-offset-2 hover:text-ink">
-              + {t("Add a custom page")}
-            </button>
-          )
-        ) : null}
       </div>
     </RequireAuth>
   );

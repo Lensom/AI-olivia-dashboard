@@ -37,7 +37,6 @@ from app.roadmaps.router import router as roadmaps_router
 from app.games.router import router as games_router
 from app.jobs.router import router as jobs_router
 from app.jobs import router as jobs_router_module
-from app.pages.router import router as pages_router
 from app import cache
 from app.db import IdleDrain, create_pool, init_db
 from app.llm.client import DEFAULT_FALLBACK_MODELS, DEFAULT_MODEL, LLMClient
@@ -190,7 +189,6 @@ app.include_router(analysis_router_module.router, prefix=API_PREFIX)
 app.include_router(investing_chat_router, prefix=API_PREFIX)
 app.include_router(cinema_ai_router, prefix=API_PREFIX)
 app.include_router(library_ai_router, prefix=API_PREFIX)
-app.include_router(pages_router, prefix=API_PREFIX)
 
 
 @app.get(f"{API_PREFIX}/health")

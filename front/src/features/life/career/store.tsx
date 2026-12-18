@@ -21,16 +21,14 @@ export type Application = {
   notes: string;
   job_id: string;
 };
-export type WeekCounts = { messages: number; mock: number; post: number; funnel: boolean };
 export type CareerData = {
   progress: Record<string, 1 | 2>;
   checks: Record<string, true>;
-  weeks: Record<string, WeekCounts>;
   applications: Application[];
   notes: Record<string, string>;
 };
 
-const EMPTY: CareerData = { progress: {}, checks: {}, weeks: {}, applications: [], notes: {} };
+const EMPTY: CareerData = { progress: {}, checks: {}, applications: [], notes: {} };
 /** A new application's fields before you fill in where and when. */
 export const NEW_APPLICATION: Omit<Application, "id" | "company" | "applied"> = {
   role: "",

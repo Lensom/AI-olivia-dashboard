@@ -67,7 +67,6 @@ from app.investing.portfolio import (  # noqa: F401  (re-exported)
     import_holdings,
     update_capital_entries,
     update_holdings,
-    update_metrics,
 )
 from app.investing.trades import (  # noqa: F401  (re-exported)
     _CURRENCY_SYMBOLS,

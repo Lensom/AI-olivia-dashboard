@@ -164,9 +164,6 @@ export type InvestingStore = {
   refreshNotes: () => Promise<void>;
   saveNotes: () => Promise<void>;
   refreshMetrics: () => Promise<void>;
-  updateMetrics: (
-    patch: Partial<{ divYieldPercent: string; beta: string; allocationPercent: Record<string, string> }>,
-  ) => Promise<void>;
 };
 
 export type InvestingActivitiesImportSummary = {

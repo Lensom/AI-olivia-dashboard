@@ -458,7 +458,6 @@ export const MEDIA: Record<string, string | string[]> = {
   "Films and series by the year you watched them": "Фільми й серіали за роком перегляду",
   "Films and series by the year you watched them · avg film {n} min": "Фільми й серіали за роком перегляду · сер. фільм {n} хв",
   "Needs runtimes from TMDB and “year you watched it”.": "Потрібні тривалість із TMDB і «рік перегляду».",
-  "Coming soon": "Скоро вийде",
   "Next episodes and premieres of what you follow or plan to watch": "Наступні серії та прем’єри того, що ви дивитеся або плануєте",
   "Nothing announced yet. Dates come from TMDB and refresh daily.": "Поки нічого не анонсовано. Дати беруться з TMDB й оновлюються щодня.",
   Premiere: "Прем’єра",

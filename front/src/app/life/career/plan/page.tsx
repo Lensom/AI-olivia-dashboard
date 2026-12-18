@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AFTER_OFFER, NO_OFFER_BY_FEB, PHASES, PLAN, PLAN_GOAL, weekFor, WEEKLY_BASE } from "@/features/life/career/plan";
+import { NO_OFFER, NO_OFFER_BY, PHASES, PLAN, PLAN_GOAL, weekFor, WEEKLY_BASE } from "@/features/life/career/plan";
 import { useCareer } from "@/features/life/career/store";
 import { useLocale, useT } from "@/lib/i18n";
 
@@ -96,23 +96,9 @@ export default function CareerPlanPage() {
       ))}
 
       <section className={card}>
-        <h2 className="text-base font-semibold text-danger">{t("Phase 4. From the offer to moving (~6–8 weeks)")}</h2>
-        <table className="mt-2 w-full text-left text-sm">
-          <tbody>
-            {AFTER_OFFER.map(([when, what]) => (
-              <tr key={when} className="border-t border-black/5 align-top first:border-t-0">
-                <td className="w-44 py-1.5 pr-3 font-medium text-ink">{when}</td>
-                <td className="py-1.5 text-ink-2">{what}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section className={card}>
-        <h2 className="text-base font-semibold text-danger">{t("If there's no offer by 14.02")}</h2>
+        <h2 className="text-base font-semibold text-danger">{t("If there's no offer by {date}", { date: NO_OFFER_BY })}</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">
-          {NO_OFFER_BY_FEB.map((x) => (
+          {NO_OFFER.map((x) => (
             <li key={x}>{x}</li>
           ))}
         </ul>

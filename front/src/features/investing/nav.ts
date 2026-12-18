@@ -33,7 +33,7 @@ const GROUPS: readonly (readonly string[])[] = [
 const DEFAULT_INVESTING_ORDER = GROUPS.flat();
 const groupOf = (slug: string) => GROUPS.findIndex((g) => g.includes(slug));
 
-/** The group a page sits in (custom pages come after every group), for the reorder screen. */
+/** The group a page sits in, for the reorder screen. */
 export function investingGroupOf(slug: string): number {
   const i = groupOf(slug);
   return i < 0 ? GROUPS.length : i;
@@ -43,9 +43,9 @@ export function isBuiltInInvestingPage(slug: string): boolean {
   return slug in PAGES;
 }
 
-/** Link for an investing subcategory: built-in pages have their own route, custom ones live under /c/investing. */
+/** Link for an investing page. */
 export function investingPageHref(slug: string): string {
-  return PAGES[slug]?.href ?? `/c/investing/${slug}`;
+  return PAGES[slug]?.href ?? "/investing/dashboard";
 }
 
 export function investingPageLabel(slug: string, fallback: string): string {
@@ -68,7 +68,7 @@ export function investingNavItems(subs: Subcategory[]): InvestingNavItem[] {
   }));
 }
 
-/** Your investing pages, built-in and custom, in menu order: what the reorder screen shows. */
+/** Your investing pages in menu order: what the reorder screen shows. */
 export function sortInvestingPages<T extends { slug: string }>(subs: T[]): T[] {
-  return [...subs].sort((a, b) => investingGroupOf(a.slug) - investingGroupOf(b.slug));
+  return subs.filter((s) => isBuiltInInvestingPage(s.slug)).sort((a, b) => investingGroupOf(a.slug) - investingGroupOf(b.slug));
 }

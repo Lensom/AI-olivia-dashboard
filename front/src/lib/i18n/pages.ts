@@ -1,58 +1,21 @@
 /** Ukrainian interface text: Life (pages, the block editor wrapper and tables). */
 export const PAGES: Record<string, string | string[]> = {
   Life: "Життя",
-  Untitled: "Без назви",
-  "Delete “{title}” and its subpages?": "Видалити «{title}» разом із підсторінками?",
+  "Small things for today and tomorrow. Goals for the year are in Plans.":
+    "Дрібні справи на сьогодні й завтра. Цілі на рік — у Plans.",
+  "What you want from the year, without dates. When and how is in Roadmaps.":
+    "Що хочеш за рік, без дат. Коли і як — у Roadmaps.",
+  "Habits and traits to keep for good, without yearly numbers. Goals for the year are in Plans.":
+    "Звички і риси назавжди, без річних чисел. Цілі на рік — у Plans.",
+  "When and how: the one calendar for the year. What you want is in Plans; the job search's details are in Career.":
+    "Коли і як: єдиний календар року. Що хочеш — у Plans, деталі пошуку роботи — у Career.",
+  "The job search's details: target, weekly plan, applications, learning. Its milestones show in Roadmaps.":
+    "Деталі пошуку роботи: ціль, план по тижнях, подачі, навчання. Віхи з нього видно в Roadmaps.",
   Collapse: "Згорнути",
   "Choose a page": "Оберіть сторінку",
   Expand: "Розгорнути",
-  "Page actions": "Дії зі сторінкою",
-  "Add a page inside": "Додати сторінку всередину",
-  "Add subpage": "Додати підсторінку",
-  "Add table inside": "Додати таблицю всередину",
-  "No pages yet.": "Сторінок ще немає.",
-  "New page": "Нова сторінка",
-  "New table": "Нова таблиця",
-  "This page doesn’t exist or was deleted.": "Цієї сторінки немає або її видалено.",
-  "Back to Life": "Назад до Життя",
-  Saved: "Збережено",
-  Breadcrumbs: "Шлях",
-  "Import Markdown (Notion export)": "Імпорт Markdown (експорт з Notion)",
-  "Export as Markdown": "Експорт у Markdown",
-  "Delete page": "Видалити сторінку",
-  "Change icon": "Змінити іконку",
-  "Or paste any emoji": "Або вставте будь-який емодзі",
-  "Page title": "Назва сторінки",
-  "Notes, plans and lists about everything: learning, goals, family, purchases. Articles work like Notion — type “/” for headings, lists, quotes, tables; tables have columns, sums and sections.":
-    "Нотатки, плани й списки про все: навчання, цілі, сім'я, покупки. Статті працюють як у Notion — введіть «/» для заголовків, списків, цитат, таблиць; таблиці мають колонки, суми й розділи.",
-  "No pages yet. Start with an article like “Financial rules” or a table like “Purchases”. Pages can hold subpages, as deep as you like.":
-    "Сторінок ще немає. Почніть зі статті на кшталт «Фінансові правила» або таблиці на кшталт «Покупки». Сторінки можуть мати підсторінки будь-якої глибини.",
   Pages: "Сторінки",
-  Page: "Сторінка",
-  "{n} subpages": ["{n} підсторінка", "{n} підсторінки", "{n} підсторінок"],
-  "Recently edited": "Нещодавно змінені",
 
   // Tables
-  Text: "Текст",
-  Number: "Число",
-  Checkbox: "Прапорець",
   Link: "Посилання",
-  link: "посилання",
-  Column: "Колонка",
-  "Untitled table": "Таблиця без назви",
-  "Delete this table and its {n} rows?": ["Видалити цю таблицю та її {n} рядок?", "Видалити цю таблицю та її {n} рядки?", "Видалити цю таблицю та її {n} рядків?"],
-  "Delete table": "Видалити таблицю",
-  "Column settings": "Налаштування колонки",
-  "Column name": "Назва колонки",
-  "Column type": "Тип колонки",
-  "Move left": "Ліворуч",
-  "Move right": "Праворуч",
-  "Delete column": "Видалити колонку",
-  "Add column": "Додати колонку",
-  "Delete row": "Видалити рядок",
-  "New row": "Новий рядок",
-  Sum: "Сума",
-  "Add another table": "Додати ще таблицю",
-  "Notion: ••• → Export → Markdown & CSV": "Notion: ••• → Export → Markdown & CSV",
-  "Import CSV": "Імпорт CSV",
 };

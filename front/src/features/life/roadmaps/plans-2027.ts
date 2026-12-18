@@ -1,19 +1,22 @@
 /**
  * The year 2027 month by month, as it was in Plans (where it was an editable roadmap until it moved here): a topic per
  * month, items tagged with the area of life they belong to, in four stages. Purchases and trips are bonuses: the
- * rest is the plan. Ids are kept forever (see types.ts).
+ * rest is the plan. The job search runs every month until there is an offer, and nothing of the move (housing, papers,
+ * selling the car) is planned before that: it is added once the offer is there. Its milestones and rhythm come from
+ * Career → Weekly plan (features/life/career/plan.ts), whose weeks hold the detailed tasks. Ids are kept forever (see types.ts).
  */
 
+import { checkpoint, ddmm, euros, NO_OFFER, OFFER, PLAN, range } from "@/features/life/career/plan";
 import { AREAS } from "@/features/life/roadmaps/areas";
 import { COOKING } from "@/features/life/roadmaps/cooking";
 import { ROMANIAN } from "@/features/life/roadmaps/romanian";
 import { SPORT } from "@/features/life/roadmaps/sport";
-import { follow, item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
+import { dated, follow, item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
 
 const STAGE = {
-  1: look("amber", "1 етап: оффер і база"),
-  2: look("blue", "2 етап: переїзд"),
-  3: look("emerald", "3 етап: облаштування і ритм"),
+  1: look("amber", "1 етап: пошук і база"),
+  2: look("blue", "2 етап: пошук до оферу"),
+  3: look("emerald", "3 етап: ритм"),
   4: look("violet", "4 етап: вау і закриття року"),
 };
 
@@ -22,6 +25,8 @@ const LAST_DAY = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const month = (n: number, stage: keyof typeof STAGE, title: string, why: string, items: ReturnType<typeof item>[]) => {
   const mm = String(n).padStart(2, "0");
   const to = `2027-${mm}-${LAST_DAY[n - 1]}`;
+  // 1–3 January are holidays: nothing is spread over them, only the starts you do alone at home are pinned there.
+  const from = n === 1 ? "2027-01-04" : `2027-${mm}-01`;
   // The month itself is the label before the title and the number on the dot; "when" is left for anything extra.
   // In the calendar the month's goals start in its first two weeks, and its review takes the last day.
   return {
@@ -30,7 +35,7 @@ const month = (n: number, stage: keyof typeof STAGE, title: string, why: string,
     look: STAGE[stage],
     when: "",
     mark: String(n),
-    from: `2027-${mm}-01`,
+    from,
     to,
     why,
     ongoing: true,
@@ -38,22 +43,31 @@ const month = (n: number, stage: keyof typeof STAGE, title: string, why: string,
   };
 };
 
+// The job search's target, dates and checkpoints come from Career → Weekly plan (career/plan.ts), not written here twice.
+const CP1 = checkpoint(1);
+const CP2 = checkpoint(2);
+const START = PLAN[0].from;
+
 const review = (id: string) => item(id, "Огляд місяця", "15 хв: що вийшло, що перенести", 1, "review");
 
 export const PLANS_2027: RoadmapDef = {
   slug: "plans-2027",
   label: "Year plan",
-  lead: "Головна ціль року: робота і переїзд у Нідерланди. Січень–квітень — сезон оферу: головне в кожному місяці — робота, решта пунктів — підтримка малими кроками, більшість на кілька хвилин; завалює — переносиш їх, а не пошук. Оффер пізніше — етап «Переїзд» зсувається за ним, а місяці до того лишаються підтримкою. Гроші: переїзд → подушка → інвестиції. Щонеділі — огляд тижня в календарі: які звички втримав і що перенести; невиконане переносиш, а не кидаєш; ніколи не пропускай двічі.",
-  finish: "Новий рівень: Нідерланди, звички, фінансова дисципліна. Ніколи не пропускай двічі. Невиконане переноситься, а не кидається.",
+  lead: `Головна ціль року: офер ${OFFER.role} від компанії-спонсора в Нідерландах, база від ${euros(OFFER.base)} € gross. Щотижневі задачі — у Career → Weekly plan, тут лише віхи. Поки немає оферу, головне в кожному місяці — пошук: відгуки, інтервʼю, розбір відмов. Переїзд наперед не плануємо: житло, документи і переїзд зʼявляться в плані, коли буде офер. Решта пунктів — підтримка малими кроками, більшість на кілька хвилин; завалює — переносиш їх, а не пошук. Гроші: подушка → інвестиції. Щонеділі — огляд тижня в календарі: які звички втримав і що перенести; невиконане переносиш, а не кидаєш; ніколи не пропускай двічі.`,
+  finish: "Новий рівень: робота в Нідерландах, звички, фінансова дисципліна. Ніколи не пропускай двічі. Невиконане переноситься, а не кидається.",
   tags: AREAS,
   topics: [
-    month(1, 1, "Старт без перевантаження", "Перший етап: оффер і база. У січні стартують пошук роботи, спорт, сон і румунська, а з готування — лише кухня і база; страви щотижня, мовлення і чекап Насті — з лютого й березня, щоб не запускати все за один тиждень.", [
-      item("jan-cv", "CV і LinkedIn англійською", "", 1, "nl"),
-      item("jan-apply", "10+ відгуків на тиждень", "", 1, "nl"),
-      item("jan-mock", "2 mock-інтервʼю", "", 1, "nl"),
-      item("jan-dentist", "Стоматолог: консультація і коронка", "", 1, "health"),
+    month(1, 1, "Старт без перевантаження", "Перший етап: пошук і база. У січні стартують пошук роботи, спорт, сон і румунська, а з готування — лише кухня і база; страви щотижня, мовлення і чекап Насті — з лютого й березня, щоб не запускати все за один тиждень.", [
+      dated(START, "jan-cv", "Старт пошуку: хвилі A і B, 20 людей для рефералів", "Див. Career → Weekly plan, тижні 1–4", 1, "nl"),
+      dated(START, "jan-apply", "8–10 цільових подач на тиждень", "Лише компанії з реєстру IND; 5–7 ключових слів вакансії в CV; лист до 150 слів", 1, "nl"),
+      dated("2027-01-05", "jan-messages", "5 повідомлень людям на тиждень", "Реферали від знайомих, 15-хвилинні розмови, follow-up після подачі", 1, "nl"),
+      dated("2027-01-13", "jan-mock", "Mock-інтервʼю англійською щотижня", "По черзі: behavioral, live coding, system design", 1, "nl"),
+      dated("2027-01-18", "jan-node", "AI у продукті: RAG, якість і курси Claude Academy", "Див. Career → Learning", 1, "nl"),
+      dated(CP1.date, "jan-checkpoint", `Контрольна точка 1: ${range(CP1.applications)} подач${CP1.calls ? `, ${range(CP1.calls)} дзвінків` : ""}`, CP1.text, 1, "nl"),
+      dated("2027-01-22", "jan-finals", "STAR-історії 1–5 і pitch на 60 секунд", "Див. Career → Cheat sheets", 1, "nl"),
+      dated("2027-01-04", "jan-dentist", "Стоматолог: консультація і коронка", "", 1, "health"),
       follow(item("jan-train", "Почати програму «Спорт»", "3 тренування на тиждень; 2 — тиждень зараховано", 1, "sport"), SPORT, "start"),
-      follow(item("jan-weigh", "Зважування: старт до 80 кг", "", 1, "sport"), SPORT, "s-measure"),
+      follow(dated("2027-01-01", "jan-weigh", "Зважування: старт до 80 кг", "", 1, "sport"), SPORT, "s-measure"),
       item("jan-habit", "Звичка місяця: режим сну 23/24:00 – 08/09:00", "Лягати до опівночі, вставати до девʼятої. Сон тримає все інше: вагу, фокус, інтервʼю", 1, "life"),
       follow(item("jan-cook", "Кухня і база: ніж, варіння, омлет", "Див. роудмап «Готування»; страва на тиждень — з лютого", 1, "cook"), COOKING, "kitchen", "base"),
       follow(item("jan-romanian", "Румунська: старт, 20 хв щодня", "Див. роудмап «Румунська»", 1, "ro"), ROMANIAN, "start"),
@@ -66,16 +80,17 @@ export const PLANS_2027: RoadmapDef = {
       review("jan-review"),
     ]),
     month(2, 1, "Інтервʼю і лікування", "", [
-      item("feb-interviews", "Активні інтервʼю", "", 1, "nl"),
+      item("feb-interviews", "Друга хвиля подач і перші технічні етапи", "Хвиля C і нові вакансії; mock на найслабший тип співбесіди", 1, "nl"),
+      item("feb-nooffer", "Node.js: рантайм, API і база у своєму проєкті", "Див. Career → Learning. У CV — коли можеш 15 хвилин без пауз розповідати про свій API", 1, "nl"),
       item("feb-notes", "Нотатка після кожного інтервʼю", "", 1, "nl"),
-      item("feb-docs", "Список документів для переїзду", "", 1, "nl"),
       item("feb-derm", "Дерматолог: план лікування шкіри", "", 1, "health"),
       item("feb-skin", "Шкіра: щоденна рутина + SPF", "", 1, "health"),
       item("feb-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
       item("feb-habit", "Звичка місяця: ліміт екранного часу в телефоні", "", 1, "life"),
       follow(item("feb-dish", "1 нова страва на тиждень", "Кухню зібрано в січні. Див. роудмап «Готування»", 1, "cook"), COOKING, "d-chicken", "d-pasta", "d-grain", "d-salad"),
       item("feb-deep", "Глибока робота 60–90 хв щодня", "", 1, "mind"),
-      item("feb-speak", "Мовлення: 2 хв відповіді на запис щотижня", "Питання з інтервʼю англійською, переслухати і сказати краще", 1, "mind"),
+      item("feb-speak", "Чітка комунікація: 2 хв відповіді на запис щотижня", "Питання з інтервʼю англійською: суть → 2–3 пункти → висновок. Переслухати і сказати коротше", 1, "mind"),
+      item("feb-dogwork", "Олівер: 3 заняття з навантаженням на тиждень", "10–15 хв: нюхова робота, пошук, команди — замість ще однієї прогулянки без завдання", 1, "dog"),
       follow(item("feb-romanian", "Румунська: перша розмова, далі щотижня", "Одна тема на тиждень: родина, робота", 1, "ro"), ROMANIAN, "ro-t-first"),
       item("feb-drive", "Водіння 2/6: години пік", "", 1, "mind"),
       item("feb-cushion", "Подушка +420 €", "Разом 840 €", 1, "money"),
@@ -86,11 +101,12 @@ export const PLANS_2027: RoadmapDef = {
       review("feb-review"),
     ]),
     month(3, 1, "Фінальні етапи", "", [
-      item("mar-final", "Фінальні етапи / перший оффер", "", 1, "nl"),
-      item("mar-car", "Рішення по машині", "", 1, "nl"),
-      item("mar-budget", "Порахувати бюджет на переїзд", "", 1, "nl"),
+      dated(CP2.date, "mar-checkpoint", `Контрольна точка 2: ${range(CP2.applications)} подач`, CP2.text, 1, "nl"),
+      item("mar-final", "2–3 процеси у фіналі одночасно", "Одна компанія швидша — попросити інших прискоритись", 1, "nl"),
+      dated(OFFER.expected, "mar-offer", "Офер і переговори", `Медіанна дата оферу ~${ddmm(OFFER.expected)}. Не приймати одразу, згадати інші процеси, пройти чекліст оферу (Career → Cheat sheets)`, 1, "nl"),
       item("mar-blood", "Аналізи крові і мій чекап", "", 1, "health"),
       item("mar-nastya", "Настя: чекап", "Разом з моїм: один похід, одні аналізи", 1, "health"),
+      item("mar-oliver", "Олівер: чекап ЖКТ і зубів", "Той самий місяць лікарів, що й наш; лікування — у квітні або в серпні", 1, "dog"),
       follow(item("mar-base5", "База з 5 страв без рецепта", "", 1, "cook"), COOKING, "d-norecipe"),
       follow(item("mar-prep", "Заготовки на 2–3 дні", "Економлять вечори в місяці фінальних етапів", 1, "cook"), COOKING, "s-prep"),
       item("mar-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
@@ -101,114 +117,123 @@ export const PLANS_2027: RoadmapDef = {
       item("mar-invest", "Інвестиції +500 $", "Разом 1,500 $", 1, "money"),
       item("mar-rar", "Пройти RAR", "", 1, "car"),
       item("mar-insurance", "Страхування", "", 1, "car"),
-      item("mar-planb", "План Б: якщо оферу ще немає", "Етап «Переїзд» зсувається за офером; квітень–травень — підтримка, без нових цілей", 1, "nl"),
+      dated(OFFER.widenBy, "mar-planb", `Немає оферу до ${ddmm(OFFER.widenBy)}: розширити коло`, `${NO_OFFER.join(" ")} Решта плану не змінюється.`, 1, "nl"),
       follow(item("mar-romanian", "Румунська: теперішній час і щоденні теми", "", 1, "ro"), ROMANIAN, "m3"),
       item("mar-books", "Книги: 3 з 10", "Скільки встиг — не догоняти поспіхом", 1, "dev"),
+      item("mar-think", "Критичне мислення: книга «Мислення швидке й повільне»", "Одна з 10 книг. Нотатка: 5 упереджень, які помічаєш у себе", 0, "mind"),
       item("mar-how", "Як працюють речі: 3 теми за квартал", "", 0, "dev"),
       item("mar-review", "Ревізія Q1", "Що вийшло за квартал, що змінити", 1, "review"),
     ]),
-    month(4, 2, "Оффер", "Другий етап: переїзд. Оффер, документи, житло, продати зайве.", [
-      item("apr-offer", "Оффер від 6,000 € gross", "", 1, "nl"),
-      item("apr-visa", "Віза і документи", "", 1, "nl"),
-      item("apr-housing", "Пошук житла", "", 1, "nl"),
-      item("apr-carsale", "Оголошення про продаж машини", "", 1, "nl"),
+    month(4, 2, "Фінальні етапи", "Другий етап: пошук до оферу. Відгуки не зупиняються, поки оферу немає; кожна відмова — нотатка, що покращити.", [
+      item("apr-offer", `Ціль: оффер від ${euros(OFFER.base)} € gross`, "Немає до кінця квітня — пошук іде далі, решта плану не змінюється", 1, "nl"),
+      item("apr-pipeline", "2+ процеси одночасно", "Не чекати відповіді від однієї компанії: нові відгуки йдуть паралельно", 1, "nl"),
+      item("apr-feedback", "Розбір відмов: що змінити в CV та інтервʼю", "", 1, "nl"),
       item("apr-declutter", "Розхаращення: продати або віддати непотрібне", "", 1, "life"),
-      item("apr-oliver", "Олівер: чекап і документи для переїзду", "", 1, "health"),
       item("apr-habit", "Звичка місяця: фастфуд ≤ 1 раз на тиждень", "Готування вже є, тож замінити є чим", 1, "life"),
       item("apr-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
       item("apr-drive", "Водіння 4/6: паркування в місті", "", 1, "mind"),
       follow(item("apr-romanian", "Румунська: перевірка A1", "Тест і 10 хвилин про себе без підготовки", 1, "ro"), ROMANIAN, "a1"),
-      item("apr-movebudget","Бюджет на переїзд зібрано", "", 1, "money"),
+      item("apr-cushion", "Подушка +420 €", "Разом 1,680 €", 1, "money"),
       item("apr-invest", "Інвестиції +500 $", "Разом 2,000 $", 1, "money"),
-      item("apr-seiko", "Seiko: нагорода за оффер", "", 0, "buy"),
+      item("apr-seiko", "Seiko: нагорода за оффер", "Коли буде оффер, не раніше", 0, "buy"),
       review("apr-review"),
     ]),
-    month(5, 2, "Переїзд", "", [
-      item("may-car", "Продаж / перевезення машини", "", 1, "life"),
-      item("may-move", "Переїзд разом з Настею", "", 1, "life"),
-      item("may-bsn", "Реєстрація, BSN, банк, страховка", "", 1, "life"),
-      item("may-train", "Мінімум 2 тренування на тиждень", "", 1, "sport"),
+    month(5, 2, "Пошук без пауз", "", [
+      item("may-apply", "Пошук роботи: 8–10 цільових подач на тиждень", `Доки немає оферу. ${NO_OFFER[NO_OFFER.length - 1]}`, 1, "nl"),
+      item("may-network", "Нетворкінг: 5 розмов з людьми з компаній у Нідерландах", "Знайомі, колишні колеги, рекрутери: рекомендація сильніша за відгук", 1, "nl"),
+      item("may-skill", "Підтягнути слабку тему з інтервʼю", "Те, на чому найчастіше сипався: одна тема на місяць", 1, "nl"),
+      item("may-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
       item("may-drive", "Водіння 5/6: довга поїздка", "", 1, "mind"),
       follow(item("may-romanian", "Румунська: 10 хв щодня, не обірвати", "", 1, "ro"), ROMANIAN, "keep"),
-      item("may-invest", "Інвестиції: пауза на переїзд", "Портфель без продажів", 1, "money"),
+      item("may-cushion", "Подушка +420 €", "Разом 2,100 €", 1, "money"),
+      item("may-invest", "Інвестиції +500 $", "Разом 2,500 $", 1, "money"),
       review("may-review"),
     ]),
-    month(6, 2, "Адаптація", "", [
-      item("jun-rest", "Тиждень без цілей після переїзду", "Лише побут і сон. Це теж частина плану", 1, "life"),
-      item("jun-gym", "Зал і маршрути для бігу", "", 1, "life"),
-      item("jun-huisarts", "Huisarts: реєстрація", "", 1, "health"),
+    month(6, 2, "Півроку", "", [
+      item("jun-search", "Ревізія пошуку за пів року", "Скільки відгуків, інтервʼю, фінальних етапів; що працює — більше, що ні — прибрати", 1, "nl"),
+      item("jun-mock", "2 mock-інтервʼю перед новою хвилею відгуків", "", 1, "nl"),
       item("jun-skin", "Шкіра: контроль", "", 1, "health"),
-      item("jun-drive", "Водіння 6/6: впевнено в новому місті", "", 1, "mind"),
+      item("jun-drive", "Водіння 6/6: впевнено у великому місті", "", 1, "mind"),
       item("jun-vacuum", "Пилосос", "", 0, "buy"),
       item("jun-soda", "Газованка замість покупної води", "", 0, "buy"),
       follow(item("jun-cook", "Готувати вдома 4–5 разів на тиждень", "", 1, "cook"), COOKING, "n-home45"),
       follow(item("jun-romanian", "Румунська: підсумок півроку, A2", "Розмова 15 хв без переходу на іншу мову", 1, "ro"), ROMANIAN, "a2"),
-      item("jun-sleep", "Режим сну 23/24:00 – 08/09:00 у новому місті", "Переїзд збиває сон: повернути режим з першого тижня", 1, "life"),
       item("jun-train", "3 тренування на тиждень", "", 1, "sport"),
+      item("jun-gym", "Зал або вуличний майданчик з турніком", "Див. роудмап «Спорт»", 1, "sport"),
       item("jun-halfreg", "Обрати забіг на 10 км", "Вересень; напівмарафон у жовтні — бонус", 1, "sport"),
-      item("jun-nophone", "Вечори без телефонів у новому місті", "", 1, "love"),
-      item("jun-budget", "Новий бюджет, 11% на інвестиції", "", 1, "money"),
-      item("jun-invest", "Інвестиції +500 $", "Разом 2,500 $", 1, "money"),
+      item("jun-dog", "Олівер: нові місця для занять", "Парк для пошуку, маршрути, де можна без повідця", 1, "dog"),
+      item("jun-budget", "Перевірка бюджету: 11% на інвестиції", "", 1, "money"),
+      item("jun-cushion", "Подушка +420 €", "Разом 2,520 €", 1, "money"),
+      item("jun-invest", "Інвестиції +500 $", "Разом 3,000 $", 1, "money"),
       item("jun-date", "Побачення місяця", "", 1, "love"),
       item("jun-books", "Книги: 5 з 10", "", 1, "dev"),
       item("jun-how", "Як працюють речі: 3 теми за квартал", "", 0, "dev"),
       item("jun-review", "Ревізія Q2", "Що вийшло за квартал, що змінити", 1, "review"),
     ]),
-    month(7, 3, "Ритм", "Третій етап: облаштування і ритм. Нових звичок до жовтня не додаємо: ті, що є, тримаються вже в новому місті.", [
+    month(7, 3, "Ритм", "Третій етап: ритм. Нових звичок до жовтня не додаємо: ті, що є, мають триматися без зусиль.", [
+      item("jul-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       follow(item("jul-halfprep", "Підготовка до 10 км", "Див. роудмап «Спорт»", 1, "sport"), SPORT, "t-route", "t-long"),
       item("jul-stretch", "Стретчинг 10 хв щодня", "", 1, "sport"),
       item("jul-weigh", "Зважування, контроль харчування", "", 1, "sport"),
       item("jul-dentist", "Стоматолог: чистка (через 6 міс)", "", 1, "health"),
       item("jul-trip", "Подорож №2: з палатками", "", 0, "travel"),
-      item("jul-cushion", "Подушка +935 €", "Разом 2,195 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
-      item("jul-invest", "Інвестиції +500 $", "Разом 3,000 $", 1, "money"),
+      item("jul-cushion", "Подушка +620 €", "Разом 3,140 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
+      item("jul-invest", "Інвестиції +500 $", "Разом 3,500 $", 1, "money"),
       item("jul-date", "Побачення місяця", "", 1, "love"),
       review("jul-review"),
     ]),
     month(8, 3, "Дім", "", [
+      item("aug-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       item("aug-vinyl", "Вініловий програвач для Насті", "", 1, "love"),
       item("aug-treat", "Лікування за чекапами: я, Настя, Олівер", "", 1, "health"),
       follow(item("aug-halfplan", "Напівмарафон: так чи ні", "Так — якщо 10 км даються легко і без болю", 0, "sport"), SPORT, "hm-register"),
       item("aug-trip", "Подорож №3: F1 або стенд-ап", "", 0, "travel"),
       item("aug-waffle", "Вафельниця", "", 0, "buy"),
-      item("aug-cushion", "Подушка +935 €", "Разом 3,130 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
-      item("aug-invest", "Інвестиції +500 $", "Разом 3,500 $", 1, "money"),
+      item("aug-cushion", "Подушка +620 €", "Разом 3,760 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
+      item("aug-invest", "Інвестиції +500 $", "Разом 4,000 $", 1, "money"),
       item("aug-date", "Побачення місяця", "", 1, "love"),
       review("aug-review"),
     ]),
     month(9, 3, "Впевненість", "", [
+      item("sep-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       item("sep-skin", "Шкіра: результат", "", 1, "health"),
+      item("sep-talk", "Чітка комунікація: виступ на зустрічі команди", "Підготувати 3 пункти, сказати за 2 хвилини, попросити фідбек", 1, "mind"),
       follow(item("sep-10k", "Забіг 10 км", "", 1, "sport"), SPORT, "t-race"),
-      item("sep-cushion", "Подушка +935 €", "Разом 4,065 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
-      item("sep-invest", "Інвестиції +500 $", "Разом 4,000 $", 1, "money"),
+      item("sep-cushion", "Подушка +620 €", "Разом 4,380 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
+      item("sep-invest", "Інвестиції +500 $", "Разом 4,500 $", 1, "money"),
       item("sep-date", "Побачення місяця", "", 1, "love"),
       item("sep-books", "Книги: 8 з 10", "", 1, "dev"),
       item("sep-how", "Як працюють речі: 3 теми за квартал", "", 0, "dev"),
       item("sep-review", "Ревізія Q3", "Що вийшло за квартал, що змінити", 1, "review"),
     ]),
     month(10, 4, "Вау-місяць", "Четвертий етап: вау і закриття року.", [
+      item("oct-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       follow(item("oct-half", "Напівмарафон", "Якщо в серпні вирішив «так»", 0, "sport"), SPORT, "hm-race"),
       item("oct-trip", "Подорож №4: за межі Європи", "", 0, "travel"),
       item("oct-matar", "Парфум Matar, Spirit of the Kings", "", 0, "buy"),
-      item("oct-cushion", "Подушка +935 €", "Разом 5,000 €", 1, "money"),
-      item("oct-invest", "Інвестиції +500 $", "Разом 4,500 $", 1, "money"),
+      item("oct-think", "Звичка: рішення тижня письмово", "Одне рішення чи новина: факти, аргументи проти, що змінило б думку", 1, "mind"),
+      item("oct-cushion", "Подушка +620 €", "Разом 5,000 €", 1, "money"),
+      item("oct-invest", "Інвестиції +500 $", "Разом 5,000 $ — ціль року", 1, "money"),
       item("oct-date", "Побачення місяця", "", 1, "love"),
       review("oct-review"),
     ]),
     month(11, 4, "Закриття справ", "", [
+      item("nov-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       item("nov-bitty", "Bitty pop!: фінал колекції", "", 1, "life"),
       item("nov-razor", "Бритва", "", 0, "buy"),
       item("nov-cushion", "Перевірка: подушка 5,000 €", "", 1, "money"),
-      item("nov-invest", "Інвестиції +300 $", "Разом 4,800 $", 1, "money"),
+      item("nov-invest", "Інвестиції: 11% бюджету", "Ціль 5,000 $ уже є; далі — за звичкою", 1, "money"),
       item("nov-nosell", "Портфель без жодної продажі", "", 1, "money"),
       item("nov-date", "Побачення місяця", "", 1, "love"),
       review("nov-review"),
     ]),
     month(12, 4, "Завершення", "", [
+      item("dec-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       item("dec-trip", "Подорож №5: різдвяна, разом", "", 0, "travel"),
       follow(item("dec-weigh", "Фінальне зважування: 80 кг", "", 1, "sport"), SPORT, "w-80"),
+      item("dec-dog", "Олівер: рік з навантаженням, ЖКТ і зуби в порядку", "", 1, "dog"),
       follow(item("dec-dishes", "15+ страв у репертуарі", "", 1, "cook"), COOKING, "m-15"),
-      item("dec-invest", "Інвестиції +200 $", "Разом 5,000 $", 1, "money"),
+      item("dec-invest", "Інвестиції: 11% бюджету", "", 1, "money"),
       item("dec-invested", "Перевірка: 5,000 $ інвестовано", "", 1, "money"),
       item("dec-date", "Побачення місяця", "", 1, "love"),
       item("dec-books", "Книги: 10 з 10", "", 1, "dev"),

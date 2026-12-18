@@ -11,11 +11,6 @@ class InvestingMetricsResponse(BaseModel):
     allocation_percent: dict[str, str] = Field(default_factory=dict)
 
 
-class InvestingMetricsUpdateRequest(BaseModel):
-    div_yield_percent: str | None = Field(default=None, max_length=32)
-    beta: str | None = Field(default=None, max_length=32)
-
-
 class InvestingHolding(BaseModel):
     id: str
     ticker: str

@@ -668,29 +668,6 @@ export function InvestingProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function updateMetrics(
-    patch: Partial<{ divYieldPercent: string; beta: string; allocationPercent: Record<string, string> }>,
-  ) {
-    if (!token) return;
-    const payload = {
-      div_yield_percent: patch.divYieldPercent,
-      beta: patch.beta,
-    };
-    const res = await apiFetch<{
-      div_yield_percent: string;
-      beta: string;
-      allocation_percent?: Record<string, string>;
-    }>("/investing/metrics", {
-      token,
-      method: "PUT",
-      body: JSON.stringify(payload),
-    });
-    setMetricsState({
-      divYieldPercent: res.div_yield_percent,
-      beta: res.beta,
-      allocationPercent: res.allocation_percent ?? {},
-    });
-  }
 
   useEffect(() => {
     if (!active) return;
@@ -911,7 +888,6 @@ export function InvestingProvider({ children }: { children: ReactNode }) {
       refreshNotes,
       saveNotes,
       refreshMetrics,
-      updateMetrics,
       ensureLoaded,
     };
     // The functions above are made anew on every render and read the state as it was then, so the store is rebuilt

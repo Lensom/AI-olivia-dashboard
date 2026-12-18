@@ -33,7 +33,6 @@ import {
   investingPrimarySaveActive,
   investingPrimarySaveDisabled,
   investingToolbarBtn,
-  investingToolbarBtnSm,
 } from "@/features/investing/ui/investing-classes";
 
 const cellInput = "rounded-lg border border-black/10 bg-white px-2 py-1.5 text-sm outline-none focus:border-black/30 focus:ring-2 focus:ring-black/5";
@@ -48,7 +47,6 @@ export default function InvestingDashboardPage() {
     refills,
     metrics,
     isMetricsLoading,
-    updateMetrics,
     refreshMarketPrices,
     isMarketPricesLoading,
     capitalEntries,
@@ -65,7 +63,6 @@ export default function InvestingDashboardPage() {
   const locale = useLocale();
   const [nowMs] = useState(() => Date.now());
   const [isEditingEntries, setEditingEntries] = useState(false);
-  const [metricsDraft, setMetricsDraft] = useState<null | { divYieldPercent: string; beta: string }>(null);
 
   const positions = useMemo(() => buildPositions(holdings), [holdings]);
   const totals = useMemo(() => buildTotals(positions), [positions]);
@@ -111,14 +108,6 @@ export default function InvestingDashboardPage() {
     [capitalEntries],
   );
 
-  async function saveMetrics() {
-    if (!metricsDraft) return;
-    await updateMetrics({
-      divYieldPercent: metricsDraft.divYieldPercent.trim() || "—",
-      beta: metricsDraft.beta.trim() || "—",
-    });
-    setMetricsDraft(null);
-  }
 
   if (positions.length === 0) {
     return isHoldingsLoading ? (
@@ -226,49 +215,10 @@ export default function InvestingDashboardPage() {
       {/* Income & risk strip */}
       {/* Phones: a compact "label — value" list under a small header; wider screens: one row of stats. */}
       <section
-        className={`${dashCard} py-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-3 sm:py-4 ${metricsDraft ? "space-y-3 sm:space-y-0" : ""}`}
+        className={`${dashCard} py-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-3 sm:py-4`}
       >
-        {metricsDraft ? (
-          <>
-            <label className="flex items-center justify-between text-xs text-subtle sm:block">
-              {t("Div yield")}
-              <input
-                value={metricsDraft.divYieldPercent}
-                onChange={(e) => setMetricsDraft({ ...metricsDraft, divYieldPercent: e.target.value })}
-                className={`${cellInput} ml-2 w-[90px]`}
-                placeholder="1.5%"
-              />
-            </label>
-            <label className="flex items-center justify-between text-xs text-subtle sm:block">
-              {t("Beta")}
-              <input
-                value={metricsDraft.beta}
-                onChange={(e) => setMetricsDraft({ ...metricsDraft, beta: e.target.value })}
-                className={`${cellInput} ml-2 w-[90px]`}
-                placeholder="1.10"
-              />
-            </label>
-            <div className="flex justify-end gap-2 sm:ml-auto">
-              <button type="button" onClick={() => void saveMetrics()} className={investingPrimarySaveActive}>
-                {t("Save")}
-              </button>
-              <button type="button" onClick={() => setMetricsDraft(null)} className={investingToolbarBtn}>
-                {t("Cancel")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center justify-between pb-1.5 sm:hidden">
-              <p className="text-xs font-medium text-subtle">{t("Income & risk")}</p>
-              <button
-                type="button"
-                onClick={() => setMetricsDraft({ divYieldPercent: metrics.divYieldPercent, beta: metrics.beta })}
-                className={investingToolbarBtnSm}
-              >
-                {t("Edit")}
-              </button>
-            </div>
+        <>
+            <p className="pb-1.5 text-xs font-medium text-subtle sm:hidden">{t("Income & risk")}</p>
             {[
               ["Div yield", isMetricsLoading ? "…" : metrics.divYieldPercent],
               ["Dividends, last 12 months", dividends.length ? formatUsd(dividends12m) : t("Not recorded")],
@@ -285,15 +235,7 @@ export default function InvestingDashboardPage() {
                 <p className="text-right text-sm font-semibold tabular-nums text-ink sm:text-left">{value}</p>
               </div>
             ))}
-            <button
-              type="button"
-              onClick={() => setMetricsDraft({ divYieldPercent: metrics.divYieldPercent, beta: metrics.beta })}
-              className={`${investingToolbarBtn} ml-auto hidden sm:inline-block`}
-            >
-              {t("Edit")}
-            </button>
-          </>
-        )}
+        </>
       </section>
 
       <PortfolioAiReview token={token} />

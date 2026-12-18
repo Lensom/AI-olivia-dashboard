@@ -1,12 +1,12 @@
 /**
  * Learning to cook, from almost nothing to 15+ healthy dishes by the end of 2027, in step with the 2027 roadmap:
  * January gathers the kitchen and, in its second half, learns the knife, boiling and an omelet (it is already full
- * with the job search, sport, sleep and Romanian), then a new dish a week from February, five without a recipe by March's end, cooking at home 4–5 times a week after the move.
+ * with the job search, sport, sleep and Romanian), then a new dish a week from February, five without a recipe by March's end, cooking at home 4–5 times a week from June.
  * Techniques are learnt through the first dishes rather than on their own, and the meal prep comes in March, the
  * month of final interviews. Ids are kept forever (see types.ts).
  */
 
-import { item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
+import { dated, item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
 
 const KITCHEN = look("stone", "Кухня");
 const SKILL = look("amber", "Техніка");
@@ -26,7 +26,7 @@ export const COOKING: RoadmapDef = {
       title: "Кухня і база",
       look: KITCHEN,
       when: "",
-      from: "2027-01-01",
+      from: "2027-01-04",
       to: "2027-01-31",
       why: "Січень: зібрати кухню, без поспіху, по кілька речей на тиждень. Без доброго ножа і кількох потрібних речей готувати важко і довго, а тому й не хочеться.",
       items: [
@@ -60,11 +60,11 @@ export const COOKING: RoadmapDef = {
       title: "Корисна тарілка",
       look: HEALTH,
       when: "",
-      from: "2027-01-01",
+      from: "2027-01-04",
       to: "2027-12-31",
       why: "Це те саме, що «Харчування» в Improvements і вага в Спорті: готувати — найпростіший спосіб їсти краще.",
       items: [
-        item("h-plate", "Правило тарілки", "Половина — овочі, чверть — білок, чверть — крупа або картопля"),
+        dated("2027-01-03", "h-plate", "Правило тарілки", "Половина — овочі, чверть — білок, чверть — крупа або картопля"),
         item("h-protein", "Білок у кожному прийомі їжі", "1.5–2 г на кг на день"),
         item("h-portions", "Порції на око", "Долоня мʼяса, кулак крупи, жменя овочів"),
         item("h-labels", "Читати етикетки", "Цукор і сіль у соусах, йогуртах, хлібі"),
@@ -121,17 +121,15 @@ export const COOKING: RoadmapDef = {
     },
     {
       key: "move",
-      title: "Кухня в Нідерландах",
+      title: "Вдома 4–5 вечер",
       look: SYSTEM,
       when: "",
       from: "2027-06-01",
       to: "2027-06-30",
-      why: "Нова кухня, нові магазини. Ціль місяця — 4–5 вечер удома на тиждень з першого ж тижня.",
+      why: "Меню і заготовки вже є, тож ціль місяця — 4–5 вечер удома на тиждень і свої перевірені магазини.",
       items: [
-        item("n-kit", "Базовий набір на новій кухні", "Ніж, сковорода, каструля, дошка, спеції — з першої поїздки"),
-        item("n-shops", "Свої магазини", "Albert Heijn / Jumbo / Lidl, ринок, де мʼясо і риба"),
+        item("n-shops", "Свої магазини", "Де найкращі мʼясо, риба й овочі; один великий похід на тиждень"),
         item("n-home45", "Вдома 4–5 разів на тиждень", ""),
-        item("n-local", "Місцеві продукти", "Що звичне тут, а чого бракує з дому, і чим замінити"),
       ],
     },
     {

@@ -13,11 +13,9 @@ type CategoriesStore = {
   isLoading: boolean;
   isSubcategoriesLoadingByCategoryId: Record<number, boolean>;
   refresh: () => Promise<void>;
-  create: (name: string) => Promise<void>;
   refreshSubcategories: (categoryId: number) => Promise<void>;
   /** Every category's subcategories in one request (the menus on every page). */
   refreshAllSubcategories: () => Promise<void>;
-  createSubcategory: (categoryId: number, name: string) => Promise<void>;
   reorderSubcategories: (categoryId: number, orderedIds: number[]) => Promise<void>;
 };
 
@@ -48,19 +46,6 @@ export function CategoriesProvider({ children }: { children: ReactNode }) {
     }
   }, [token]);
 
-  const create = useCallback(
-    async (name: string) => {
-      if (!token) return;
-      const created = await apiFetch<Category>("/categories", {
-        token,
-        method: "POST",
-        body: JSON.stringify({ name }),
-      });
-      setCategories((prev) => [created, ...prev]);
-    },
-    [token],
-  );
-
   const refreshSubcategories = useCallback(
     async (categoryId: number) => {
       if (!token) return;
@@ -82,19 +67,6 @@ export function CategoriesProvider({ children }: { children: ReactNode }) {
     const res = await apiFetch<Record<string, Subcategory[]>>("/categories/subcategories", { token });
     setSubcategoriesByCategoryId(Object.fromEntries(Object.entries(res).map(([id, subs]) => [Number(id), subs])));
   }, [token]);
-
-  const createSubcategory = useCallback(
-    async (categoryId: number, name: string) => {
-      if (!token) return;
-      await apiFetch<Subcategory>(`/categories/${categoryId}/subcategories`, {
-        token,
-        method: "POST",
-        body: JSON.stringify({ name }),
-      });
-      await refreshSubcategories(categoryId);
-    },
-    [token, refreshSubcategories],
-  );
 
   const reorderSubcategories = useCallback(
     async (categoryId: number, orderedIds: number[]) => {
@@ -143,10 +115,8 @@ export function CategoriesProvider({ children }: { children: ReactNode }) {
         isLoading,
         isSubcategoriesLoadingByCategoryId,
         refresh,
-        create,
         refreshSubcategories,
         refreshAllSubcategories,
-        createSubcategory,
         reorderSubcategories,
       }}
     >

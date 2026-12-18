@@ -29,7 +29,6 @@ from app.investing.schemas import (
     InvestingHoldingsResponse,
     InvestingHoldingsUpdateRequest,
     InvestingMetricsResponse,
-    InvestingMetricsUpdateRequest,
     InvestingQuotesResponse,
     InvestingProfilesResponse,
     InvestingBenchmarkResponse,
@@ -309,36 +308,6 @@ def get_metrics(
         beta=beta,
         allocation_percent=allocation_percent,
     )
-
-
-@router.put("/metrics", response_model=InvestingMetricsResponse)
-def update_metrics(
-    payload: InvestingMetricsUpdateRequest,
-    user: Annotated[UserResponse, Depends(get_current_user)],
-    conn: Annotated[Connection, Depends(get_conn)],
-):
-    # Keep existing values if fields are omitted.
-    current = conn.execute(
-        "SELECT div_yield_percent, beta FROM investing_metrics WHERE user_id = %s",
-        (user.id,),
-    ).fetchone()
-
-    div_yield = payload.div_yield_percent if payload.div_yield_percent is not None else (current[0] if current else "—")
-    beta = payload.beta if payload.beta is not None else (current[1] if current else "—")
-
-    conn.execute(
-        """
-        INSERT INTO investing_metrics(user_id, div_yield_percent, beta, updated_at)
-        VALUES (%s, %s, %s, NOW())
-        ON CONFLICT (user_id)
-        DO UPDATE SET div_yield_percent = EXCLUDED.div_yield_percent,
-                      beta = EXCLUDED.beta,
-                      updated_at = NOW()
-        """,
-        (user.id, div_yield, beta),
-    )
-    conn.commit()
-    return InvestingMetricsResponse(div_yield_percent=div_yield, beta=beta, allocation_percent={})
 
 
 @router.get("/holdings", response_model=InvestingHoldingsResponse)

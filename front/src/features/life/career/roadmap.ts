@@ -1,6 +1,6 @@
 /**
- * The Node + AI roadmap: what to learn before moving to the Netherlands, by topic, in the order of the weekly plan from
- * 23.11. Progress is stored per item id (back/app/career/router.py), so ids must never change once used; new items
+ * The Node + AI roadmap: what to learn for the job search in the Netherlands, by topic, in the order of the weekly plan
+ * from 04.01.2027. Progress is stored per item id (back/app/career/router.py), so ids must never change once used; new items
  * just show up as not started.
  */
 
@@ -40,9 +40,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "ai",
     title: "Основи LLM",
-    when: "тиждень 1 · 23–29.11, вже в процесі",
-    from: "2026-11-23",
-    to: "2026-11-29",
+    when: "тиждень 1 · 04–10.01",
+    from: "2027-01-04",
+    to: "2027-01-10",
     why: "Фундамент: без цього AI-фічі виглядають як магія, а на співбесіді питають саме це.",
     items: [
       item("l-tok", "Токени і контекст", "Context window, ліміти, вартість", 1),
@@ -56,9 +56,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "ai",
     title: "AI у продукті (TypeScript)",
-    when: "тижні 1–3 · до 13.12",
-    from: "2026-11-23",
-    to: "2026-12-13",
+    when: "тижні 1–3 · до 24.01",
+    from: "2027-01-04",
+    to: "2027-01-24",
     why: "Ваша головна відмінність: senior React, який вміє вбудувати LLM у продукт. На старті вистачить Next.js route handlers — окремий Node-бекенд не потрібен.",
     items: [
       item("p-sdk", "Claude API / Anthropic SDK", "Messages API, системні промпти, обробка помилок", 1),
@@ -74,9 +74,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "ai",
     title: "Курси Claude Academy",
-    when: "тижні 1–4 · до 20.12",
-    from: "2026-11-23",
-    to: "2026-12-20",
+    when: "тижні 1–4 · до 31.01",
+    from: "2027-01-04",
+    to: "2027-01-31",
     why: "Безкоштовні, з бейджем для LinkedIn. Кожен курс одразу застосовуйте у проєкті.",
     items: [
       item("c-api", "Building with the Claude API", "", 1),
@@ -90,9 +90,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "ai",
     title: "RAG: пошук по своїх даних",
-    when: "тижні 3–4 · 07–20.12",
-    from: "2026-12-07",
-    to: "2026-12-20",
+    when: "тижні 3–4 · 18–31.01",
+    from: "2027-01-18",
+    to: "2027-01-31",
     why: "Найпоширеніший сценарій AI у компаніях: відповіді по документах.",
     items: [
       item("r-emb", "Embeddings", "Що це і як рахувати схожість", 1),
@@ -105,9 +105,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "ai",
     title: "Якість, вартість і безпека AI",
-    when: "тиждень 4 + свята · 14.12–03.01",
-    from: "2026-12-14",
-    to: "2027-01-03",
+    when: "тижні 4–6 · 25.01–14.02",
+    from: "2027-01-25",
+    to: "2027-02-14",
     why: "Те, що відрізняє демо від продакшн-фічі. Сильні аргументи на співбесіді.",
     items: [
       item("q-eval", "Evals", "Набір тестових запитів, оцінка відповідей", 1),
@@ -121,9 +121,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "node",
     title: "Node.js: основи рантайму",
-    when: "свята · 21.12–03.01",
-    from: "2026-12-21",
-    to: "2027-01-03",
+    when: "тижні 5–6 · 01–14.02",
+    from: "2027-02-01",
+    to: "2027-02-14",
     why: "Те, про що питають першим: як Node виконує код і чим відрізняється від браузера.",
     items: [
       item("n-loop", "Event loop", "Фази, microtasks vs macrotasks, чому не блокувати потік", 1),
@@ -138,9 +138,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "node",
     title: "HTTP і API",
-    when: "тиждень 7 · 04–10.01",
-    from: "2027-01-04",
-    to: "2027-01-10",
+    when: "тиждень 7 · 15–21.02",
+    from: "2027-02-15",
+    to: "2027-02-21",
     why: "Окремий REST API, який Next.js викликає як BFF. Сюди переїжджають ваші AI-фічі.",
     items: [
       item("h-rest", "REST-дизайн", "Ресурси, статус-коди, пагінація, ідемпотентність", 1),
@@ -156,9 +156,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "node",
     title: "Бази даних",
-    when: "тиждень 8 · 11–17.01",
-    from: "2027-01-11",
-    to: "2027-01-17",
+    when: "тиждень 8 · 22–28.02",
+    from: "2027-02-22",
+    to: "2027-02-28",
     why: "Без SQL бекенд-співбесіду не пройти. PostgreSQL — стандарт у NL-компаніях.",
     items: [
       item("d-sql", "SQL", "JOIN, GROUP BY, підзапити", 1),
@@ -174,9 +174,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "node",
     title: "Auth і безпека",
-    when: "тиждень 8 · 11–17.01",
-    from: "2027-01-11",
-    to: "2027-01-17",
+    when: "тиждень 8 · 22–28.02",
+    from: "2027-02-22",
+    to: "2027-02-28",
     why: "Питають на кожній fullstack-співбесіді.",
     items: [
       item("a-sess", "Sessions vs JWT", "Плюси, мінуси, де зберігати токени", 1),
@@ -189,9 +189,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "node",
     title: "Тестування бекенду",
-    when: "тиждень 9 · 18–24.01",
-    from: "2027-01-18",
-    to: "2027-01-24",
+    when: "тиждень 9 · 01–07.03",
+    from: "2027-03-01",
+    to: "2027-03-07",
     why: "Ви вже знаєте Jest і Playwright — переносимо на API.",
     items: [
       item("t-unit", "Unit-тести", "Vitest або Jest для сервісів", 1),
@@ -203,9 +203,9 @@ export const ROADMAP: RoadmapTopic[] = [
   {
     track: "node",
     title: "Docker, CI і хмара",
-    when: "тижні 9–10 · 18–31.01",
-    from: "2027-01-18",
-    to: "2027-01-31",
+    when: "тижні 9–10 · 01–14.03",
+    from: "2027-03-01",
+    to: "2027-03-14",
     why: "Senior має розуміти, як код потрапляє в прод. Достатньо базового рівня.",
     items: [
       item("o-docker", "Dockerfile", "Multi-stage build для Node", 1),
@@ -220,8 +220,8 @@ export const ROADMAP: RoadmapTopic[] = [
     track: "prep",
     title: "Готовність до співбесід",
     when: "тижні 4–10",
-    from: "2026-12-14",
-    to: "2027-01-31",
+    from: "2027-01-25",
+    to: "2027-03-14",
     why: "Пункти-фінішні: коли вони готові, технологію можна чесно додати в CV.",
     items: [
       item("i-fsd", "Frontend system design", "News feed, autocomplete, design system для багатьох команд", 1),

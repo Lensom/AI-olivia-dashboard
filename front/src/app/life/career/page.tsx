@@ -5,28 +5,12 @@ import { useMemo, useState } from "react";
 import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { addDays, mondayOf, PHASES, PLAN, weekFor, WEEKLY_BASE, type PlanWeek } from "@/features/life/career/plan";
 import { ROADMAP, TRACKS } from "@/features/life/career/roadmap";
-import { NEW_APPLICATION, newId, stageIndex, useCareer, type Application, type WeekCounts } from "@/features/life/career/store";
+import { NEW_APPLICATION, newId, stageIndex, useCareer, type Application } from "@/features/life/career/store";
 import { useLocale, useT } from "@/lib/i18n";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 const label = "text-[11px] font-semibold text-subtle";
 const today = () => new Date().toISOString().slice(0, 10);
-const EMPTY_COUNTS: WeekCounts = { messages: 0, mock: 0, post: 0, funnel: false };
-
-function Counter({ value, onChange, label: name }: { value: number; onChange: (n: number) => void; label: string }) {
-  const t = useT();
-  return (
-    <span className="inline-flex items-center gap-1">
-      <button type="button" onClick={() => onChange(Math.max(0, value - 1))} disabled={!value} aria-label={t("One less: {what}", { what: name })} className="h-7 w-7 rounded-full border border-black/10 bg-white text-sm text-ink-2 hover:bg-surface disabled:opacity-30">
-        −
-      </button>
-      <span className="w-6 text-center text-sm font-semibold tabular-nums text-ink">{value}</span>
-      <button type="button" onClick={() => onChange(value + 1)} aria-label={t("One more: {what}", { what: name })} className="h-7 w-7 rounded-full border border-black/10 bg-white text-sm text-ink-2 hover:bg-surface">
-        +
-      </button>
-    </span>
-  );
-}
 
 /** Done, on track or not yet, against a target like 8–10. */
 function Tone({ n, min }: { n: number; min: number }) {
@@ -104,12 +88,10 @@ export default function CareerThisWeekPage() {
   // Counts belong to a calendar week: this one when looking at the current plan week, else that week's first.
   const monday = viewingCurrent && current.state === "during" ? mondayOf(day) : mondayOf(week.from);
   const sunday = addDays(monday, 6);
-  const counts = data.weeks[monday] ?? EMPTY_COUNTS;
   const appsThisWeek = data.applications.filter((a) => a.applied >= monday && a.applied <= sunday);
   const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
   const daysToStart = Math.round((Date.parse(`${week.from}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
 
-  const setCounts = (patch: Partial<WeekCounts>) => update(["weeks"], (d) => ({ weeks: { ...d.weeks, [monday]: { ...(d.weeks[monday] ?? EMPTY_COUNTS), ...patch } } }));
   const toggle = (id: string) =>
     update(["checks"], (d) => {
       const checks = { ...d.checks };
@@ -196,36 +178,13 @@ export default function CareerThisWeekPage() {
             {appsThisWeek.length ? <p className="text-xs text-muted">{appsThisWeek.map((a) => a.company).join(", ")}</p> : null}
             <QuickApply day={day >= monday && day <= sunday ? day : monday} />
           </li>
-          {(
-            [
-              ["messages", week.light ? 0 : 5],
-              ["mock", week.light ? 0 : 1],
-              ["post", week.light ? 0 : 1],
-            ] as const
-          ).map(([key, target]) => (
-            <li key={key} className="flex flex-wrap items-center gap-2 py-2.5">
-              <Tone n={counts[key]} min={target || 1} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-ink">{base(key).what}</span>
-                <span className="block text-xs text-subtle">{base(key).how}</span>
-              </span>
-              <Counter value={counts[key]} onChange={(n) => setCounts({ [key]: n })} label={base(key).what} />
-              <span className="w-8 text-right text-xs tabular-nums text-subtle">{target ? `/ ${target}` : "—"}</span>
-            </li>
-          ))}
-          <li className="flex flex-wrap items-center gap-2 py-2.5">
-            <Tone n={counts.funnel ? 1 : 0} min={1} />
+          <li className="flex flex-wrap items-center gap-2 py-2.5 text-xs text-subtle">
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-ink">{base("funnel").what}</span>
-              <span className="block text-xs text-subtle">{base("funnel").how}</span>
+              {t("Messages to people, the mock interview, the LinkedIn post and the Friday funnel are marked in the Sunday week review.")}
             </span>
-            <Link href="/life/career/applications" className="text-xs text-accent hover:underline">
-              {t("Funnel →")}
+            <Link href="/life/roadmaps" className="text-accent hover:underline">
+              {t("Week review →")}
             </Link>
-            <label className="flex items-center gap-1.5 text-xs text-ink-2">
-              <input type="checkbox" checked={counts.funnel} onChange={(e) => setCounts({ funnel: e.target.checked })} className="h-4 w-4 accent-emerald-600" />
-              {t("Done")}
-            </label>
           </li>
         </ul>
       </section>

@@ -13,6 +13,7 @@ export const AREAS: Record<string, BoardTag> = {
   cook: { label: "Готування", tag: "bg-yellow-50 text-yellow-800" },
   ro: { label: "Румунська", tag: "bg-teal-50 text-teal-800" },
   love: { label: "Олівер та Настя", tag: "bg-pink-50 text-pink-800" },
+  dog: { label: "Олівер", tag: "bg-lime-50 text-lime-800" },
   mind: { label: "Ментал", tag: "bg-violet-50 text-violet-800" },
   dev: { label: "Розвиток", tag: "bg-sky-50 text-sky-800" },
   travel: { label: "Подорожі", tag: "bg-cyan-50 text-cyan-800" },

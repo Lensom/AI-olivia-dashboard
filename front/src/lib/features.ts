@@ -6,5 +6,3 @@ const HIDDEN_CATEGORIES = new Set<string>();
 
 export const isCategoryVisible = (slug: string) => !HIDDEN_CATEGORIES.has(slug);
 
-/** The Notion-like pages (/pages) are hidden too: Life is Tasks and Games for now. */
-export const LIFE_PAGES_ENABLED = false;
