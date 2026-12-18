@@ -21,6 +21,7 @@ from psycopg import Connection
 from psycopg.types.json import Json
 
 from app import cache
+from app.documents import keep_history
 from app.auth.router import Db, get_current_user, get_conn
 from app.auth.schemas import UserResponse
 from app.cinema.schemas import (
@@ -361,6 +362,7 @@ def update_cinema(
     if "hidden_years" not in payload.model_fields_set:
         saved = conn.execute("SELECT data->'hidden_years' FROM cinema_titles WHERE user_id = %s", (user.id,)).fetchone()
         data["hidden_years"] = saved[0] if saved and isinstance(saved[0], list) else []
+    keep_history(conn, "cinema_titles", user.id)
     row = conn.execute(
         """
         INSERT INTO cinema_titles(user_id, data, updated_at)

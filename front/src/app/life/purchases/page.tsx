@@ -83,7 +83,7 @@ function PurchasesPage() {
   const locale = useLocale();
   const { token } = useAuth();
   const sums = useSums();
-  const { doc: data, loaded, error, edit } = useSavedDoc<Purchases>("/life/purchases", { lists: [] }, {
+  const { doc: data, loaded, error, edit, editWithUndo } = useSavedDoc<Purchases>("/life/purchases", { lists: [] }, {
     read: (d) => ({ lists: d.lists }),
     loadError: "Could not load your purchases. Is the backend running?",
   });
@@ -322,10 +322,7 @@ function PurchasesPage() {
                     return { lists };
                   })
                 }
-                onDelete={() => {
-                  if (list.items.length && !window.confirm(t("Delete the list \"{title}\" with its {n} items?", { title: list.title, n: list.items.length }))) return;
-                  edit((d) => ({ lists: d.lists.filter((l) => l.id !== list.id) }));
-                }}
+                onDelete={() => void editWithUndo((d) => ({ lists: d.lists.filter((l) => l.id !== list.id) }), t("Deleted “{title}”", { title: list.title }))}
                 onOpen={(item) => setEditing({ item, listId: list.id, isNew: false })}
               />
             ))}
@@ -368,7 +365,10 @@ function PurchasesPage() {
           onClose={() => setEditing(null)}
           onSave={save}
           onDelete={() => {
-            edit((d) => ({ lists: d.lists.map((l) => ({ ...l, items: l.items.filter((i) => i.id !== editing.item.id) })) }));
+            void editWithUndo(
+              (d) => ({ lists: d.lists.map((l) => ({ ...l, items: l.items.filter((i) => i.id !== editing.item.id) })) }),
+              t("Deleted “{title}”", { title: editing.item.title }),
+            );
             setEditing(null);
           }}
         />

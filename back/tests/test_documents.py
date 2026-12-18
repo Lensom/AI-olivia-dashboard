@@ -26,7 +26,7 @@ class Conn:
         text = query.as_string(None) if hasattr(query, "as_string") else query
         self.sql.append(text)
         if text.lstrip().startswith("INSERT"):
-            return SimpleNamespace(fetchone=lambda: (SAVED + timedelta(minutes=1),))
+            return SimpleNamespace(fetchone=lambda: (SAVED + timedelta(minutes=1),), rowcount=0)
         if self.updated_at is None:
             return SimpleNamespace(fetchone=lambda: None)
         if text.startswith("SELECT updated_at"):

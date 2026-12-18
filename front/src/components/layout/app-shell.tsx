@@ -3,6 +3,7 @@ import { Footer } from "./footer";
 import { Header } from "./header";
 import { ScrollActiveTab } from "./scroll-active-tab";
 import { StackTableLabels } from "./stack-table-labels";
+import { UndoToast } from "./undo-toast";
 import { Sidebar } from "./sidebar";
 import { VersionConflictBanner } from "./version-conflict-banner";
 import { AuthProvider, SessionScope } from "@/state/auth-store";
@@ -31,6 +32,7 @@ export function AppShell({ children }: AppShellProps) {
                   <StackTableLabels />
                 </div>
                 <VersionConflictBanner />
+                <UndoToast />
               </BrokerProvider>
             </InvestingProvider>
           </CategoriesProvider>

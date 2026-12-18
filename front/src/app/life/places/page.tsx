@@ -78,7 +78,7 @@ function PlacesPage() {
   const { token } = useAuth();
   const [lang] = useLang();
   const kmText = useKm();
-  const { doc: data, loaded, error, edit } = useSavedDoc<Places, PlacesResponse>("/life/places", EMPTY, {
+  const { doc: data, loaded, error, edit, editWithUndo } = useSavedDoc<Places, PlacesResponse>("/life/places", EMPTY, {
     read: (d) => ({ categories: d.categories, dismissed: d.dismissed, countries: d.countries ?? [], home: d.home ?? "" }),
     loadError: "Could not load your places. Is the backend running?",
     onLoad: (d, alive) => {
@@ -241,7 +241,8 @@ function PlacesPage() {
   }
 
   function remove(id: string) {
-    edit((p) => ({ ...p, categories: p.categories.map((c) => ({ ...c, items: c.items.filter((x) => x.id !== id) })) }));
+    const title = data.categories.flatMap((c) => c.items).find((x) => x.id === id)?.name ?? "";
+    void editWithUndo((p) => ({ ...p, categories: p.categories.map((c) => ({ ...c, items: c.items.filter((x) => x.id !== id) })) }), t("Deleted “{title}”", { title }));
     setEditing(null);
     setOpened(null);
   }

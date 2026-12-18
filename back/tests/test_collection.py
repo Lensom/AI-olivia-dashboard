@@ -65,6 +65,8 @@ class Conn:
         self.saved = None
 
     def execute(self, sql, params=None):
+        if hasattr(sql, "as_string") and "document_history" in sql.as_string(None):
+            return SimpleNamespace(rowcount=0)  # the copy kept for Backup (app/documents.py keep_history)
         sql = sql.as_string(None) if hasattr(sql, "as_string") else sql  # app/documents.py composes the table name
         if sql.lstrip().startswith("INSERT"):
             self.saved = params

@@ -29,6 +29,7 @@ from psycopg.types.json import Json
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.auth.router import get_conn, get_current_user
+from app.documents import keep_history
 from app.auth.schemas import UserResponse
 from app.jobs.sponsors import company_key, fetch_registers
 from app.versioning import CONFLICT_DETAIL
@@ -113,6 +114,7 @@ def _load(conn: Connection, user_id: int, *, for_update: bool = False) -> tuple[
 
 
 def _store(conn: Connection, user_id: int, data: dict[str, Any]) -> CareerResponse:
+    keep_history(conn, "career_progress", user_id)
     row = conn.execute(
         """
         INSERT INTO career_progress(user_id, data, updated_at)

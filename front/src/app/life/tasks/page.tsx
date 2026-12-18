@@ -1,7 +1,7 @@
 "use client";
 
 import { PencilIcon } from "@/components/layout/icons";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { BottomSheet, CheckIcon, SheetItem } from "@/components/layout/bottom-sheet";
 import { CollapseScope } from "@/features/investing/dashboard/widgets";
@@ -221,11 +221,9 @@ function TaskCard({
   );
 }
 
-type Undo = { id: number; text: string; prev: Task[] };
-
 export default function TasksPage() {
   const t = useT();
-  const { doc, loaded, error, edit, current } = useSavedDoc<{ tasks: Task[] }>("/tasks", EMPTY, {
+  const { doc, loaded, error, edit, editWithUndo } = useSavedDoc<{ tasks: Task[] }>("/tasks", EMPTY, {
     read: (d) => ({ tasks: d.tasks }),
     loadError: "Could not load your tasks. Is the backend running?",
   });
@@ -235,15 +233,6 @@ export default function TasksPage() {
   const [over, setOver] = useState<{ status: TaskStatus; beforeId: string | null } | null>(null);
   // Phones show one column at a time.
   const [tab, setTab] = useState<TaskStatus>("todo");
-  const [undo, setUndo] = useState<Undo | null>(null);
-  const undoSeq = useRef(0);
-
-  // The "Undo" toast goes away by itself.
-  useEffect(() => {
-    if (!undo) return;
-    const timer = window.setTimeout(() => setUndo((u) => (u?.id === undo.id ? null : u)), 5000);
-    return () => window.clearTimeout(timer);
-  }, [undo]);
 
   /** A change to the board; one that leaves it as it was saves nothing. */
   const commit = (change: (t: Task[]) => Task[]) =>
@@ -254,9 +243,10 @@ export default function TasksPage() {
 
   /** A change you can take back from the toast (moves and deletes). */
   function commitWithUndo(text: string, change: (t: Task[]) => Task[]) {
-    undoSeq.current += 1;
-    setUndo({ id: undoSeq.current, text, prev: current().tasks });
-    void commit(change);
+    void editWithUndo((d) => {
+      const next = change(d.tasks);
+      return next === d.tasks ? d : { tasks: next };
+    }, text);
   }
 
   function moveTo(task: Task, status: TaskStatus) {
@@ -441,25 +431,6 @@ export default function TasksPage() {
         )}
       </div>
 
-      {undo ? (
-        <div
-          role="status"
-          className="sheet-up fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-paper shadow-float"
-        >
-          <span className="min-w-0 truncate">{undo.text}</span>
-          <button
-            type="button"
-            onClick={() => {
-              const prev = undo.prev;
-              setUndo(null);
-              void commit(() => prev);
-            }}
-            className="shrink-0 rounded-full px-2 py-0.5 font-semibold text-accent-light active:bg-white/10"
-          >
-            {t("Undo")}
-          </button>
-        </div>
-      ) : null}
     </RequireAuth>
   );
 }

@@ -13,6 +13,7 @@ import { BoardItems, Chip, topicPeriod, type BoardProgress, type BoardTopic } fr
 import { CalendarIcon, ListIcon } from "@/components/layout/icons";
 import { ROADMAPS } from "@/features/life/roadmaps";
 import { RoadmapCalendar } from "@/features/life/roadmaps/calendar";
+import { MonthReview } from "@/features/life/roadmaps/month-review";
 import { MonthOutcome } from "@/features/life/roadmaps/outcome";
 import { autoDays, localDay, planByDay, plannedBetween, type Planned } from "@/features/life/roadmaps/schedule";
 import { useRoadmapProgress, withFollows, type RoadmapDef } from "@/features/life/roadmaps/types";
@@ -116,7 +117,7 @@ function RoadmapSection({
 export function RoadmapsByMonth() {
   const t = useT();
   const locale = useLocale();
-  const { doc, error, save, moveTo, markWeek } = useRoadmapProgress();
+  const { doc, error, save, moveTo, moveMany, markWeek } = useRoadmapProgress();
   const defs = useMemo(() => ROADMAPS.map((r) => r.def), []);
   const months = useMemo(() => monthsOf(defs), [defs]);
   const auto = useMemo(() => autoDays(defs), [defs]);
@@ -159,6 +160,9 @@ export function RoadmapsByMonth() {
     const s = new Intl.DateTimeFormat(locale === "uk" ? "uk-UA" : "en-US", { month: form, timeZone: "UTC" }).format(new Date(`${mo.start}T00:00:00Z`));
     return s.charAt(0).toUpperCase() + s.slice(1);
   };
+  // The review opens on the month's last day and stays for months gone by.
+  const next = months[months.findIndex((mo) => mo.key === month.key) + 1] ?? null;
+  const reviewing = today >= month.end;
 
   return (
     <div className="space-y-4">
@@ -225,6 +229,18 @@ export function RoadmapsByMonth() {
       </section>
 
       <MonthOutcome monthKey={month.key} />
+
+      {doc && reviewing && inMonth.length ? (
+        <MonthReview
+          monthName={name(month, "long")}
+          nextName={next ? name(next, "long") : null}
+          nextStart={next?.start ?? null}
+          open={inMonth.filter((p) => !isDone(p))}
+          total={inMonth.length}
+          load={(day) => byDay.get(day)?.length ?? 0}
+          onMove={moveMany}
+        />
+      ) : null}
 
       {!doc ? (
         error ? null : <p className="text-sm text-subtle">{t("Loading…")}</p>

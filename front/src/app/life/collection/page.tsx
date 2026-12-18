@@ -33,7 +33,8 @@ const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 
 const iconBtn = "rounded px-1.5 py-0.5 text-xs text-subtle hover:bg-sunken hover:text-ink disabled:opacity-30";
 
 type View = "collection" | "buy";
-type Edit = (change: (c: Collection) => Collection) => void;
+/** A change to the collection; with `undo`, a delete offered back in the "Undo" toast with that text. */
+type Edit = (change: (c: Collection) => Collection, undo?: string) => void;
 
 const parseCount = (v: string, min: number) => {
   const n = Number(v.trim());
@@ -90,7 +91,7 @@ function Progress({ piece }: { piece: Piece }) {
 }
 
 /** Things to buy for one line: tick when bought, add with an optional price and link. */
-function WishList({ piece, onWishes }: { piece: Piece; onWishes: (next: Wish[]) => void }) {
+function WishList({ piece, onWishes }: { piece: Piece; onWishes: (next: Wish[], undo?: string) => void }) {
   const t = useT();
   const money = useMoney();
   const [title, setTitle] = useState("");
@@ -133,7 +134,7 @@ function WishList({ piece, onWishes }: { piece: Piece; onWishes: (next: Wish[]) 
                 )}
               </span>
               {w.price != null ? <span className="shrink-0 text-xs tabular-nums text-muted">{money(w.price, w.currency)}</span> : null}
-              <button type="button" onClick={() => onWishes(piece.wishes.filter((x) => x.id !== w.id))} aria-label={t("Delete “{title}”", { title: w.title })} className={iconBtn}>
+              <button type="button" onClick={() => onWishes(piece.wishes.filter((x) => x.id !== w.id), t("Deleted “{title}”", { title: w.title }))} aria-label={t("Delete “{title}”", { title: w.title })} className={iconBtn}>
                 ✕
               </button>
             </li>
@@ -175,7 +176,7 @@ function PieceEditor({ piece, isItem, edit, onClose, first, last }: { piece: Pie
   const [goal, setGoal] = useState(piece.goal?.toString() ?? "");
   const [child, setChild] = useState("");
   const badLink = url.trim() !== "" && !isWebLink(url);
-  const update = (fn: (p: Piece) => Piece | null) => edit((c) => mapPiece(c, piece.id, fn));
+  const update = (fn: (p: Piece) => Piece | null, undo?: string) => edit((c) => mapPiece(c, piece.id, fn), undo);
 
   function save() {
     if (!title.trim() || badLink) return;
@@ -240,9 +241,7 @@ function PieceEditor({ piece, isItem, edit, onClose, first, last }: { piece: Pie
             <button
               type="button"
               onClick={() => {
-                const kids = (piece as Item).children?.length ?? 0;
-                if (kids && !window.confirm(t("Delete “{title}” and its {n} sub-items?", { title: piece.title, n: kids }))) return;
-                update(() => null);
+                update(() => null, t("Deleted “{title}”", { title: piece.title }));
               }}
               className="rounded px-2 py-0.5 text-xs text-rose-700 hover:bg-rose-50"
             >
@@ -267,7 +266,7 @@ function PieceEditor({ piece, isItem, edit, onClose, first, last }: { piece: Pie
         </form>
       ) : null}
 
-      <WishList piece={piece} onWishes={(wishes) => update((p) => ({ ...p, wishes }))} />
+      <WishList piece={piece} onWishes={(wishes, undo) => update((p) => ({ ...p, wishes }), undo)} />
     </div>
   );
 }
@@ -405,10 +404,7 @@ function CategoryCard({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (all.length && !window.confirm(t("Delete “{title}” and its {n} items?", { title: category.name, n: all.length }))) return;
-                  edit((c) => ({ categories: c.categories.filter((x) => x.id !== category.id) }));
-                }}
+                onClick={() => edit((c) => ({ categories: c.categories.filter((x) => x.id !== category.id) }), t("Deleted “{title}”", { title: category.name }))}
                 aria-label={t("Delete “{title}”", { title: category.name })}
                 title={t("Delete")}
                 className={`${iconBtn} hover:bg-rose-50 hover:text-rose-700`}
@@ -472,7 +468,7 @@ function BuyList({ collection, edit }: { collection: Collection; edit: Edit }) {
   const everything = collection.categories.flatMap((c) => piecesOf(c).flatMap((p) => p.wishes));
   const left = everything.filter((w) => !w.bought);
   const setWish = (piece: Piece, wish: Wish, next: Wish | null) =>
-    edit((c) => mapPiece(c, piece.id, (p) => ({ ...p, wishes: next ? p.wishes.map((w) => (w.id === wish.id ? next : w)) : p.wishes.filter((w) => w.id !== wish.id) })));
+    edit((c) => mapPiece(c, piece.id, (p) => ({ ...p, wishes: next ? p.wishes.map((w) => (w.id === wish.id ? next : w)) : p.wishes.filter((w) => w.id !== wish.id) })), next ? undefined : t("Deleted “{title}”", { title: wish.title }));
 
   return (
     <div className="space-y-3">
@@ -530,10 +526,11 @@ function BuyList({ collection, edit }: { collection: Collection; edit: Edit }) {
 function CollectionPage({ initialQuery }: { initialQuery: string }) {
   const t = useT();
   const totals = useTotals();
-  const { doc: collection, loaded, error, edit } = useSavedDoc<Collection>("/life/collection", { categories: [] }, {
+  const { doc: collection, loaded, error, edit: save, editWithUndo } = useSavedDoc<Collection>("/life/collection", { categories: [] }, {
     read: (d) => ({ categories: d.categories }),
     loadError: "Could not load your collection. Is the backend running?",
   });
+  const edit: Edit = (change, undo) => void (undo ? editWithUndo(change, undo) : save(change));
   const [view, setView] = useState<View>("collection");
   const [status, setStatus] = useState<Status | "all">("all");
   const [query, setQuery] = useState(initialQuery);

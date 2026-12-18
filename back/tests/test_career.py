@@ -17,6 +17,8 @@ class Conn:
         self.row = None
 
     def execute(self, sql, params=None):
+        if hasattr(sql, "as_string") and "document_history" in sql.as_string(None):
+            return SimpleNamespace(rowcount=0)  # the copy kept for Backup (app/documents.py keep_history)
         if sql.lstrip().startswith("INSERT"):
             self.row = (params[1].obj, "2026-11-22")
             return SimpleNamespace(fetchone=lambda: ("2026-11-22",))

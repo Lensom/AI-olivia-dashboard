@@ -5,6 +5,7 @@ import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { NEW_APPLICATION, newId, STAGES, stageIndex, useCareer, type Application, type Stage } from "@/features/life/career/store";
 import { apiFetch } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
+import { offerUndo, putBack } from "@/lib/undo";
 import { useAuth } from "@/state/auth-store";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
@@ -135,7 +136,14 @@ function Row({ a, sponsor }: { a: Application; sponsor: Sponsor | undefined }) {
         <button
           type="button"
           onClick={() => {
-            if (window.confirm(t("Delete “{title}”?", { title: a.company }))) update(["applications"], (d) => ({ applications: d.applications.filter((x) => x.id !== a.id) }));
+            let at = -1;
+            void update(["applications"], (d) => {
+              at = d.applications.findIndex((x) => x.id === a.id);
+              return { applications: d.applications.filter((x) => x.id !== a.id) };
+            });
+            offerUndo("/life/career", t("Deleted “{title}”", { title: a.company }), () => {
+              void update(["applications"], (d) => ({ applications: putBack(d.applications, a, at) }));
+            });
           }}
           className="ml-auto rounded px-1.5 text-xs text-subtle hover:bg-rose-50 hover:text-rose-700"
           aria-label={t("Delete “{title}”", { title: a.company })}

@@ -100,7 +100,7 @@ const NO_PROGRESS: RoadmapsDoc = { progress: {}, days: {}, weeks: {} };
  * boards don't show everything as not started for a moment.
  */
 export function useRoadmapProgress() {
-  const { doc, ready, error, edit } = useSavedDoc<RoadmapsDoc>("/life/roadmaps", NO_PROGRESS, {
+  const { doc, ready, error, edit, editWithUndo } = useSavedDoc<RoadmapsDoc>("/life/roadmaps", NO_PROGRESS, {
     read: (d) => ({ progress: d.progress ?? {}, days: d.days ?? {}, weeks: d.weeks ?? {} }),
     loadError: "Could not load your progress. Is the backend running?",
   });
@@ -123,6 +123,17 @@ export function useRoadmapProgress() {
     [update],
   );
 
+  /** Moves several items at once (the month review), as one change you can take back from the "Undo" toast. */
+  const moveMany = useCallback(
+    (moves: { slug: string; id: string; day: string }[], undoText: string) =>
+      void editWithUndo((d) => {
+        const days = { ...d.days };
+        for (const m of moves) days[m.slug] = { ...(days[m.slug] ?? {}), [m.id]: m.day };
+        return { ...d, days };
+      }, undoText),
+    [editWithUndo],
+  );
+
   /** Marks a weekly habit kept (1) or missed (0) in the review of the week ending on `sunday`; null clears it. */
   const markWeek = useCallback(
     (sunday: string, habit: string, mark: 0 | 1 | null) =>
@@ -137,5 +148,5 @@ export function useRoadmapProgress() {
     [update],
   );
 
-  return { doc: ready ? doc : null, error, save, moveTo, markWeek };
+  return { doc: ready ? doc : null, error, save, moveTo, moveMany, markWeek };
 }

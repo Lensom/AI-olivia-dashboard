@@ -37,7 +37,20 @@ export function mapEntry(groups: Group[], id: string, change: (x: SubItem) => Su
 
 export const HIDE_DONE_KEY = "olivia.plans.hideDone";
 
-export function ChecklistView({ year, years, onChange, onPaste }: { year: Year; years: Year[]; onChange: (change: (g: Group[]) => Group[]) => void; onPaste: () => void }) {
+export function ChecklistView({
+  year,
+  years,
+  onChange,
+  onRemove,
+  onPaste,
+}: {
+  year: Year;
+  years: Year[];
+  onChange: (change: (g: Group[]) => Group[]) => void;
+  /** A delete, offered back in the "Undo" toast with `text`. */
+  onRemove: (change: (g: Group[]) => Group[], text: string) => void;
+  onPaste: () => void;
+}) {
   const t = useT();
   const [addingGroup, setAddingGroup] = useState(false);
   const [hideDone, setHideDone] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(HIDE_DONE_KEY) === "1");
@@ -135,6 +148,7 @@ export function ChecklistView({ year, years, onChange, onPaste }: { year: Year; 
               hideDone={hideDone}
               carried={carried}
               onEntry={(id, change) => onChange((gs) => mapEntry(gs, id, change))}
+              onRemoveEntry={(id, title) => onRemove((gs) => mapEntry(gs, id, () => null), t("Deleted “{title}”", { title }))}
               onGroup={(change) => onChange((gs) => gs.map((x) => (x.id === g.id ? change(x) : x)))}
               onMoveTo={moveToGroup}
               onMove={(dir) =>
@@ -145,10 +159,7 @@ export function ChecklistView({ year, years, onChange, onPaste }: { year: Year; 
                   return next;
                 })
               }
-              onDelete={() => {
-                if (g.items.length && !window.confirm(t('Delete the group "{title}" with its {n} goals?', { title: g.title || "—", n: g.items.length }))) return;
-                onChange((gs) => gs.filter((x) => x.id !== g.id));
-              }}
+              onDelete={() => onRemove((gs) => gs.filter((x) => x.id !== g.id), t("Deleted “{title}”", { title: g.title || "—" }))}
             />
           ))}
           {newGroup ?? (
@@ -171,6 +182,7 @@ export function GroupCard({
   hideDone,
   carried,
   onEntry,
+  onRemoveEntry,
   onGroup,
   onMoveTo,
   onMove,
@@ -184,6 +196,7 @@ export function GroupCard({
   hideDone: boolean;
   carried: Map<string, number>;
   onEntry: (id: string, change: (x: SubItem) => SubItem | null) => void;
+  onRemoveEntry: (id: string, title: string) => void;
   onGroup: (change: (g: Group) => Group) => void;
   onMoveTo: (id: string, groupId: string) => void;
   onMove: (dir: -1 | 1) => void;
@@ -322,7 +335,7 @@ export function GroupCard({
             { label: t("Move to group"), onClick: () => setMoving(x.id), hidden: !others.length },
             { label: t("Make it a sub-goal of the one above"), onClick: () => indent(opts.item!), hidden: !opts.item || opts.index === 0 },
             { label: t("Make it a goal of its own"), onClick: () => outdent(opts.parent!, x), hidden: !opts.parent },
-            { label: t("Delete"), onClick: () => onEntry(x.id, () => null), danger: true },
+            { label: t("Delete"), onClick: () => onRemoveEntry(x.id, x.text), danger: true },
           ]}
         />
       </li>

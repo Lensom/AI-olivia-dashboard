@@ -102,3 +102,26 @@ export function plannedBetween(byDay: Map<string, Planned[]>, start: string, end
     .sort(([a], [b]) => a.localeCompare(b))
     .flatMap(([, list]) => list);
 }
+
+/**
+ * Days for `count` items carried into the month starting `start` (the month review's "move to next month"): each
+ * goes to the least busy weekday of the month's first two weeks, counting what `load` says is there already and
+ * what was carried before it, so they start the month rather than pile on its first day. Days come back in order,
+ * so the items keep theirs.
+ */
+export function carryDays(count: number, start: string, load: (day: string) => number): string[] {
+  const days = Array.from({ length: 14 }, (_, i) => addDays(start, i)).filter((d) => weekday(d) < 5);
+  const added = new Map<string, number>();
+  const out: string[] = [];
+  for (let k = 0; k < count; k++) {
+    let best = days[0];
+    let least = Infinity;
+    for (const d of days) {
+      const n = load(d) + (added.get(d) ?? 0);
+      if (n < least) [best, least] = [d, n];
+    }
+    added.set(best, (added.get(best) ?? 0) + 1);
+    out.push(best);
+  }
+  return out.sort();
+}

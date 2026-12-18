@@ -85,7 +85,7 @@ function GameRow({ game, onSave, onDelete }: { game: Game; onSave: (g: Game) => 
 function GamesPage({ initialQuery }: { initialQuery: string }) {
   const t = useT();
   const locale = useLocale();
-  const { doc, loaded, error, edit } = useSavedDoc<{ games: Game[] }>("/games", EMPTY, {
+  const { doc, loaded, error, edit, editWithUndo } = useSavedDoc<{ games: Game[] }>("/games", EMPTY, {
     read: (d) => ({ games: d.games }),
     loadError: "Could not load your games. Is the backend running?",
   });
@@ -219,7 +219,7 @@ function GamesPage({ initialQuery }: { initialQuery: string }) {
                           key={game.id}
                           game={game}
                           onSave={(next) => void commit((all) => all.map((x) => (x.id === next.id ? next : x)))}
-                          onDelete={() => void commit((all) => all.filter((x) => x.id !== game.id))}
+                          onDelete={() => void editWithUndo((d) => ({ games: d.games.filter((x) => x.id !== game.id) }), t("Deleted “{title}”", { title: game.title }))}
                         />
                       ))}
                     </ul>

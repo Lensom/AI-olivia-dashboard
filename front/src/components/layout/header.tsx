@@ -89,6 +89,9 @@ function AccountMenu({ email, onLogout }: { email: string | null; onLogout: () =
             <p className="text-[11px] font-medium text-subtle">{t("Signed in as")}</p>
             <p className="mt-0.5 truncate text-sm font-medium text-ink">{email ?? "…"}</p>
           </div>
+          <Link href="/backup" role="menuitem" onClick={() => setOpen(false)} className="block w-full px-4 py-2.5 text-left text-sm text-ink-2 hover:bg-surface">
+            {t("Backup")}
+          </Link>
           <button
             type="button"
             role="menuitem"

@@ -5,6 +5,7 @@ import { formatCryptoUsd, parseCryptoAmount } from "@/features/investing/crypto-
 import { buildCoinPositions, buildCryptoTotals, rebalancingSplit, ruleBtcShare } from "@/features/investing/crypto-stats";
 import { investingTableScrollWrap, investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { useLocale, useT } from "@/lib/i18n";
+import { offerUndo, putBack } from "@/lib/undo";
 import { type CryptoDoc, type CryptoTrade, useCrypto } from "@/state/crypto-store";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
@@ -374,7 +375,9 @@ function Buys({ doc, edit }: { doc: CryptoDoc; edit: Edit }) {
                       type="button"
                       className={`${linkBtn} ml-3`}
                       onClick={() => {
-                        if (window.confirm(t("Delete this buy?"))) edit((d) => ({ ...d, trades: d.trades.filter((x) => x.id !== r.id) }));
+                        const at = doc.trades.findIndex((x) => x.id === r.id);
+                        edit((d) => ({ ...d, trades: d.trades.filter((x) => x.id !== r.id) }));
+                        offerUndo("/investing/crypto", t("Buy deleted"), () => edit((d) => ({ ...d, trades: putBack(d.trades, r, at) })));
                       }}
                     >
                       {t("Delete")}
@@ -490,7 +493,11 @@ function Funding({
                     <button
                       type="button"
                       className={linkBtn}
-                      onClick={() => edit((d) => ({ ...d, refill_rows: d.refill_rows.filter((x) => x.id !== r.id) }))}
+                      onClick={() => {
+                        const at = doc.refill_rows.findIndex((x) => x.id === r.id);
+                        edit((d) => ({ ...d, refill_rows: d.refill_rows.filter((x) => x.id !== r.id) }));
+                        offerUndo("/investing/crypto", t("Top-up deleted"), () => edit((d) => ({ ...d, refill_rows: putBack(d.refill_rows, r, at) })));
+                      }}
                     >
                       {t("Delete")}
                     </button>

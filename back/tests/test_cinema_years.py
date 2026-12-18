@@ -16,6 +16,8 @@ class Db:
         self.data = data
 
     def execute(self, sql, params=()):
+        if hasattr(sql, "as_string") and "document_history" in sql.as_string(None):
+            return SimpleNamespace(rowcount=0)  # the copy kept for Backup (app/documents.py keep_history)
         sql = " ".join(sql.split())
         if sql.startswith("SELECT data->'lists'"):
             return SimpleNamespace(fetchone=lambda: (self.data.get("lists"),) if self.data else None)

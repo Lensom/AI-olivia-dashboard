@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { ROADMAPS } from "@/features/life/roadmaps";
-import { addDays, autoDays, planByDay, plannedBetween, weekday } from "@/features/life/roadmaps/schedule";
+import { addDays, autoDays, carryDays, planByDay, plannedBetween, weekday } from "@/features/life/roadmaps/schedule";
 import { item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
 
 const topic = (key: string, from: string, to: string, ids: string[], extra: object = {}) => ({
@@ -83,5 +83,27 @@ describe("the real roadmaps", () => {
           expect(d >= tp.from && d <= tp.to, `${def.slug}/${i.id} on ${d}`).toBe(true);
         }
       }
+  });
+});
+
+describe("carrying a month's leftovers into the next", () => {
+  // February 2027 starts on a Monday.
+  const start = "2027-02-01";
+
+  it("uses weekdays of the first two weeks only, and gives back days in order", () => {
+    const days = carryDays(12, start, () => 0);
+    expect(days.every((d) => d >= start && d <= addDays(start, 13) && weekday(d) < 5)).toBe(true);
+    expect([...days].sort()).toEqual(days);
+  });
+
+  it("spreads over the least busy days instead of piling on the first", () => {
+    const busy = new Set(["2027-02-01", "2027-02-02"]);
+    const days = carryDays(3, start, (d) => (busy.has(d) ? 5 : 0));
+    expect(days).toEqual(["2027-02-03", "2027-02-04", "2027-02-05"]);
+  });
+
+  it("puts a second item on a day only once every weekday has one", () => {
+    const days = carryDays(11, start, () => 0);
+    expect(new Set(days).size).toBe(10);
   });
 });

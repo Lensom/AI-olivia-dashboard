@@ -436,6 +436,22 @@ def init_db(pool: ConnectionPool) -> None:
             );
             """
         )
+        # Backup (app/backup/router.py): earlier versions of each section's document, kept by keep_history in
+        # app/documents.py before a save replaces them. `doc` is the section's table; `saved_at` is when that version
+        # was saved, `kept_at` when it was copied here.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS document_history (
+                id BIGSERIAL PRIMARY KEY,
+                user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                doc TEXT NOT NULL,
+                data JSONB NOT NULL,
+                saved_at TIMESTAMPTZ,
+                kept_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+            """
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS document_history_user_doc ON document_history(user_id, doc, id)")
         # Latest Gemini analysis per ticker (app/investing/analysis.py).
         conn.execute(
             """

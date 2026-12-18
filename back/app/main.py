@@ -25,6 +25,7 @@ from app.investing.stock import router as stock_router
 from app.investing.watchlist import router as watchlist_router
 from app.investing.events import router as events_router
 from app.tasks.router import router as tasks_router
+from app.backup.router import router as backup_router
 from app.home.router import router as home_router
 from app.career.router import router as career_router
 from app.collection.router import router as collection_router
@@ -164,6 +165,7 @@ app.include_router(library_router_module.router, prefix=API_PREFIX)
 library_wikidata_module.CONTACT = settings.wikidata_contact.strip()
 app.include_router(library_series_router, prefix=API_PREFIX)
 app.include_router(home_router, prefix=API_PREFIX)
+app.include_router(backup_router, prefix=API_PREFIX)
 app.include_router(tasks_router, prefix=API_PREFIX)
 app.include_router(games_router, prefix=API_PREFIX)
 app.include_router(jobs_router, prefix=API_PREFIX)

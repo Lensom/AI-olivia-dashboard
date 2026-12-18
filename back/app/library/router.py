@@ -18,6 +18,7 @@ from psycopg import Connection
 from psycopg.types.json import Json
 from pydantic import BaseModel, Field
 
+from app.documents import keep_history
 from app.auth.router import get_current_user, get_conn
 from app.auth.schemas import UserResponse
 from app.cinema.router import _FALSE, _TRUE, _cell, _list
@@ -324,6 +325,7 @@ def update_library(
     if "lists" not in payload.model_fields_set:
         saved = conn.execute("SELECT data->'lists' FROM library_items WHERE user_id = %s", (user.id,)).fetchone()
         data["lists"] = saved[0] if saved and isinstance(saved[0], list) else []
+    keep_history(conn, "library_items", user.id)
     row = conn.execute(
         """
         INSERT INTO library_items(user_id, data, updated_at)

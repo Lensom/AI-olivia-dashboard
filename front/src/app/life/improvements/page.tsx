@@ -53,7 +53,7 @@ function writeCollapsed(ids: string[]) {
 function ImprovementsPage() {
   const t = useT();
   const locale = useLocale();
-  const { doc: data, loaded, error, edit } = useSavedDoc<Improvements>("/life/improvements", { sections: [] }, {
+  const { doc: data, loaded, error, edit, editWithUndo } = useSavedDoc<Improvements>("/life/improvements", { sections: [] }, {
     read: (d) => ({ sections: d.sections }),
     loadError: "Could not load your list. Is the backend running?",
   });
@@ -139,7 +139,11 @@ function ImprovementsPage() {
   }
 
   function remove(id: string) {
-    edit((d) => ({ sections: d.sections.map((s) => ({ ...s, groups: s.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== id) })) })) }));
+    const title = rows.find((r) => r.item.id === id)?.item.name ?? "";
+    void editWithUndo(
+      (d) => ({ sections: d.sections.map((s) => ({ ...s, groups: s.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== id) })) })) }),
+      t("Deleted “{title}”", { title }),
+    );
     setEditing(null);
   }
 
@@ -157,11 +161,13 @@ function ImprovementsPage() {
     setRenaming(null);
   };
   const deleteSection = (id: string) => {
-    edit((d) => ({ sections: d.sections.filter((s) => s.id !== id) }));
+    const title = data.sections.find((s) => s.id === id)?.title ?? "";
+    void editWithUndo((d) => ({ sections: d.sections.filter((s) => s.id !== id) }), t("Deleted “{title}”", { title }));
     setRenaming(null);
   };
   const deleteGroup = (id: string) => {
-    edit((d) => ({ sections: d.sections.map((s) => ({ ...s, groups: s.groups.filter((g) => g.id !== id) })) }));
+    const title = data.sections.flatMap((s) => s.groups).find((g) => g.id === id)?.title ?? "";
+    void editWithUndo((d) => ({ sections: d.sections.map((s) => ({ ...s, groups: s.groups.filter((g) => g.id !== id) })) }), t("Deleted “{title}”", { title }));
     setRenaming(null);
   };
   const newItem = (sectionId: string, groupId: string) => setEditing({ item: emptyItem(), sectionId, groupId, isNew: true });

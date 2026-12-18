@@ -1,6 +1,6 @@
 "use client";
 
-import { BoxIcon, CheckIcon, DocIcon, GamepadIcon } from "@/components/layout/icons";
+import { BoxIcon, CheckIcon, DocIcon, GamepadIcon, ListIcon, MapPinIcon, PinIcon, TicketIcon } from "@/components/layout/icons";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -12,22 +12,51 @@ import { libraryKindMeta } from "@/features/library/nav";
 import type { LibraryItem } from "@/features/library/types";
 import { TickerLogo } from "@/features/investing/watchlist/ticker-logo";
 import { apiFetch } from "@/lib/api";
-import { isCategoryVisible } from "@/lib/features";
+import { isCategoryVisible, LIFE_PAGES_ENABLED } from "@/lib/features";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { useCategories } from "@/state/categories-store";
 import { useInvesting } from "@/state/investing-store";
 import { statusMeta, type Status as CollectionStatus } from "@/features/life/collection/types";
+import { STAGES } from "@/features/life/career/store";
 
 type Game = { id: string; title: string; year: number | null };
 type Task = { id: string; title: string; status: string };
 type CollectionLine = { id: string; title: string; note: string; status: CollectionStatus; children?: CollectionLine[] };
-type Data = { cinema: CinemaTitle[]; library: LibraryItem[]; games: Game[]; tasks: Task[]; collection: { name: string; items: CollectionLine[] }[] };
+type Purchase = { id: string; title: string; store: string; note: string; bought: boolean };
+type Place = { id: string; name: string; location: string; note: string; visited: boolean };
+type Improvement = { id: string; name: string; details: string; note: string; status: string };
+type Application = { id: string; company: string; role: string; stage: string };
+type Note = { id: string; title: string; icon: string };
+type Data = {
+  cinema: CinemaTitle[];
+  library: LibraryItem[];
+  games: Game[];
+  tasks: Task[];
+  collection: { name: string; items: CollectionLine[] }[];
+  purchases: { title: string; items: Purchase[] }[];
+  places: { title: string; items: Place[] }[];
+  improvements: { title: string; items: Improvement[] }[];
+  applications: Application[];
+  notes: Note[];
+};
 
-type Group = "Pages" | "Films and series" | "Books" | "Games" | "Collection" | "Tasks" | "Stocks";
+type Group =
+  | "Pages"
+  | "Films and series"
+  | "Books"
+  | "Games"
+  | "Collection"
+  | "Tasks"
+  | "Stocks"
+  | "Purchases"
+  | "Must visit"
+  | "Improvements"
+  | "Applications"
+  | "Notes";
 type Result = { id: string; group: Group; title: string; sub: string; href: string; thumb?: { src: string } | { ticker: string } };
 
-const GROUPS: Group[] = ["Pages", "Stocks", "Films and series", "Books", "Games", "Collection", "Tasks"];
+const GROUPS: Group[] = ["Pages", "Stocks", "Films and series", "Books", "Games", "Collection", "Tasks", "Improvements", "Purchases", "Must visit", "Applications", "Notes"];
 const PER_GROUP = 6;
 const TTL = 2 * 60 * 1000;
 
@@ -40,14 +69,21 @@ async function loadData(token: string): Promise<Data> {
     apiFetch<never>(path, { token })
       .then(pick)
       .catch(() => [] as T[]);
-  const [cinema, library, games, tasks, collection] = await Promise.all([
+  type Groups<T> = { title: string; items: T[] }[];
+  const [cinema, library, games, tasks, collection, purchases, places, improvements, applications, notes] = await Promise.all([
     get<CinemaTitle>("/cinema", (r: { items: CinemaTitle[] }) => r.items),
     get<LibraryItem>("/library", (r: { items: LibraryItem[] }) => r.items),
     get<Game>("/games", (r: { games: Game[] }) => r.games),
     get<Task>("/tasks", (r: { tasks: Task[] }) => r.tasks),
     get<{ name: string; items: CollectionLine[] }>("/life/collection", (r: { categories: { name: string; items: CollectionLine[] }[] }) => r.categories),
+    get<Groups<Purchase>[number]>("/life/purchases", (r: { lists: Groups<Purchase> }) => r.lists),
+    get<Groups<Place>[number]>("/life/places", (r: { categories: Groups<Place> }) => r.categories),
+    // Improvements nest areas → groups; the group's title is enough to say where an item is.
+    get<Groups<Improvement>[number]>("/life/improvements", (r: { sections: { groups: Groups<Improvement> }[] }) => r.sections.flatMap((s) => s.groups)),
+    get<Application>("/life/career", (r: { applications: Application[] }) => r.applications),
+    LIFE_PAGES_ENABLED ? get<Note>("/pages", (r: Note[]) => r) : Promise.resolve([] as Note[]),
   ]);
-  const data = { cinema, library, games, tasks, collection };
+  const data = { cinema, library, games, tasks, collection, purchases, places, improvements, applications, notes };
   cache = { at: Date.now(), token, data };
   return data;
 }
@@ -194,6 +230,31 @@ export function GlobalSearch() {
     for (const x of data?.tasks ?? []) {
       add({ id: `t-${x.id}`, group: "Tasks", title: x.title, sub: t(TASK_STATUS[x.status] ?? "To do"), href: "/life/tasks" }, [x.title]);
     }
+    for (const g of data?.improvements ?? []) {
+      for (const x of g.items) {
+        const href = `/life/improvements?q=${encodeURIComponent(x.name)}`;
+        add({ id: `i-${x.id}`, group: "Improvements", title: x.name, sub: [g.title, t(TASK_STATUS[x.status] ?? "To do")].join(" · "), href }, [x.name, x.details, x.note]);
+      }
+    }
+    for (const l of data?.purchases ?? []) {
+      for (const x of l.items) {
+        const href = `/life/purchases?q=${encodeURIComponent(x.title)}`;
+        add({ id: `p-${x.id}`, group: "Purchases", title: x.title, sub: [l.title, t(x.bought ? "Bought" : "To buy")].join(" · "), href }, [x.title, x.store, x.note]);
+      }
+    }
+    for (const c of data?.places ?? []) {
+      for (const x of c.items) {
+        const href = `/life/places?q=${encodeURIComponent(x.name)}`;
+        add({ id: `m-${x.id}`, group: "Must visit", title: x.name, sub: [c.title, x.location, x.visited ? t("Visited") : ""].filter(Boolean).join(" · "), href }, [x.name, x.location, x.note]);
+      }
+    }
+    for (const x of data?.applications ?? []) {
+      const sub = [x.role, t(STAGE_LABEL[x.stage] ?? x.stage)].filter(Boolean).join(" · ");
+      add({ id: `a-${x.id}`, group: "Applications", title: x.company, sub, href: "/life/career/applications" }, [x.company, x.role]);
+    }
+    for (const x of data?.notes ?? []) {
+      add({ id: `n-${x.id}`, group: "Notes", title: [x.icon, x.title || t("Untitled")].filter(Boolean).join(" "), sub: "", href: `/pages/${x.id}` }, [x.title]);
+    }
 
     return GROUPS.flatMap((g) =>
       out
@@ -297,7 +358,7 @@ export function GlobalSearch() {
                             <Poster src={r.thumb.src} title={r.title} className="h-10 w-7 shrink-0" />
                           ) : (
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sunken text-xs text-subtle" aria-hidden>
-                              {r.group === "Pages" ? <DocIcon /> : r.group === "Games" ? <GamepadIcon /> : r.group === "Collection" ? <BoxIcon /> : <CheckIcon />}
+                              {GROUP_ICON[r.group] ?? <CheckIcon />}
                             </span>
                           )}
                           <span className="min-w-0 flex-1">
@@ -319,7 +380,18 @@ export function GlobalSearch() {
   );
 }
 
-const TASK_STATUS: Record<string, string> = { todo: "To do", hold: "Hold", in_progress: "In progress", completed: "Completed" };
+const TASK_STATUS: Record<string, string> = { todo: "To do", hold: "Hold", in_progress: "In progress", completed: "Completed", done: "Done" };
+const STAGE_LABEL: Record<string, string> = Object.fromEntries(STAGES.map((s) => [s.value, s.label]));
+const GROUP_ICON: Partial<Record<Group, React.ReactNode>> = {
+  Pages: <DocIcon />,
+  Notes: <DocIcon />,
+  Games: <GamepadIcon />,
+  Collection: <BoxIcon />,
+  Purchases: <TicketIcon />,
+  "Must visit": <MapPinIcon />,
+  Improvements: <ListIcon />,
+  Applications: <PinIcon />,
+};
 
 function SearchIcon({ className = "" }: { className?: string }) {
   return (

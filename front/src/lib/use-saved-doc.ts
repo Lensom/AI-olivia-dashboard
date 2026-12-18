@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, NOT_LOADED } from "@/lib/api";
+import { dismissUndo, offerUndo } from "@/lib/undo";
 import { useAuth } from "@/state/auth-store";
 
 export const SAVE_FAILED = "Could not save — the change was undone.";
@@ -75,6 +76,8 @@ export function useSavedDoc<T, R = T>(path: string, empty: T, { read, loadError,
       const prev = latest.current;
       const next = change(prev);
       if (next === prev) return true;
+      // An undo still on offer would put back the document from before this change, wiping it: withdraw it.
+      dismissUndo(path);
       latest.current = next;
       setDoc(next);
       try {
@@ -93,8 +96,27 @@ export function useSavedDoc<T, R = T>(path: string, empty: T, { read, loadError,
     [path, token],
   );
 
+  /**
+   * `edit` for a delete (or a move): done right away, with `text` in the "Undo" toast instead of asking first.
+   * Undo puts back the document from just before. Any later change withdraws the offer, so an undo never wipes it.
+   */
+  const editWithUndo = useCallback(
+    (change: (prev: T) => T, text: string): Promise<boolean> => {
+      const before = latest.current;
+      const saving = edit(change); // runs up to its save at once, so `latest` already holds the change
+      const after = latest.current;
+      if (after === before) return saving;
+      const id = offerUndo(path, text, () => {
+        if (latest.current === after) void edit(() => before);
+      });
+      void saving.then((ok) => ok || dismissUndo(path, id));
+      return saving;
+    },
+    [edit, path],
+  );
+
   /** The document as of the last change, for handlers that run before React re-renders. */
   const current = useCallback(() => latest.current, []);
 
-  return { doc, loaded, ready, error, setError, edit, current };
+  return { doc, loaded, ready, error, setError, edit, editWithUndo, current };
 }

@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from psycopg import Connection
 from psycopg.types.json import Json
 
+from app.documents import keep_history
 from app.auth.router import Db, get_current_user, get_conn
 from app.auth.schemas import UserResponse
 from app.versioning import BaseVersion, check_base_version
@@ -95,6 +96,7 @@ def _load_crypto(conn: Connection, user_id: int) -> tuple[dict, str | None]:
 
 
 def _save_crypto(conn: Connection, user_id: int, data: dict) -> str | None:
+    keep_history(conn, "investing_crypto", user_id)
     row = conn.execute(
         """
         INSERT INTO investing_crypto(user_id, data, updated_at)
@@ -187,6 +189,7 @@ def update_total(
         saved = conn.execute("SELECT data->'expenses' FROM investing_total WHERE user_id = %s", (user.id,)).fetchone()
         payload.expenses = [TotalExpenseYear(**e) for e in (saved[0] if saved and isinstance(saved[0], list) else []) if isinstance(e, dict)]
     data = payload.model_dump()
+    keep_history(conn, "investing_total", user.id)
     row = conn.execute(
         """
         INSERT INTO investing_total(user_id, data, updated_at)

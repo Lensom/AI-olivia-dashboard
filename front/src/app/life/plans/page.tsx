@@ -23,7 +23,7 @@ const YEAR_KEY = "olivia.plans.year";
 
 function PlansPage() {
   const t = useT();
-  const { doc: data, loaded, error, setError, edit, current } = useSavedDoc<Plans>("/life/plans", { years: [] }, {
+  const { doc: data, loaded, error, setError, edit, editWithUndo, current } = useSavedDoc<Plans>("/life/plans", { years: [] }, {
     read: (d) => ({ years: d.years }),
     loadError: "Could not load your plans. Is the backend running?",
   });
@@ -188,14 +188,16 @@ function PlansPage() {
                   {
                     label: t("Delete year"),
                     danger: true,
-                    onClick: () => window.confirm(t("Delete {year} with its checklist?", { year: year.year })) && edit((d) => ({ years: d.years.filter((y) => y.id !== year.id) })),
+                    onClick: () => void editWithUndo((d) => ({ years: d.years.filter((y) => y.id !== year.id) }), t("Deleted “{title}”", { title: String(year.year) })),
                   },
                 ]}
               />
             </span>
           </div>
 
-          <ChecklistView key={year.id} year={year} years={data.years} onChange={(change) => editYear(year.id, (y) => ({ ...y, groups: change(y.groups) }))} onPaste={() => setPasting(true)} />
+          <ChecklistView key={year.id} year={year} years={data.years} onChange={(change) => editYear(year.id, (y) => ({ ...y, groups: change(y.groups) }))}
+            onRemove={(change, text) => void editWithUndo((d) => ({ years: d.years.map((y) => (y.id === year.id ? { ...y, groups: change(y.groups) } : y)) }), text)}
+            onPaste={() => setPasting(true)} />
         </>
       )}
 

@@ -18,6 +18,8 @@ class Conn:
         self.written = None
 
     def execute(self, sql, params=None):
+        if hasattr(sql, "as_string") and "document_history" in sql.as_string(None):
+            return SimpleNamespace(rowcount=0)  # the copy kept for Backup (app/documents.py keep_history)
         if "data->'expenses'" in sql:
             return SimpleNamespace(fetchone=lambda: (self.saved_expenses,))
         if "INSERT INTO investing_total" in sql:
