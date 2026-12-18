@@ -89,10 +89,11 @@ export async function apiFetch<T>(
   opts: RequestInit & { token?: string; timeoutMs?: number } = {},
 ): Promise<T> {
   const method = (opts.method ?? "GET").toUpperCase();
+  if (method === "GET" && !opts.token) return getWithRetry<T>(path, opts);
   if (!opts.token || (method !== "GET" && method !== "PUT")) return send<T>(path, opts);
   const key = versionKey(opts.token, path);
   if (method === "GET") {
-    const body = await send<T>(path, opts);
+    const body = await getWithRetry<T>(path, opts);
     rememberVersion(key, body);
     return body;
   }
@@ -118,6 +119,25 @@ export async function apiFetch<T>(
     return await run;
   } finally {
     if (saving.get(key) === run) saving.delete(key);
+  }
+}
+
+/** Answers worth one more try for a read: no answer at all, or the server failing (a dead database connection, a
+ * function that just woke up). A 408 isn't retried: that request already waited a full minute. */
+const RETRY_STATUSES = new Set([0, 500, 502, 503, 504]);
+const RETRY_DELAY_MS = 1_000;
+
+/** A read is safe to send twice, so one that failed is tried once more before the page shows an error. Without it a
+ * page opened after a quiet spell could stay on its skeletons until a reload. */
+async function getWithRetry<T>(path: string, opts: RequestInit & { token?: string; timeoutMs?: number }): Promise<T> {
+  try {
+    return await send<T>(path, opts);
+  } catch (err) {
+    const status = (err as ApiError).status;
+    if (!RETRY_STATUSES.has(status) || opts.signal?.aborted || SLOW_PATHS.test(path)) throw err;
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    if (opts.signal?.aborted) throw err;
+    return send<T>(path, opts);
   }
 }
 

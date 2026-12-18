@@ -4,6 +4,7 @@ import logging
 import time
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -35,7 +36,7 @@ from app.jobs.router import router as jobs_router
 from app.jobs import router as jobs_router_module
 from app.pages.router import router as pages_router
 from app import cache
-from app.db import create_pool, init_db
+from app.db import IdleDrain, create_pool, init_db
 from app.llm.client import DEFAULT_FALLBACK_MODELS, DEFAULT_MODEL, LLMClient
 import app.broker.router as broker_router_module
 
@@ -96,6 +97,20 @@ app.add_middleware(
 
 _slow_log = logging.getLogger("olivia.slow")
 SLOW_REQUEST_SECONDS = 3.0
+
+
+idle_drain = IdleDrain()
+
+
+@app.middleware("http")
+async def replace_connections_after_quiet_spell(request: Request, call_next):
+    """The first request after a quiet spell gets fresh database connections instead of ones that died meanwhile."""
+    if idle_drain.touch():
+        await run_in_threadpool(pool.drain)
+    try:
+        return await call_next(request)
+    finally:
+        idle_drain.touch()  # a long request (AI, imports) is activity until it ends
 
 
 @app.middleware("http")

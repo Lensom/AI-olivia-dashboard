@@ -4,6 +4,8 @@ import logging
 import socket
 import sys
 import threading
+import time
+from collections.abc import Callable
 
 from psycopg import Connection
 from psycopg_pool import ConnectionPool
@@ -11,7 +13,9 @@ from psycopg_pool import ConnectionPool
 _log = logging.getLogger(__name__)
 
 # Seconds a query may wait for the server to acknowledge it before the socket is declared dead.
-DEAD_SOCKET_SECONDS = 10
+DEAD_SOCKET_SECONDS = 5
+# Seconds without any request after which the pool's idle connections are assumed dead and replaced.
+IDLE_DRAIN_SECONDS = 60
 # Windows' option for it (ws2ipdef.h); Python's socket module doesn't name it.
 _TCP_MAXRT = 5
 
@@ -75,10 +79,35 @@ def create_pool(database_url: str) -> ConnectionPool:
             "keepalives_idle": 10,
             "keepalives_interval": 3,
             "keepalives_count": 3,
-            "tcp_user_timeout": 15000,
+            "tcp_user_timeout": DEAD_SOCKET_SECONDS * 1000,
         },
     )
     return pool
+
+
+class IdleDrain:
+    """Replaces the pool's connections when a request comes after a long quiet spell.
+
+    On Vercel the function is frozen between visits, and a laptop sleeps: the connections in the pool then point at
+    sockets that died meanwhile, and the pool's own threads, frozen too, never noticed. Every request of the page that
+    opens next drew one and hung on it until the network gave up, so the page stayed on its skeletons until a reload.
+    After a quiet spell no idle connection is trusted: they are closed without a round trip and fresh ones are opened.
+    """
+
+    def __init__(self, idle_seconds: float = IDLE_DRAIN_SECONDS, clock: Callable[[], float] = time.time) -> None:
+        # Wall-clock time, not monotonic: a frozen machine's monotonic clock may not move while it sleeps.
+        self._idle_seconds = idle_seconds
+        self._clock = clock
+        self._last = clock()
+        self._lock = threading.Lock()
+
+    def touch(self) -> bool:
+        """Notes activity now; True if it's the first after a quiet spell, so the pool must be drained."""
+        now = self._clock()
+        with self._lock:
+            quiet = now - self._last > self._idle_seconds
+            self._last = now
+        return quiet
 
 
 def init_db(pool: ConnectionPool) -> None:
