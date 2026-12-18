@@ -260,7 +260,7 @@ export default function Home() {
           <p className="mt-1.5 text-sm text-muted">{t("Here’s where everything stands.")}</p>
         </div>
 
-        {isCategoryVisible("life") ? <HomeRoadmaps token={token} /> : null}
+        {isCategoryVisible("life") ? <HomeRoadmaps /> : null}
 
         <section className="grid gap-3 sm:gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {isLoading && !visible.length

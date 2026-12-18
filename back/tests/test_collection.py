@@ -65,6 +65,7 @@ class Conn:
         self.saved = None
 
     def execute(self, sql, params=None):
+        sql = sql.as_string(None) if hasattr(sql, "as_string") else sql  # app/documents.py composes the table name
         if sql.lstrip().startswith("INSERT"):
             self.saved = params
             return SimpleNamespace(fetchone=lambda: ("2026-11-08 10:00:00+00",))

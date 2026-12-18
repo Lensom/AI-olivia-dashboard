@@ -8,7 +8,9 @@
 - `src/features/<section>/`: section code: `nav.ts` (tabs), `types.ts` (types + pure helpers), dialogs, charts.
   Shared pieces live in `features/shared/` and `components/layout/`.
 - `src/state/*-store.tsx`: React context stores for big sections (investing, cinema, library…). Smaller Life pages
-  load and save their own document with `apiFetch` directly (see `app/life/purchases/page.tsx`).
+  load and save their own document with `useSavedDoc` (`lib/use-saved-doc.ts`; see `app/life/purchases/page.tsx`).
+  Don't hand-roll that load/save: it also blocks saves until the document has loaded, so a failed load can't
+  overwrite the saved one with an empty list.
 - `src/lib/api.ts`: the only way to call the backend. It handles base URL, auth header, timeouts, `X-Base-Version`,
   401 → logout event and 409 → conflict banner. Never call `fetch` for the API directly.
 - `src/lib/features.ts`: switches to hide whole sections.

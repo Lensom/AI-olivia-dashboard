@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import {
   checklistCount,
@@ -13,9 +13,8 @@ import {
   type Year,
 } from "@/features/life/plans/types";
 import { InlineEdit, Menu } from "@/features/shared/inline-edit";
-import { apiFetch } from "@/lib/api";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 import { useT } from "@/lib/i18n";
-import { useAuth } from "@/state/auth-store";
 import { btn, card, primary } from "@/features/life/plans/ui";
 import { ChecklistView } from "@/features/life/plans/checklist";
 import { PasteDialog } from "@/features/life/plans/paste";
@@ -24,44 +23,15 @@ const YEAR_KEY = "olivia.plans.year";
 
 function PlansPage() {
   const t = useT();
-  const { token } = useAuth();
-  const [data, setData] = useState<Plans>({ years: [] });
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { doc: data, loaded, error, setError, edit, current } = useSavedDoc<Plans>("/life/plans", { years: [] }, {
+    read: (d) => ({ years: d.years }),
+    loadError: "Could not load your plans. Is the backend running?",
+  });
   const [notice, setNotice] = useState<{ text: string; open?: string } | null>(null);
   const [selected, setSelected] = useState<string | null>(() => (typeof window === "undefined" ? null : window.localStorage.getItem(YEAR_KEY)));
   const [pasting, setPasting] = useState(false);
   const [addingYear, setAddingYear] = useState(false);
   const [renamingYear, setRenamingYear] = useState(false);
-  const latest = useRef<Plans>({ years: [] });
-
-  useEffect(() => {
-    if (!token) return;
-    apiFetch<Plans>("/life/plans", { token })
-      .then((d) => {
-        latest.current = { years: d.years };
-        setData(latest.current);
-      })
-      .catch(() => setError("Could not load your plans. Is the backend running?"))
-      .finally(() => setLoaded(true));
-  }, [token]);
-
-  /** Applies a change right away and saves it; puts the plans back if saving fails. */
-  const edit = (change: (d: Plans) => Plans) => {
-    const prev = latest.current;
-    const next = change(prev);
-    latest.current = next;
-    setData(next);
-    apiFetch("/life/plans", { token: token ?? undefined, method: "PUT", body: JSON.stringify(next) })
-      .then(() => setError(null))
-      .catch(() => {
-        if (latest.current === next) {
-          latest.current = prev;
-          setData(prev);
-        }
-        setError("Could not save — the change was undone.");
-      });
-  };
 
   const years = useMemo(() => sortYears(data.years), [data]);
   const year = years.find((y) => y.id === selected) ?? years.find((y) => y.year === new Date().getFullYear()) ?? years[0] ?? null;
@@ -89,7 +59,7 @@ function PlansPage() {
     const next = from.year + 1;
     const open = unfinished(from.groups);
     if (!open.length) return setNotice({ text: t("Everything in {year} is done: nothing to move.", { year: from.year }) });
-    const target = latest.current.years.find((y) => y.year === next);
+    const target = current().years.find((y) => y.year === next);
     const { groups, added } = mergeGroups(target?.groups ?? [], open);
     if (!added) return setNotice({ text: t("Everything still open is already in {year}.", { year: next }), open: target?.id });
     const id = target?.id ?? newId();
@@ -235,7 +205,7 @@ function PlansPage() {
           defaultYear={year?.year ?? new Date().getFullYear()}
           onClose={() => setPasting(false)}
           onImport={(n, title, groups, replace) => {
-            const existing = latest.current.years.find((y) => y.year === n);
+            const existing = current().years.find((y) => y.year === n);
             const id = existing?.id ?? newId();
             edit((d) =>
               existing

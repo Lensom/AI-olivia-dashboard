@@ -6,13 +6,14 @@ import { RequireAuth } from "@/components/auth/require-auth";
 import { BottomSheet, CheckIcon, SheetItem } from "@/components/layout/bottom-sheet";
 import { CollapseScope } from "@/features/investing/dashboard/widgets";
 import { investingPrimarySaveActive, investingToolbarBtnSm } from "@/features/investing/ui/investing-classes";
-import { apiFetch } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { useAuth } from "@/state/auth-store";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 
 /** Mirrors back/app/tasks/router.py. */
 type TaskStatus = "todo" | "hold" | "in_progress" | "completed";
 type Task = { id: string; title: string; status: TaskStatus; created_at: string; completed_at: string };
+
+const EMPTY: { tasks: Task[] } = { tasks: [] };
 
 const COLUMNS: { status: TaskStatus; label: string; dot: string; tint: string }[] = [
   { status: "todo", label: "To do", dot: "bg-stone-400", tint: "bg-background" },
@@ -223,30 +224,19 @@ function TaskCard({
 type Undo = { id: number; text: string; prev: Task[] };
 
 export default function TasksPage() {
-  const { token } = useAuth();
   const t = useT();
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { doc, loaded, error, edit, current } = useSavedDoc<{ tasks: Task[] }>("/tasks", EMPTY, {
+    read: (d) => ({ tasks: d.tasks }),
+    loadError: "Could not load your tasks. Is the backend running?",
+  });
+  const tasks = doc.tasks;
   const [title, setTitle] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<{ status: TaskStatus; beforeId: string | null } | null>(null);
   // Phones show one column at a time.
   const [tab, setTab] = useState<TaskStatus>("todo");
   const [undo, setUndo] = useState<Undo | null>(null);
-  const latest = useRef<Task[]>([]);
   const undoSeq = useRef(0);
-
-  useEffect(() => {
-    if (!token) return;
-    apiFetch<{ tasks: Task[] }>("/tasks", { token })
-      .then((d) => {
-        latest.current = d.tasks;
-        setTasks(d.tasks);
-      })
-      .catch(() => setError("Could not load your tasks. Is the backend running?"))
-      .finally(() => setLoaded(true));
-  }, [token]);
 
   // The "Undo" toast goes away by itself.
   useEffect(() => {
@@ -255,29 +245,17 @@ export default function TasksPage() {
     return () => window.clearTimeout(timer);
   }, [undo]);
 
-  /** Applies a change right away and saves it; puts the board back if saving fails. */
-  async function commit(change: (t: Task[]) => Task[]) {
-    const prev = latest.current;
-    const next = change(prev);
-    if (next === prev) return;
-    latest.current = next;
-    setTasks(next);
-    try {
-      await apiFetch("/tasks", { token: token ?? undefined, method: "PUT", body: JSON.stringify({ tasks: next }) });
-      setError(null);
-    } catch {
-      if (latest.current === next) {
-        latest.current = prev;
-        setTasks(prev);
-      }
-      setError("Could not save — the change was undone.");
-    }
-  }
+  /** A change to the board; one that leaves it as it was saves nothing. */
+  const commit = (change: (t: Task[]) => Task[]) =>
+    edit((d) => {
+      const next = change(d.tasks);
+      return next === d.tasks ? d : { tasks: next };
+    });
 
   /** A change you can take back from the toast (moves and deletes). */
   function commitWithUndo(text: string, change: (t: Task[]) => Task[]) {
     undoSeq.current += 1;
-    setUndo({ id: undoSeq.current, text, prev: latest.current });
+    setUndo({ id: undoSeq.current, text, prev: current().tasks });
     void commit(change);
   }
 

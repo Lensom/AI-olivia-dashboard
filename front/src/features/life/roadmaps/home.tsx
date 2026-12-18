@@ -18,10 +18,10 @@ import { useLocale, useT } from "@/lib/i18n";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
-export function HomeRoadmaps({ token }: { token: string | null }) {
+export function HomeRoadmaps() {
   const t = useT();
   const locale = useLocale();
-  const { doc, error, save, markWeek } = useRoadmapProgress(token);
+  const { doc, error, save, markWeek } = useRoadmapProgress();
   const defs = useMemo(() => ROADMAPS.map((r) => r.def), []);
   const auto = useMemo(() => autoDays(defs), [defs]);
   const moved = doc?.days;

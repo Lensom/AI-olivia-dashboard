@@ -62,6 +62,17 @@ const versions = new Map<string, string>();
 const saving = new Map<string, Promise<unknown>>();
 /** Sent when this tab saw no saved document yet. */
 const NO_VERSION = "none";
+/*
+ * Documents whose last read failed before this tab ever saw a version. The page then shows an empty document, and
+ * a save from it would carry no X-Base-Version, so the server would take it and the saved one would be gone.
+ * Such a save is refused here until a read succeeds.
+ */
+const failedReads = new Set<string>();
+export const NOT_LOADED: ApiError = {
+  status: 0,
+  code: "not_loaded",
+  message: "Your data didn't load, so the change wasn't saved. Reload the page.",
+};
 
 const versionKey = (token: string, path: string) => `${token}|${path.split("?")[0]}`;
 
@@ -93,10 +104,18 @@ export async function apiFetch<T>(
   if (!opts.token || (method !== "GET" && method !== "PUT")) return send<T>(path, opts);
   const key = versionKey(opts.token, path);
   if (method === "GET") {
-    const body = await getWithRetry<T>(path, opts);
+    let body: T;
+    try {
+      body = await getWithRetry<T>(path, opts);
+    } catch (err) {
+      failedReads.add(key);
+      throw err;
+    }
+    failedReads.delete(key);
     rememberVersion(key, body);
     return body;
   }
+  if (failedReads.has(key) && !versions.has(key)) throw NOT_LOADED;
   const run = (saving.get(key) ?? Promise.resolve())
     .catch(() => {})
     .then(async () => {

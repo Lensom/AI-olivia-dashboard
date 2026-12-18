@@ -2,7 +2,7 @@
 
 import { PencilIcon } from "@/components/layout/icons";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { CollapseScope, CollapseToggle } from "@/features/investing/dashboard/widgets";
 import { investingPrimarySaveActive, investingToolbarBtn } from "@/features/investing/ui/investing-classes";
@@ -25,9 +25,8 @@ import {
   type Status,
   type Wish,
 } from "@/features/life/collection/types";
-import { apiFetch } from "@/lib/api";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 import { useLocale, useT } from "@/lib/i18n";
-import { useAuth } from "@/state/auth-store";
 
 const card = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card";
 const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black/25";
@@ -529,46 +528,17 @@ function BuyList({ collection, edit }: { collection: Collection; edit: Edit }) {
 }
 
 function CollectionPage({ initialQuery }: { initialQuery: string }) {
-  const { token } = useAuth();
   const t = useT();
   const totals = useTotals();
-  const [collection, setCollection] = useState<Collection>({ categories: [] });
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { doc: collection, loaded, error, edit } = useSavedDoc<Collection>("/life/collection", { categories: [] }, {
+    read: (d) => ({ categories: d.categories }),
+    loadError: "Could not load your collection. Is the backend running?",
+  });
   const [view, setView] = useState<View>("collection");
   const [status, setStatus] = useState<Status | "all">("all");
   const [query, setQuery] = useState(initialQuery);
   const [openId, setOpenId] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
-  const latest = useRef<Collection>({ categories: [] });
-
-  useEffect(() => {
-    if (!token) return;
-    apiFetch<Collection>("/life/collection", { token })
-      .then((d) => {
-        latest.current = { categories: d.categories };
-        setCollection(latest.current);
-      })
-      .catch(() => setError("Could not load your collection. Is the backend running?"))
-      .finally(() => setLoaded(true));
-  }, [token]);
-
-  /** Applies a change right away and saves it; puts the collection back if saving fails. */
-  const edit: Edit = (change) => {
-    const prev = latest.current;
-    const next = change(prev);
-    latest.current = next;
-    setCollection(next);
-    apiFetch("/life/collection", { token: token ?? undefined, method: "PUT", body: JSON.stringify(next) })
-      .then(() => setError(null))
-      .catch(() => {
-        if (latest.current === next) {
-          latest.current = prev;
-          setCollection(prev);
-        }
-        setError("Could not save — the change was undone.");
-      });
-  };
 
   const all = useMemo(() => collection.categories.flatMap(piecesOf), [collection]);
   const wishesLeft = all.flatMap((p) => p.wishes).filter((w) => !w.bought);

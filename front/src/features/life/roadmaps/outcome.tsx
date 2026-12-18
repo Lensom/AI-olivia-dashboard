@@ -7,57 +7,39 @@
  */
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronIcon } from "@/components/layout/icons";
 import { statusMeta, type Improvements, type Status } from "@/features/life/improvements/types";
 import { OUTCOMES } from "@/features/life/roadmaps/outcomes";
-import { apiFetch } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 
 const OPEN_KEY = "olivia.roadmaps.outcome";
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
-/** The owner's Improvements, loaded once, with a status change saved whole as the Improvements page does. */
-function useImprovements(token: string | null) {
-  const [doc, setDoc] = useState<Improvements | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!token) return;
-    let alive = true;
-    apiFetch<Improvements>("/life/improvements", { token })
-      .then((d) => alive && setDoc({ sections: d.sections ?? [] }))
-      .catch(() => alive && setError("Could not load Improvements."));
-    return () => {
-      alive = false;
-    };
-  }, [token]);
-
+/** The owner's Improvements, with a status change saved whole as the Improvements page does (use-saved-doc.ts). */
+function useImprovements() {
+  const { doc, ready, error, edit } = useSavedDoc<Improvements>("/life/improvements", { sections: [] }, {
+    read: (d) => ({ sections: d.sections ?? [] }),
+    loadError: "Could not load Improvements.",
+  });
   const setStatus = (id: string, status: Status) => {
-    if (!doc) return;
-    const prev = doc;
     const now = new Date().toISOString();
-    const next: Improvements = {
-      sections: doc.sections.map((s) => ({
+    void edit((d) => ({
+      sections: d.sections.map((s) => ({
         ...s,
         groups: s.groups.map((g) => ({ ...g, items: g.items.map((i) => (i.id === id ? { ...i, status, changed_at: now } : i)) })),
       })),
-    };
-    setDoc(next);
-    apiFetch("/life/improvements", { token: token ?? undefined, method: "PUT", body: JSON.stringify(next) })
-      .then(() => setError(null))
-      .catch(() => {
-        setDoc(prev);
-        setError("Could not save — the change was undone.");
-      });
+    }));
   };
-  return { doc, error, setStatus };
+  return { doc: ready ? doc : null, error, setStatus };
 }
 
-export function MonthOutcome({ monthKey, token }: { monthKey: string; token: string | null }) {
+export function MonthOutcome({ monthKey }: { monthKey: string }) {
   const t = useT();
   const locale = useLocale();
   const [open, setOpen] = useState(() => typeof window === "undefined" || window.localStorage.getItem(OPEN_KEY) !== "0");
-  const { doc, error, setStatus } = useImprovements(token);
+  const { doc, error, setStatus } = useImprovements();
   const outcome = OUTCOMES[monthKey];
   if (!outcome) return null;
 

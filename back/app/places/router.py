@@ -22,7 +22,6 @@ from urllib.request import Request, urlopen
 from fastapi import APIRouter, Depends, Query
 from fastapi.concurrency import run_in_threadpool
 from psycopg import Connection
-from psycopg.types.json import Json
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from app import cache
@@ -31,7 +30,8 @@ from app.auth.schemas import UserResponse
 from app.investing.analysis import StockAnalysis, _load, _run, _save, get_llm
 from app.llm.client import LLMClient
 from app.places.seed import SUGGESTIONS, starting_list, suggestion_id
-from app.versioning import BaseVersion, check_base_version
+from app.documents import read_document, save_document
+from app.versioning import BaseVersion
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/life/places", tags=["places"])
@@ -122,9 +122,9 @@ def get_places(
     user: Annotated[UserResponse, Depends(get_current_user)],
     conn: Annotated[Connection, Depends(get_conn)],
 ):
-    row = conn.execute("SELECT data, updated_at FROM places_lists WHERE user_id = %s", (user.id,)).fetchone()
-    data = Places(**(row[0] if row and isinstance(row[0], dict) else starting_list()))
-    return _response(conn, user.id, data, str(row[1]) if row else None)
+    saved, version = read_document(conn, "places_lists", user.id)
+    data = Places(**(saved if saved is not None else starting_list()))
+    return _response(conn, user.id, data, version)
 
 
 @router.put("", response_model=PlacesResponse)
@@ -134,18 +134,8 @@ def save_places(
     conn: Annotated[Connection, Depends(get_conn)],
     base_version: BaseVersion = None,
 ):
-    check_base_version(conn, "places_lists", user.id, base_version)
-    row = conn.execute(
-        """
-        INSERT INTO places_lists(user_id, data, updated_at)
-        VALUES (%s, %s, NOW())
-        ON CONFLICT (user_id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
-        RETURNING updated_at
-        """,
-        (user.id, Json(payload.model_dump())),
-    ).fetchone()
-    conn.commit()
-    return _response(conn, user.id, payload, str(row[0]) if row else None)
+    version = save_document(conn, "places_lists", user.id, base_version, payload.model_dump())
+    return _response(conn, user.id, payload, version)
 
 
 class ImagesRequest(BaseModel):

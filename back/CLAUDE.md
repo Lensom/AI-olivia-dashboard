@@ -14,11 +14,13 @@ Keep that, because it lets tests import routers without a database.
 ```python
 router = APIRouter(prefix="/life/<slug>", tags=["<slug>"])
 
-@router.get("", response_model=XResponse)        # SELECT data, updated_at ... WHERE user_id = %s
-@router.put("", response_model=XResponse)        # check_base_version(...) → INSERT ... ON CONFLICT DO UPDATE ... RETURNING updated_at
+@router.get("", response_model=XResponse)        # data, version = read_document(conn, "<table>", user.id)
+@router.put("", response_model=XResponse)        # version = save_document(conn, "<table>", user.id, base_version, payload.model_dump())
 ```
 
-Copy `app/purchases/router.py`: it's the cleanest, most recent example. Return `updated_at=str(row[...])`.
+`app/documents.py` holds the SELECT and the version-checked upsert, so don't write them by hand. Copy
+`app/purchases/router.py`: it's the cleanest, most recent example. A section that merges partial saves (Career)
+reads the row `FOR UPDATE` before merging.
 
 ## Validation is the security boundary
 

@@ -46,7 +46,7 @@ CI (`.github/workflows/ci.yml`) runs exactly these: backend unittest against a r
   with `CREATE TABLE IF NOT EXISTS` on startup. There are no migrations, so schema changes must stay additive and the
   Pydantic model must accept old documents (defaults for new fields).
 - **Optimistic concurrency.** Every document `PUT` calls `check_base_version(conn, table, user.id, base_version)`
-  (`back/app/versioning.py`). `apiFetch` sends `X-Base-Version` automatically. A 409 `version_conflict` shows
+  (`back/app/versioning.py`), usually through `save_document` (`back/app/documents.py`). `apiFetch` sends `X-Base-Version` automatically. A 409 `version_conflict` shows
   the reload banner. A new section gets this for free if it follows the pattern; don't skip it.
 - **All routes are under `/api`** (`API_PREFIX` in `main.py`), locally too.
 - **Sidebar menus come from the backend.** Default subcategories live in `_DEFAULTS` in `back/app/categories/router.py`

@@ -6,16 +6,16 @@ list is personal, so it starts empty and is filled on the page (or imported from
 from __future__ import annotations
 
 import re
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from psycopg import Connection
-from psycopg.types.json import Json
 from pydantic import BaseModel, Field, field_validator
 
 from app.auth.router import get_conn, get_current_user
 from app.auth.schemas import UserResponse
-from app.versioning import BaseVersion, check_base_version
+from app.documents import read_document, save_document
+from app.versioning import BaseVersion
 
 router = APIRouter(prefix="/life/improvements", tags=["improvements"])
 
@@ -71,11 +71,8 @@ def get_improvements(
     user: Annotated[UserResponse, Depends(get_current_user)],
     conn: Annotated[Connection, Depends(get_conn)],
 ):
-    row = conn.execute("SELECT data, updated_at FROM improvement_lists WHERE user_id = %s", (user.id,)).fetchone()
-    if not row:
-        return ImprovementsResponse()
-    data: dict[str, Any] = row[0] if isinstance(row[0], dict) else {}
-    return ImprovementsResponse(**Improvements(**data).model_dump(), updated_at=str(row[1]))
+    data, version = read_document(conn, "improvement_lists", user.id)
+    return ImprovementsResponse(**Improvements(**(data or {})).model_dump(), updated_at=version)
 
 
 @router.put("", response_model=ImprovementsResponse)
@@ -85,15 +82,5 @@ def save_improvements(
     conn: Annotated[Connection, Depends(get_conn)],
     base_version: BaseVersion = None,
 ):
-    check_base_version(conn, "improvement_lists", user.id, base_version)
-    row = conn.execute(
-        """
-        INSERT INTO improvement_lists(user_id, data, updated_at)
-        VALUES (%s, %s, NOW())
-        ON CONFLICT (user_id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
-        RETURNING updated_at
-        """,
-        (user.id, Json(payload.model_dump())),
-    ).fetchone()
-    conn.commit()
-    return ImprovementsResponse(**payload.model_dump(), updated_at=str(row[0]) if row else None)
+    version = save_document(conn, "improvement_lists", user.id, base_version, payload.model_dump())
+    return ImprovementsResponse(**payload.model_dump(), updated_at=version)

@@ -2,17 +2,18 @@
 
 import { PencilIcon } from "@/components/layout/icons";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { investingPrimarySaveActive } from "@/features/investing/ui/investing-classes";
-import { apiFetch } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
-import { useAuth } from "@/state/auth-store";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 import { CollapseScope } from "@/features/investing/dashboard/widgets";
 
 /** Mirrors back/app/games/router.py. */
 type Game = { id: string; title: string; year: number | null; added_at: string };
 type Sort = "title" | "year";
+
+const EMPTY: { games: Game[] } = { games: [] };
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().replace(/-/g, "") : `${Date.now()}`);
 const parseYear = (v: string) => {
@@ -82,46 +83,19 @@ function GameRow({ game, onSave, onDelete }: { game: Game; onSave: (g: Game) => 
 }
 
 function GamesPage({ initialQuery }: { initialQuery: string }) {
-  const { token } = useAuth();
   const t = useT();
   const locale = useLocale();
-  const [games, setGames] = useState<Game[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { doc, loaded, error, edit } = useSavedDoc<{ games: Game[] }>("/games", EMPTY, {
+    read: (d) => ({ games: d.games }),
+    loadError: "Could not load your games. Is the backend running?",
+  });
+  const games = doc.games;
   const [title, setTitle] = useState("");
   const [year, setYear] = useState(() => String(new Date().getFullYear()));
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<Sort>("title");
-  const latest = useRef<Game[]>([]);
 
-  useEffect(() => {
-    if (!token) return;
-    apiFetch<{ games: Game[] }>("/games", { token })
-      .then((d) => {
-        latest.current = d.games;
-        setGames(d.games);
-      })
-      .catch(() => setError("Could not load your games. Is the backend running?"))
-      .finally(() => setLoaded(true));
-  }, [token]);
-
-  /** Applies a change right away and saves it; puts the list back if saving fails. */
-  async function commit(change: (g: Game[]) => Game[]) {
-    const prev = latest.current;
-    const next = change(prev);
-    latest.current = next;
-    setGames(next);
-    try {
-      await apiFetch("/games", { token: token ?? undefined, method: "PUT", body: JSON.stringify({ games: next }) });
-      setError(null);
-    } catch {
-      if (latest.current === next) {
-        latest.current = prev;
-        setGames(prev);
-      }
-      setError("Could not save — the change was undone.");
-    }
-  }
+  const commit = (change: (g: Game[]) => Game[]) => edit((d) => ({ games: change(d.games) }));
 
   function addGame() {
     const name = title.trim();

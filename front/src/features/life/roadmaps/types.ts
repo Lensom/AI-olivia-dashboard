@@ -6,9 +6,9 @@
  * reword an item freely, but give a new item a new id.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import type { BoardItem, BoardLook, BoardProgress, BoardTag, BoardTopic } from "@/features/shared/roadmap-board";
-import { apiFetch } from "@/lib/api";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 
 export type RoadmapDef = {
   slug: string;
@@ -93,51 +93,18 @@ export function currentTopic(topics: readonly BoardTopic[], day: string): { topi
 export const overdueCount = (topics: readonly BoardTopic[], progress: BoardProgress, day: string) =>
   topics.filter((tp) => tp.to && tp.to < day).reduce((n, tp) => n + tp.items.filter((i) => progress[i.id] !== 2).length, 0);
 
+const NO_PROGRESS: RoadmapsDoc = { progress: {}, days: {}, weeks: {} };
+
 /**
- * Loads the progress document and saves it whole on every change, one save after another so quick clicks arrive
- * in order. A failed save puts back what was there before, unless something changed it since.
+ * The progress document, saved whole on every change (use-saved-doc.ts). `doc` is null until it has loaded, so the
+ * boards don't show everything as not started for a moment.
  */
-export function useRoadmapProgress(token: string | null) {
-  const [doc, setDoc] = useState<RoadmapsDoc | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const latest = useRef<RoadmapsDoc>({ progress: {}, days: {}, weeks: {} });
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-
-  useEffect(() => {
-    if (!token) return;
-    let alive = true;
-    apiFetch<RoadmapsDoc>("/life/roadmaps", { token })
-      .then((d) => {
-        if (!alive) return;
-        latest.current = { progress: d.progress ?? {}, days: d.days ?? {}, weeks: d.weeks ?? {} };
-        setDoc(latest.current);
-      })
-      .catch(() => alive && setError("Could not load your progress. Is the backend running?"));
-    return () => {
-      alive = false;
-    };
-  }, [token]);
-
-  const update = useCallback(
-    (change: (prev: RoadmapsDoc) => RoadmapsDoc) => {
-      const prev = latest.current;
-      const next = change(prev);
-      latest.current = next;
-      setDoc(next);
-      queue.current = queue.current.then(() =>
-        apiFetch("/life/roadmaps", { token: token ?? undefined, method: "PUT", body: JSON.stringify(latest.current) })
-          .then(() => setError(null))
-          .catch(() => {
-            if (latest.current === next) {
-              latest.current = prev;
-              setDoc(prev);
-            }
-            setError("Could not save — the change was undone.");
-          }),
-      );
-    },
-    [token],
-  );
+export function useRoadmapProgress() {
+  const { doc, ready, error, edit } = useSavedDoc<RoadmapsDoc>("/life/roadmaps", NO_PROGRESS, {
+    read: (d) => ({ progress: d.progress ?? {}, days: d.days ?? {}, weeks: d.weeks ?? {} }),
+    loadError: "Could not load your progress. Is the backend running?",
+  });
+  const update = useCallback((change: (prev: RoadmapsDoc) => RoadmapsDoc) => void edit(change), [edit]);
 
   const save = useCallback(
     (slug: string, progress: BoardProgress) => update((d) => ({ ...d, progress: { ...d.progress, [slug]: progress } })),
@@ -170,5 +137,5 @@ export function useRoadmapProgress(token: string | null) {
     [update],
   );
 
-  return { doc, error, save, moveTo, markWeek };
+  return { doc: ready ? doc : null, error, save, moveTo, markWeek };
 }

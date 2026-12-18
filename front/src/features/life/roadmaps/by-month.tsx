@@ -17,7 +17,6 @@ import { MonthOutcome } from "@/features/life/roadmaps/outcome";
 import { autoDays, localDay, planByDay, plannedBetween, type Planned } from "@/features/life/roadmaps/schedule";
 import { useRoadmapProgress, withFollows, type RoadmapDef } from "@/features/life/roadmaps/types";
 import { useLocale, useT } from "@/lib/i18n";
-import { useAuth } from "@/state/auth-store";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
@@ -117,8 +116,7 @@ function RoadmapSection({
 export function RoadmapsByMonth() {
   const t = useT();
   const locale = useLocale();
-  const { token } = useAuth();
-  const { doc, error, save, moveTo, markWeek } = useRoadmapProgress(token);
+  const { doc, error, save, moveTo, markWeek } = useRoadmapProgress();
   const defs = useMemo(() => ROADMAPS.map((r) => r.def), []);
   const months = useMemo(() => monthsOf(defs), [defs]);
   const auto = useMemo(() => autoDays(defs), [defs]);
@@ -226,7 +224,7 @@ export function RoadmapsByMonth() {
         </div>
       </section>
 
-      <MonthOutcome monthKey={month.key} token={token} />
+      <MonthOutcome monthKey={month.key} />
 
       {!doc ? (
         error ? null : <p className="text-sm text-subtle">{t("Loading…")}</p>

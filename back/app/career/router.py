@@ -76,8 +76,11 @@ class CareerResponse(CareerData):
     updated_at: str | None = None
 
 
-def _load(conn: Connection, user_id: int) -> tuple[dict[str, Any], Any]:
-    row = conn.execute("SELECT data, updated_at FROM career_progress WHERE user_id = %s", (user_id,)).fetchone()
+def _load(conn: Connection, user_id: int, *, for_update: bool = False) -> tuple[dict[str, Any], Any]:
+    """`for_update` holds the row until the save commits: saves merge into what is stored, so two at once (Jobs adding
+    an application while this page ticks a check) must not both start from the same document and drop one change."""
+    query = "SELECT data, updated_at FROM career_progress WHERE user_id = %s" + (" FOR UPDATE" if for_update else "")
+    row = conn.execute(query, (user_id,)).fetchone()
     return (row[0] if row and isinstance(row[0], dict) else {}), (row[1] if row else None)
 
 
@@ -111,7 +114,7 @@ def save_career(
     conn: Annotated[Connection, Depends(get_conn)],
 ):
     """Saves the parts sent; the others stay as they are (each page sends only its own)."""
-    saved, _ = _load(conn, user.id)
+    saved, _ = _load(conn, user.id, for_update=True)
     data = CareerData(**saved).model_dump()
     sent = payload.model_dump()
     for field in payload.model_fields_set:
@@ -126,7 +129,7 @@ def add_application(
     conn: Annotated[Connection, Depends(get_conn)],
 ):
     """Adds one application, e.g. from the Jobs page. The same vacancy (or link) twice is kept once."""
-    saved, _ = _load(conn, user.id)
+    saved, _ = _load(conn, user.id, for_update=True)
     data = CareerData(**saved).model_dump()
     same = lambda a: (payload.job_id and a.get("job_id") == payload.job_id) or (payload.url and a.get("url") == payload.url)  # noqa: E731
     if not any(same(a) for a in data["applications"]):

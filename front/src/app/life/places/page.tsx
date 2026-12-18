@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronIcon, HomeIcon, inlineIcon } from "@/components/layout/icons";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import {
   ActiveFilters,
   type ActiveFilter,
@@ -34,13 +34,16 @@ import {
 } from "@/features/life/places/types";
 import { apiFetch, type ApiError } from "@/lib/api";
 import { useLang, useLocale, useT } from "@/lib/i18n";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 import { useAuth } from "@/state/auth-store";
-import { Edit, Editing, Row, chip, panel, smallBtn } from "@/features/life/places/ui";
+import { Editing, Row, chip, panel, smallBtn } from "@/features/life/places/ui";
 import { PlaceCard, PlacePanel, pictureOf, useKm } from "@/features/life/places/cards";
 import { IdeasState, Suggestions } from "@/features/life/places/suggestions";
 import { CountriesEditor, Editor, HomeField } from "@/features/life/places/editors";
 
 const COLLAPSED_KEY = "olivia.places.collapsed.v1";
+
+const EMPTY: Places = { categories: [], dismissed: [], countries: [], home: "" };
 
 /** Remembered between visits and kept in the address (url-filters.ts); the category row has its own chips. */
 type PlaceFilters = { q: string; status: StatusFilter; category: string; country: string; weekend: boolean };
@@ -75,7 +78,20 @@ function PlacesPage() {
   const { token } = useAuth();
   const [lang] = useLang();
   const kmText = useKm();
-  const [data, setData] = useState<Places>({ categories: [], dismissed: [], countries: [], home: "" });
+  const { doc: data, loaded, error, edit } = useSavedDoc<Places, PlacesResponse>("/life/places", EMPTY, {
+    read: (d) => ({ categories: d.categories, dismissed: d.dismissed, countries: d.countries ?? [], home: d.home ?? "" }),
+    loadError: "Could not load your places. Is the backend running?",
+    onLoad: (d, alive) => {
+      setSuggestions(d.suggestions);
+      setIdeasState((s) => ({ ...s, fromAi: d.ideas_from_ai, at: d.ideas_at }));
+      // Pictures come after the list, so the page doesn't wait for Wikipedia, and without them it still works.
+      // Home comes along for its coordinates.
+      const titles = [d.home ?? "", ...d.categories.flatMap((c) => c.items.map((p) => p.wiki)), ...d.suggestions.map((s) => s.wiki)].filter(Boolean);
+      apiFetch<Record<string, WikiInfo>>("/life/places/images", { token: token ?? undefined, method: "POST", body: JSON.stringify({ titles }) })
+        .then((w) => alive() && setWiki(w))
+        .catch(() => {});
+    },
+  });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [ideasState, setIdeasState] = useState<IdeasState>({ fromAi: false, at: null, busy: false, error: null });
   const [ideasOpen, setIdeasOpen] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(IDEAS_KEY) === "1");
@@ -85,8 +101,6 @@ function PlacesPage() {
   const [countriesOpen, setCountriesOpen] = useState(false);
   const [editingHome, setEditingHome] = useState(false);
   const [wiki, setWiki] = useState<Record<string, WikiInfo>>({});
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useUrlFilters("olivia.places.filters", NO_PLACE_FILTERS, PLACE_URL_KEYS);
   const { q: query, status, category, country, weekend } = filters;
   const setCategory = (category: string) => setFilters({ category });
@@ -99,7 +113,6 @@ function PlacesPage() {
   // Read lazily: this page renders only after login, in the browser.
   const [collapsed, setCollapsed] = useState<string[]>(() => (typeof window === "undefined" ? [] : readCollapsed()));
   const [thisYear] = useState(() => new Date().getFullYear());
-  const latest = useRef<Places>(data);
 
   const fold = (next: string[]) => {
     setCollapsed(next);
@@ -108,44 +121,6 @@ function PlacesPage() {
   const openIdeas = (open: boolean) => {
     setIdeasOpen(open);
     window.localStorage.setItem(IDEAS_KEY, open ? "1" : "0");
-  };
-
-  useEffect(() => {
-    if (!token) return;
-    let alive = true;
-    apiFetch<PlacesResponse>("/life/places", { token })
-      .then((d) => {
-        if (!alive) return;
-        latest.current = { categories: d.categories, dismissed: d.dismissed, countries: d.countries ?? [], home: d.home ?? "" };
-        setData(latest.current);
-        setSuggestions(d.suggestions);
-        setIdeasState((s) => ({ ...s, fromAi: d.ideas_from_ai, at: d.ideas_at }));
-        // Pictures come after the list, so the page doesn't wait for Wikipedia. Home comes along for its coordinates.
-        const titles = [d.home ?? "", ...d.categories.flatMap((c) => c.items.map((p) => p.wiki)), ...d.suggestions.map((s) => s.wiki)].filter(Boolean);
-        return apiFetch<Record<string, WikiInfo>>("/life/places/images", { token, method: "POST", body: JSON.stringify({ titles }) }).then((w) => alive && setWiki(w));
-      })
-      .catch(() => alive && setError("Could not load your places. Is the backend running?"))
-      .finally(() => alive && setLoaded(true));
-    return () => {
-      alive = false;
-    };
-  }, [token]);
-
-  /** Applies a change right away and saves it; puts the list back if saving fails. */
-  const edit: Edit = (change) => {
-    const prev = latest.current;
-    const next = change(prev);
-    latest.current = next;
-    setData(next);
-    apiFetch("/life/places", { token: token ?? undefined, method: "PUT", body: JSON.stringify(next) })
-      .then(() => setError(null))
-      .catch(() => {
-        if (latest.current === next) {
-          latest.current = prev;
-          setData(prev);
-        }
-        setError("Could not save — the change was undone.");
-      });
   };
 
   /** Pictures for places added since the page loaded, or for new ideas. */

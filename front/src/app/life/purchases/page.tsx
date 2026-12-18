@@ -25,6 +25,7 @@ import {
 } from "@/features/life/purchases/types";
 import { InlineEdit, Menu } from "@/features/shared/inline-edit";
 import { apiFetch } from "@/lib/api";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 import { ActiveFilters, FiltersPanel, FiltersToggle, listPick, listSearch } from "@/features/shared/list-page";
 import { useUrlFilters } from "@/features/shared/url-filters";
 import { useLocale, useT } from "@/lib/i18n";
@@ -59,7 +60,6 @@ function openWishes(col: Collection): CollectionWish[] {
 type PurchaseFilters = { q: string; show: Show; category: string };
 const NO_PURCHASE_FILTERS: PurchaseFilters = { q: "", show: "all", category: "" };
 const PURCHASE_URL_KEYS = { q: "q", show: "show", category: "category" };
-type Edit = (change: (d: Purchases) => Purchases) => void;
 const SHOW_KEY = "olivia.purchases.currency";
 
 /** "20 300 ₴ · 459 €": one sum per currency, in the order of CURRENCIES. */
@@ -83,9 +83,10 @@ function PurchasesPage() {
   const locale = useLocale();
   const { token } = useAuth();
   const sums = useSums();
-  const [data, setData] = useState<Purchases>({ lists: [] });
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { doc: data, loaded, error, edit } = useSavedDoc<Purchases>("/life/purchases", { lists: [] }, {
+    read: (d) => ({ lists: d.lists }),
+    loadError: "Could not load your purchases. Is the backend running?",
+  });
   const [rates, setRates] = useState<Rates | null>(null);
   const [ratesDate, setRatesDate] = useState<string | null>(null);
   const [showIn, setShowIn] = useState<Currency>(() => {
@@ -101,17 +102,9 @@ function PurchasesPage() {
   const [editing, setEditing] = useState<{ item: Purchase; listId: string; isNew: boolean } | null>(null);
   const [importing, setImporting] = useState(false);
   const [addingList, setAddingList] = useState(false);
-  const latest = useRef<Purchases>({ lists: [] });
 
   useEffect(() => {
     if (!token) return;
-    apiFetch<Purchases>("/life/purchases", { token })
-      .then((d) => {
-        latest.current = { lists: d.lists };
-        setData(latest.current);
-      })
-      .catch(() => setError("Could not load your purchases. Is the backend running?"))
-      .finally(() => setLoaded(true));
     apiFetch<Collection>("/life/collection", { token })
       .then((c) => setWishes(openWishes(c)))
       .catch(() => setWishes(null));
@@ -128,22 +121,6 @@ function PurchasesPage() {
     window.localStorage.setItem(SHOW_KEY, showIn);
   }, [showIn]);
 
-  /** Applies a change right away and saves it; puts the lists back if saving fails. */
-  const edit: Edit = (change) => {
-    const prev = latest.current;
-    const next = change(prev);
-    latest.current = next;
-    setData(next);
-    apiFetch("/life/purchases", { token: token ?? undefined, method: "PUT", body: JSON.stringify(next) })
-      .then(() => setError(null))
-      .catch(() => {
-        if (latest.current === next) {
-          latest.current = prev;
-          setData(prev);
-        }
-        setError("Could not save — the change was undone.");
-      });
-  };
   const editList = (listId: string, change: (l: PurchaseList) => PurchaseList) =>
     edit((d) => ({ lists: d.lists.map((l) => (l.id === listId ? change(l) : l)) }));
 
