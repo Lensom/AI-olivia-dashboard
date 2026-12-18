@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 import app.auth.router as auth_router_module
+import app.logs  # noqa: F401  (sets up the olivia.* log handler)
 import app.investing.analysis as analysis_router_module
 import app.cinema.router as cinema_router_module
 from app.cinema.ai import router as cinema_ai_router
@@ -24,6 +25,7 @@ from app.investing.stock import router as stock_router
 from app.investing.watchlist import router as watchlist_router
 from app.investing.events import router as events_router
 from app.tasks.router import router as tasks_router
+from app.home.router import router as home_router
 from app.career.router import router as career_router
 from app.collection.router import router as collection_router
 from app.places.router import router as places_router
@@ -95,6 +97,7 @@ app.add_middleware(
 )
 
 
+# app.logs gives the olivia.* loggers a handler, so these lines reach the log at INFO and up.
 _slow_log = logging.getLogger("olivia.slow")
 SLOW_REQUEST_SECONDS = 3.0
 
@@ -160,6 +163,7 @@ app.dependency_overrides[library_router_module.get_google_books_key] = lambda: s
 app.include_router(library_router_module.router, prefix=API_PREFIX)
 library_wikidata_module.CONTACT = settings.wikidata_contact.strip()
 app.include_router(library_series_router, prefix=API_PREFIX)
+app.include_router(home_router, prefix=API_PREFIX)
 app.include_router(tasks_router, prefix=API_PREFIX)
 app.include_router(games_router, prefix=API_PREFIX)
 app.include_router(jobs_router, prefix=API_PREFIX)

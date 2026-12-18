@@ -38,7 +38,9 @@ New fields always get defaults, because old stored documents must still load.
 
 ## External services
 
-- Use timeouts on every outbound request. A failure is logged and degrades to "no data", never a 500 for the page.
+- Use timeouts on every outbound request. A failure is logged with `source_failed("<Source name>", exc)`
+  (`app/logs.py`: once a minute per source, no URLs) and degrades to "no data", never a 500 for the page.
+  Loggers are named `olivia.<area>`; only that namespace has a handler.
 - Slow *public* lookups can go into `app/cache.py` (`get_many` / `put_many` with a TTL), behind any in-memory cache.
 - Requests slower than 3 s are logged as `olivia.slow`. Long operations (AI, imports, refreshes) must be added
   to `SLOW_PATHS` in `front/src/lib/api.ts` or the client times out at 60 s.

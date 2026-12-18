@@ -11,6 +11,7 @@ from fastapi import HTTPException
 
 from app.jobs import router as jobs
 from app.jobs.router import JobView, daily_run, interesting
+from app.jobs.sources import SourceResult
 
 NOW = datetime(2026, 11, 23, 9, tzinfo=timezone.utc)
 
@@ -76,7 +77,7 @@ class DailyRun(unittest.TestCase):
 
         def fetch_all():
             calls["fetch"] += 1
-            return ["job"], [SimpleNamespace(ok=True)]
+            return ["job"], [SourceResult("nav", ok=True)]
 
         batches = {1: [5, 2, 0], 2: [0]}
 
@@ -97,7 +98,7 @@ class DailyRun(unittest.TestCase):
         async def assess(*a):
             raise HTTPException(status_code=429, detail="quota")
 
-        with patch.object(jobs, "fetch_all", lambda: (["job"], [SimpleNamespace(ok=True)])), patch.object(jobs, "fetch_registers", lambda: ({}, [])), \
+        with patch.object(jobs, "fetch_all", lambda: (["job"], [SourceResult("nav", ok=True)])), patch.object(jobs, "fetch_registers", lambda: ({}, [])), \
              patch.object(jobs, "save_found", lambda *a: None), patch.object(jobs, "apply_sponsors", lambda *a: None), patch.object(jobs, "_assess_next", assess):
             self.assertEqual(self.call("s3cret", "Bearer s3cret")["assessed"], 0)
 

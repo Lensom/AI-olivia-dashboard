@@ -19,33 +19,26 @@ const card = "rounded-2xl border border-black/5 bg-white/90 shadow-card";
 
 type Stat = { value: string; label: string; tone?: "up" | "down" };
 
-type Summaries = {
-  tasks?: { status: string }[];
-  games?: { year: number | null }[];
-  cinema?: { status: string; view_year: number | null }[];
-  library?: { status: string; finish_date: string }[];
+/** Mirrors back/app/home/router.py. */
+type Summary = {
+  life: { todo: number; in_progress: number; games_this_year: number };
+  cinema: { watched_this_year: number; watching: number; watchlist: number };
+  library: { read_this_year: number; reading: number; read_total: number };
 };
 
-/** Loads the small per-section lists the cards summarise; each one fails on its own. */
-function useSummaries(token: string | null): Summaries {
-  const [data, setData] = useState<Summaries>({});
+/** The cards' numbers in one small answer; null while loading or if it failed (the cards keep their placeholders). */
+function useSummary(token: string | null, year: number): Summary | null {
+  const [data, setData] = useState<Summary | null>(null);
   useEffect(() => {
     if (!token) return;
     let alive = true;
-    const load = <K extends keyof Summaries>(key: K, path: string, pick: (r: never) => Summaries[K]) =>
-      apiFetch<never>(path, { token })
-        .then((r) => {
-          if (alive) setData((d) => ({ ...d, [key]: pick(r) }));
-        })
-        .catch(() => {});
-    load("tasks", "/tasks", (r: { tasks: { status: string }[] }) => r.tasks);
-    load("games", "/games", (r: { games: { year: number | null }[] }) => r.games);
-    load("cinema", "/cinema", (r: { items: { status: string; view_year: number | null }[] }) => r.items);
-    load("library", "/library", (r: { items: { status: string; finish_date: string }[] }) => r.items);
+    apiFetch<Summary>(`/home/summary?year=${year}`, { token })
+      .then((d) => alive && setData(d))
+      .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [token]);
+  }, [token, year]);
   return data;
 }
 
@@ -195,37 +188,37 @@ export default function Home() {
   const { holdings, isHoldingsLoading } = useInvesting();
   const t = useT();
   const locale = useLocale();
-  const data = useSummaries(token);
   const [now] = useState(() => new Date());
   const year = now.getFullYear();
+  const summary = useSummary(token, year);
   const n = (v: number) => v.toLocaleString(locale);
 
   function statsFor(slug: string): Stat[] | null | undefined {
     if (slug === "life") {
-      if (!data.tasks || !data.games) return null;
-      const c = (s: string) => data.tasks!.filter((x) => x.status === s).length;
+      if (!summary) return null;
+      const l = summary.life;
       return [
-        { value: n(c("todo")), label: t("To do") },
-        { value: n(c("in_progress")), label: t("In progress") },
-        { value: n(data.games.filter((x) => x.year === year).length), label: t("Games in {year}", { year }) },
+        { value: n(l.todo), label: t("To do") },
+        { value: n(l.in_progress), label: t("In progress") },
+        { value: n(l.games_this_year), label: t("Games in {year}", { year }) },
       ];
     }
     if (slug === "cinematography") {
-      if (!data.cinema) return null;
-      const items = data.cinema;
+      if (!summary) return null;
+      const c = summary.cinema;
       return [
-        { value: n(items.filter((x) => x.status !== "planned" && x.view_year === year).length), label: t("Watched in {year}", { year }) },
-        { value: n(items.filter((x) => x.status === "watching").length), label: t("Watching now") },
-        { value: n(items.filter((x) => x.status === "planned").length), label: t("Watchlist") },
+        { value: n(c.watched_this_year), label: t("Watched in {year}", { year }) },
+        { value: n(c.watching), label: t("Watching now") },
+        { value: n(c.watchlist), label: t("Watchlist") },
       ];
     }
     if (slug === "library") {
-      if (!data.library) return null;
-      const items = data.library;
+      if (!summary) return null;
+      const b = summary.library;
       return [
-        { value: n(items.filter((x) => x.status === "read" && x.finish_date.startsWith(String(year))).length), label: t("Read in {year}", { year }) },
-        { value: n(items.filter((x) => x.status === "reading").length), label: t("Reading now") },
-        { value: n(items.filter((x) => x.status === "read").length), label: t("Read in total") },
+        { value: n(b.read_this_year), label: t("Read in {year}", { year }) },
+        { value: n(b.reading), label: t("Reading now") },
+        { value: n(b.read_total), label: t("Read in total") },
       ];
     }
     if (slug === "investing") {

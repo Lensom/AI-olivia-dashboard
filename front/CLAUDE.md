@@ -47,5 +47,6 @@ tracked capitals, and a page title has no small label above it.
 
 ## Checks
 
-`npx tsc --noEmit` and `npm run lint` must pass (CI also runs `npm run build`). `react-hooks/set-state-in-effect`
+`npx tsc --noEmit`, `npm run lint` and `npm test` must pass (CI also runs `npm run build`). Tests are Vitest, next to
+the code as `*.test.ts`, for plain logic only (sums, dates, the save rules in `lib/api.ts`), not for pages. `react-hooks/set-state-in-effect`
 is a known warning in stores. Don't add new warnings elsewhere.

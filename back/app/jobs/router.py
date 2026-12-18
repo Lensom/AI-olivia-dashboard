@@ -29,7 +29,7 @@ from app.jobs.sources import DESCRIPTION_LIMIT, SourceError, fetch_all, job_role
 from app.jobs.sponsors import fetch_registers, sponsor_for
 from app.llm.client import LLMClient
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("olivia.jobs")
 
 router = APIRouter(prefix="/life/jobs", tags=["jobs"])
 
@@ -594,9 +594,14 @@ async def daily_run(
 
     people = await run_in_threadpool(using, db, people_with_cv)
     if not people:
+        logger.info("Daily jobs run: nobody has a CV, nothing to do")
         return {"people": 0}
     found, statuses = await run_in_threadpool(fetch_all)
+    for s in statuses:
+        if not s.ok or s.error:
+            logger.warning("Daily jobs run: %s: %s", s.source, s.error or "failed")
     if not any(s.ok for s in statuses):
+        logger.error("Daily jobs run: no job site answered")
         return {"people": len(people), "error": "no job site answered"}
     registers, register_statuses = await run_in_threadpool(fetch_registers)
     assessed = 0
@@ -605,9 +610,12 @@ async def daily_run(
         while llm is not None and time.monotonic() - started < _CRON_BUDGET_SECONDS:
             try:
                 done = await _assess_next(db, user_id, llm, lang if lang in ("en", "uk") else "en", False)
-            except HTTPException:  # quota spent or the AI unreachable: the page carries on later
+            except HTTPException as exc:  # quota spent or the AI unreachable: the page carries on later
+                logger.warning("Daily jobs run: assessing stopped: %s", exc.detail)
                 break
             if not done:
                 break
             assessed += done
-    return {"people": len(people), "found": len(found), "assessed": assessed, "seconds": round(time.monotonic() - started)}
+    result = {"people": len(people), "found": len(found), "assessed": assessed, "seconds": round(time.monotonic() - started)}
+    logger.info("Daily jobs run: %s", result)
+    return result

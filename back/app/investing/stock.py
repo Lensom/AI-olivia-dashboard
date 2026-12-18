@@ -22,6 +22,7 @@ from urllib.request import OpenerDirector, HTTPCookieProcessor, Request, build_o
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
 
+from app.logs import source_failed
 from app.auth.router import get_current_user
 from app.auth.schemas import UserResponse
 from app.investing.router import _BROWSER_UA
@@ -235,9 +236,11 @@ class _YahooSession:
                 return result[0] if result else None
             except HTTPError as exc:
                 if exc.code not in (401, 403) or attempt:
+                    source_failed("Yahoo stock summary", exc)
                     return None
                 self._reset()
-            except (URLError, TimeoutError, json.JSONDecodeError, KeyError, IndexError, TypeError):
+            except (URLError, TimeoutError, json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+                source_failed("Yahoo stock summary", exc)
                 return None
         return None
 
@@ -278,7 +281,8 @@ def _fetch_financials(ticker: str) -> tuple[Financials, Financials] | None:
         with build_opener().open(Request(url, headers={"User-Agent": _BROWSER_UA}), timeout=10) as response:
             data = json.loads(response.read().decode("utf-8"))
         parsed = _parse_financials(data["timeseries"]["result"] or [])
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, KeyError, TypeError):
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        source_failed("Yahoo financials", exc)
         parsed = None
     _financials_cache[ticker] = (parsed, now)
     return parsed

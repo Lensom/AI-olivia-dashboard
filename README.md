@@ -334,6 +334,7 @@ All endpoints are under the `/api` prefix (e.g. `/api/investing/holdings`); the 
 | Market data | `GET /investing/quotes`, `/profiles`, `/fundamentals` (all `?tickers=`), `GET /investing/benchmark?symbol=SPY`, `GET /investing/rates`, `GET/PUT /investing/metrics` |
 | Cinematography | `GET/PUT /cinema`, `GET /cinema/search?q=&kind=`, `GET /cinema/details?media=&tmdb_id=`, `GET /cinema/match?title=&year=&kind=`, `POST /cinema/match-many`, `POST /cinema/imdb-ratings`, `POST /cinema/import` |
 | Library | `GET/PUT /library`, `GET /library/search?q=&kind=`, `GET /library/details?source=&source_id=`, `POST /library/match-many`, `POST /library/import`, `POST /library/wikidata`, `POST /library/series?lang=`, `GET/POST /library/ai?lang=` |
+| Home | `GET /home/summary?year=` (the section cards’ numbers) |
 | Tasks | `GET/PUT /tasks` |
 | Games | `GET/PUT /games` |
 | Career | `GET/PUT /life/career`, `POST /life/career/applications`, `POST /life/career/sponsors` |
@@ -358,11 +359,12 @@ All endpoints are under the `/api` prefix (e.g. `/api/investing/holdings`); the 
 
 ## Development notes
 
-- **Lint and type checks:** `npm run lint` and `npx tsc --noEmit` from `front/`.
+- **Lint, type checks and tests:** `npm run lint`, `npx tsc --noEmit` and `npm test` (Vitest) from `front/`.
 - **Next.js version:** this project uses Next.js 16, which differs from older versions. See `front/AGENTS.md` and the bundled docs in `front/node_modules/next/dist/docs/`.
 - **Auto-reload on Windows:** `uvicorn --reload` sometimes misses file changes. If a new endpoint returns 404, restart the server.
 - **Cinema extras:** *Coming up* lists new seasons and episodes of series you watch, premieres on your watchlist and new films of franchises you've started (TMDB dates, refreshed daily). *Year in film* sums up a year by the year you watched: count, hours, best five, discovery and letdown against IMDb, genre and director of the year, every poster. *People* ranks directors and actors by your scores and lists their films you haven't seen (`POST /cinema/people`, cached a week). Marking something watched without a score asks "How was it?" with a score and an optional sentence.
 - **Shared cache:** slow public answers (book series from Wikidata, film collections from TMDB) are kept in the `api_cache` table (`back/app/cache.py`) behind the in-memory caches, so a restart or a new Vercel instance doesn't pay the wait again. It never holds anyone's own data.
 - **Saving:** most sections are one document per account, saved whole on every change (`back/app/documents.py`, `front/src/lib/use-saved-doc.ts`). A save made from a version older than the saved one gets `409` and the reload banner. If a page's data failed to load, nothing is saved from it (it would replace the saved list with an empty one): the page says so and asks for a reload.
 - **Investing data** is loaded on the home page and `/investing` pages only (or when the search opens); Cinema, Library and Life pages skip it.
+- **Logs:** the app writes its own lines under `olivia.*` to stderr (Vercel's runtime logs): requests slower than 3 s (`olivia.slow`), outside sources that failed and why, once a minute per source (`olivia.sources`, e.g. `Yahoo quotes failed: timed out`), and each daily jobs run's outcome (`olivia.jobs`).
 - **Login limits:** 5 failed logins per email and 30 per address within 15 minutes, then `429` until the window ends (`back/app/auth/limits.py`). Counts are kept in Postgres, as hashes.

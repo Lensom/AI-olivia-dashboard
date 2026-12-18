@@ -14,6 +14,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
+from app.logs import source_failed
 from app.investing.schemas import InvestingTickerProfile
 from app.investing.common import _date_to_iso, _parse_num
 
@@ -65,7 +66,8 @@ def _fetch_fx_rate_to_usd(currency: str, trade_date: str) -> float | None:
         try:
             with urlopen(req, timeout=6) as response:
                 payload = json.loads(response.read().decode("utf-8"))
-        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError):
+        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+            source_failed("Frankfurter FX", exc)
             continue
         rates = payload.get("rates", {})
         rate = rates.get("USD")
@@ -102,7 +104,8 @@ def _fetch_stooq_price(ticker: str) -> float | None:
     try:
         with urlopen(req, timeout=6) as response:
             raw = response.read().decode("utf-8", "ignore").strip()
-    except (HTTPError, URLError, TimeoutError):
+    except (HTTPError, URLError, TimeoutError) as exc:
+        source_failed("Stooq quotes", exc)
         return None
     if not raw:
         return None
@@ -159,7 +162,8 @@ def _fetch_yahoo_chart_quote(ticker: str) -> dict | None:
         with urlopen(req, timeout=8) as response:
             payload = json.loads(response.read().decode("utf-8"))
         meta = payload["chart"]["result"][0]["meta"]
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, KeyError, IndexError, TypeError):
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+        source_failed("Yahoo quotes", exc)
         return None
     price = meta.get("regularMarketPrice")
     if not isinstance(price, (int, float)):
@@ -177,7 +181,8 @@ def _quote_rows(tickers: list[str], src: Any = None) -> dict[str, dict]:
     if src is not None:
         try:
             rows = src.quotes(tickers)
-        except Exception:  # broker unreachable: Yahoo for everything
+        except Exception as exc:  # broker unreachable: Yahoo for everything
+            source_failed("Freedom24 quotes", exc)
             rows = {}
     rest = [t for t in tickers if t not in rows]
     if rest:
@@ -246,7 +251,8 @@ def _fetch_coingecko_crypto_quotes(tickers: list[str]) -> tuple[dict[str, float]
     try:
         with urlopen(url, timeout=12) as response:
             payload = json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError):
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+        source_failed("CoinGecko prices", exc)
         return prices, day_pct
     if not isinstance(payload, dict):
         return prices, day_pct
@@ -298,7 +304,8 @@ def _fetch_finviz_fundamentals(ticker: str) -> tuple[float | None, float | None]
     try:
         with urlopen(req, timeout=7) as response:
             html = response.read().decode("utf-8", "ignore")
-    except (HTTPError, URLError, TimeoutError):
+    except (HTTPError, URLError, TimeoutError) as exc:
+        source_failed("Finviz fundamentals", exc)
         _fundamentals_cache[ticker] = (None, None, now)
         return None, None
 
@@ -336,7 +343,8 @@ def _fetch_finviz_profile(ticker: str) -> InvestingTickerProfile | None:
     try:
         with urlopen(req, timeout=7) as response:
             html = response.read().decode("utf-8", "ignore")
-    except (HTTPError, URLError, TimeoutError):
+    except (HTTPError, URLError, TimeoutError) as exc:
+        source_failed("Finviz profiles", exc)
         _profile_cache[ticker] = (None, now)
         return None
 

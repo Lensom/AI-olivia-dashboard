@@ -42,7 +42,7 @@ jobs:
       - run: python -m unittest discover -s tests
 
   front:
-    name: Frontend typecheck, lint, build
+    name: Frontend typecheck, lint, tests, build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -57,4 +57,5 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run lint
+      - run: npm test
       - run: npm run build

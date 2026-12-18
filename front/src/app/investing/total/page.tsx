@@ -1,19 +1,27 @@
 "use client";
 
-import { AlertIcon, inlineIcon } from "@/components/layout/icons";
+/*
+ * Investing → Total: net worth in one number, from live stocks and crypto plus accounts typed in any currency,
+ * recorded once a month. The cards live in features/investing/total/, the sums in total-stats.ts; this page loads
+ * and saves the document and holds the headline and toolbar.
+ */
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MonthlyTotalChart, type MonthlyTotalPoint } from "@/features/investing/charts/monthly-total-chart";
-import { CollapsibleCard } from "@/features/investing/dashboard/widgets";
 import { parseCryptoAmount } from "@/features/investing/crypto-format";
 import { formatUsd, parseUsd } from "@/features/investing/format";
-import { accountUsd, totalSums, type TotalAccount, type TotalCategory, type TotalSource } from "@/features/investing/total-stats";
+import { AccountsCard } from "@/features/investing/total/accounts";
+import { ExpensesCard } from "@/features/investing/total/expenses";
+import { HistoryCard } from "@/features/investing/total/history";
+import { MixCard } from "@/features/investing/total/mix";
+import { RatesCard } from "@/features/investing/total/rates";
+import { card, freshStart, newId, signedPct, signedUsd, tone, useMonthLabel, type TotalData } from "@/features/investing/total/shared";
+import { accountUsd, comparisonMonths, recordableMonths, totalSums } from "@/features/investing/total-stats";
 import {
   investingMetaBadge,
   investingPageStack,
   investingPrimarySaveActive,
   investingPrimarySaveDisabled,
-  investingTableScrollWrap,
   investingToolbarBtn,
   scrollRow,
 } from "@/features/investing/ui/investing-classes";
@@ -24,86 +32,6 @@ import { useBroker } from "@/state/broker-store";
 import { useCrypto } from "@/state/crypto-store";
 import { useInvesting } from "@/state/investing-store";
 
-// ---- Types (mirror back/app/investing/schemas.py) ----
-
-type Category = TotalCategory;
-type Source = TotalSource;
-type Account = TotalAccount;
-type Month = { id: string; month: string; total_usd: number; breakdown: Record<string, number> };
-/** Spent by year: a figure you type in, in hryvnias. */
-type ExpenseYear = { id: string; year: number; amount_uah: number };
-type TotalData = {
-  accounts: Account[];
-  expenses: ExpenseYear[];
-  goals: Record<string, number>;
-  months: Month[];
-  rate_overrides: Record<string, number>;
-};
-
-const GROUPS = [
-  { key: "stocks", label: "Stocks", color: "#2a78d6" },
-  { key: "savings", label: "Savings", color: "#1baf7a" },
-  { key: "crypto", label: "Crypto", color: "#eda100" },
-] as const;
-
-const CATEGORY_LABEL: Record<Category, string> = {
-  stocks: "Stocks",
-  savings: "Savings",
-  crypto: "Crypto",
-  owed_to_me: "Owed to me",
-  i_owe: "I owe",
-};
-const CURRENCIES = ["USD", "EUR", "RON", "UAH", "GBP", "PLN"];
-const CURRENCY_SIGN: Record<string, string> = { USD: "$", EUR: "€", UAH: "₴", GBP: "£", RON: "RON", PLN: "zł" };
-
-const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
-
-/**
- * What a new account starts with, until its first Save: Stocks and Crypto live from the app, and an empty
- * savings row to type a bank balance into.
- */
-function freshStart(): TotalData {
-  const acc = (name: string, category: Category, currency: string, source: Source = "manual"): Account => ({
-    id: newId(),
-    name,
-    category,
-    amount: "",
-    currency,
-    source,
-  });
-  return {
-    accounts: [acc("Stocks", "stocks", "USD", "stocks"), acc("Crypto", "crypto", "USD", "crypto"), acc("Savings", "savings", "USD")],
-    goals: { stocks: 70, savings: 20, crypto: 10 },
-    expenses: [],
-    months: [],
-    rate_overrides: {},
-  };
-}
-
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
-const input =
-  "w-full rounded-lg border border-black/10 bg-white/90 px-2 py-1 text-sm text-ink-soft outline-none placeholder:text-faint focus:border-black/20 focus:bg-white";
-
-function formatMonth(ym: string, short: boolean, locale: string): string {
-  const [y, m] = ym.split("-").map(Number);
-  if (!y || !m) return ym;
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(locale, {
-    month: short ? "short" : "long",
-    year: short ? "2-digit" : "numeric",
-    timeZone: "UTC",
-  });
-}
-
-function tone(n: number | null | undefined): string {
-  if (n == null || n === 0) return "text-ink";
-  return n > 0 ? "text-emerald-700" : "text-rose-700";
-}
-/** "₴1,051,133" / "1 051 133 ₴": whole hryvnias unless there are kopecks. */
-const uahFormat = (locale: string) => (n: number) =>
-  new Intl.NumberFormat(locale, { style: "currency", currency: "UAH", currencyDisplay: "narrowSymbol", maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
-const signedUsd = (n: number) => `${n > 0 ? "+" : ""}${formatUsd(n)}`;
-const signedPct = (n: number | null, d = 1) => (n == null || !Number.isFinite(n) ? "—" : `${n > 0 ? "+" : ""}${n.toFixed(d)}%`);
-
 export default function InvestingTotalPage() {
   const { token } = useAuth();
   const { holdings } = useInvesting();
@@ -111,8 +39,7 @@ export default function InvestingTotalPage() {
   const { cashUsd: brokerCashUsd } = useBroker();
   const tr = useT();
   const locale = useLocale();
-  const monthLabel = useCallback((ym: string, short = false) => formatMonth(ym, short, locale), [locale]);
-  const formatUah = useMemo(() => uahFormat(locale), [locale]);
+  const monthLabel = useMonthLabel();
 
   const [data, setData] = useState<TotalData | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
@@ -207,49 +134,12 @@ export default function InvestingTotalPage() {
 
   // ---- History ----
   const months = useMemo(() => [...(data?.months ?? [])].sort((a, b) => a.month.localeCompare(b.month)), [data]);
-  const chart = useMemo<MonthlyTotalPoint[]>(
-    () =>
-      months.map((m, i) => ({
-        key: m.id,
-        label: monthLabel(m.month, true),
-        value: m.total_usd,
-        change: i > 0 ? m.total_usd - months[i - 1]!.total_usd : null,
-      })),
-    [months, monthLabel],
-  );
-  const last = months.filter((m) => m.month < nowMonth).at(-1) ?? null;
-  const lastDec = months.filter((m) => m.month <= `${Number(nowMonth.slice(0, 4)) - 1}-12`).at(-1) ?? null;
-  const yearAgo = months.filter((m) => m.month <= `${Number(nowMonth.slice(0, 4)) - 1}-${nowMonth.slice(5)}`).at(-1) ?? null;
-  // Months you can record: this one, plus any skipped since the last recorded month (up to 3 back),
-  // so a month missed or deleted after it ended can still be recorded.
-  const recordable = useMemo(() => {
-    const shift = (ym: string, by: number) => {
-      const [y, m] = ym.split("-").map(Number);
-      const d = new Date(Date.UTC(y!, m! - 1 + by, 1));
-      return d.toISOString().slice(0, 7);
-    };
-    const lastRecorded = months.filter((m) => m.month && m.month < nowMonth).at(-1)?.month ?? null;
-    const out: string[] = [];
-    for (let i = 3; i >= 1; i--) {
-      const ym = shift(nowMonth, -i);
-      if ((!lastRecorded || ym > lastRecorded) && !months.some((m) => m.month === ym)) out.push(ym);
-    }
-    return [...out, nowMonth];
-  }, [months, nowMonth]);
+  const { last, lastDec, yearAgo } = comparisonMonths(months, nowMonth);
+  const recordable = useMemo(() => recordableMonths(months, nowMonth), [months, nowMonth]);
   const [recordPick, setRecordPick] = useState<string | null>(null);
   // Default: the earliest skipped month, else this one.
   const recordTarget = recordPick && recordable.includes(recordPick) ? recordPick : recordable[0]!;
   const targetRecorded = months.find((m) => m.month === recordTarget);
-
-  const yearEnds = useMemo(() => {
-    const byYear = new Map<string, Month>();
-    for (const m of months) byYear.set(m.month.slice(0, 4), m); // last month of each year wins
-    const list = [...byYear.entries()].map(([year, m]) => ({ year, m }));
-    return list.map((row, i) => {
-      const prev = list[i - 1]?.m.total_usd;
-      return { ...row, change: prev != null ? row.m.total_usd - prev : null, changePct: prev ? ((row.m.total_usd - prev) / prev) * 100 : null };
-    });
-  }, [months]);
 
   function recordMonth() {
     edit((d) => ({
@@ -274,10 +164,6 @@ export default function InvestingTotalPage() {
     );
   }
 
-  const goalsSum = GROUPS.reduce((a, g) => a + (data.goals[g.key] ?? 0), 0);
-  const underweight = [...GROUPS]
-    .map((g) => ({ g, gap: (data.goals[g.key] ?? 0) - (sums.assets > 0 ? (sums.by[g.key]! / sums.assets) * 100 : 0) }))
-    .sort((a, b) => b.gap - a.gap)[0];
   const usedCurrencies = [...new Set(rows.filter((r) => !r.live).map((r) => r.a.currency.trim().toUpperCase() || "USD"))].filter(
     (c) => c !== "USD",
   );
@@ -397,468 +283,15 @@ export default function InvestingTotalPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*]:min-w-0">
-        {/* Accounts */}
-        <CollapsibleCard
-          id="total-accounts"
-          title="Accounts"
-          right={
-            mode === "edit" ? (
-              <button
-                type="button"
-                onClick={() =>
-                  edit((d) => ({
-                    ...d,
-                    accounts: [...d.accounts, { id: newId(), name: "", category: "savings", amount: "", currency: "USD", source: "manual" }],
-                  }))
-                }
-                className={investingToolbarBtn}
-              >
-                {tr("Add account")}
-              </button>
-            ) : null
-          }
-        >
-          <div className={`${investingTableScrollWrap} mt-3`}>
-            <table className={`stack-table w-full ${mode === "edit" ? "min-w-[720px]" : "min-w-[520px]"} border-collapse text-left text-sm`}>
-              <thead className="bg-sunken text-xs text-subtle">
-                <tr>
-                  <th className="px-3 py-2 font-medium">{tr("Account")}</th>
-                  <th className="px-3 py-2 font-medium">{tr("Group")}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr("Amount")}</th>
-                  <th className="px-3 py-2 text-right font-medium">USD</th>
-                  {mode === "view" ? <th className="px-3 py-2 text-right font-medium">{tr("Share")}</th> : <th className="px-3 py-2" />}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ a, usd, live, missingRate }) => {
-                  const isDebt = a.category === "owed_to_me" || a.category === "i_owe";
-                  if (mode === "edit") {
-                    return (
-                      <tr key={a.id} className="border-t border-black/5 align-top">
-                        <td className="px-2 py-2">
-                          <input
-                            value={a.name}
-                            onChange={(e) => edit((d) => ({ ...d, accounts: d.accounts.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)) }))}
-                            className={input}
-                            placeholder={tr("ING, Cash…")}
-                          />
-                        </td>
-                        <td className="px-2 py-2">
-                          <select
-                            value={a.category}
-                            onChange={(e) =>
-                              edit((d) => ({ ...d, accounts: d.accounts.map((x) => (x.id === a.id ? { ...x, category: e.target.value as Category } : x)) }))
-                            }
-                            className={input}
-                          >
-                            {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => (
-                              <option key={c} value={c}>
-                                {tr(CATEGORY_LABEL[c])}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-2 py-2">
-                          <div className="flex gap-1.5">
-                            <select
-                              value={a.source}
-                              onChange={(e) =>
-                                edit((d) => ({ ...d, accounts: d.accounts.map((x) => (x.id === a.id ? { ...x, source: e.target.value as Source } : x)) }))
-                              }
-                              className={`${input} w-[118px]`}
-                              aria-label={tr("Source")}
-                            >
-                              <option value="manual">{tr("Typed")}</option>
-                              <option value="stocks">{tr("Live: Stocks")}</option>
-                              <option value="crypto">{tr("Live: Crypto")}</option>
-                            </select>
-                            {a.source === "manual" ? (
-                              <>
-                                <input
-                                  value={a.amount}
-                                  onChange={(e) => edit((d) => ({ ...d, accounts: d.accounts.map((x) => (x.id === a.id ? { ...x, amount: e.target.value } : x)) }))}
-                                  className={`${input} w-[110px] text-right tabular-nums`}
-                                  inputMode="decimal"
-                                  placeholder="0"
-                                />
-                                <select
-                                  value={a.currency}
-                                  onChange={(e) => edit((d) => ({ ...d, accounts: d.accounts.map((x) => (x.id === a.id ? { ...x, currency: e.target.value } : x)) }))}
-                                  className={`${input} w-[78px]`}
-                                  aria-label={tr("Currency")}
-                                >
-                                  {[...new Set([...CURRENCIES, a.currency])].map((c) => (
-                                    <option key={c} value={c}>
-                                      {c}
-                                    </option>
-                                  ))}
-                                </select>
-                              </>
-                            ) : null}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-muted">{formatUsd(usd)}</td>
-                        <td className="px-2 py-2 text-right">
-                          <button
-                            type="button"
-                            onClick={() => edit((d) => ({ ...d, accounts: d.accounts.filter((x) => x.id !== a.id) }))}
-                            className={investingToolbarBtn}
-                          >
-                            {tr("Delete")}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  }
-                  return (
-                    <tr key={a.id} className="border-t border-black/5 hover:bg-surface">
-                      <td className="px-3 py-2.5 font-medium text-ink">
-                        {a.name || "—"}
-                        {live ? <span className="ml-1.5 rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">{tr("LIVE")}</span> : null}
-                      </td>
-                      <td className="px-3 py-2.5 text-xs text-muted">{tr(CATEGORY_LABEL[a.category])}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-ink-2">
-                        {live ? (
-                          <Link href={a.source === "stocks" ? "/investing/holdings" : "/investing/crypto"} className="text-xs underline decoration-black/15 underline-offset-2">
-                            {tr("from {where}", { where: tr(a.source === "stocks" ? (brokerCashUsd > 0 ? "Portfolio + cash" : "Portfolio") : "Crypto") })}
-                          </Link>
-                        ) : (
-                          `${parseCryptoAmount(a.amount).toLocaleString(locale, { maximumFractionDigits: 2 })} ${CURRENCY_SIGN[a.currency] ?? a.currency}`
-                        )}
-                      </td>
-                      <td className={`whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums ${a.category === "i_owe" && usd > 0 ? "text-rose-700" : "text-ink"}`}>
-                        {missingRate ? <span title={tr("No rate for this currency — add an override")}><AlertIcon className={`${inlineIcon} mr-1`} />{tr("no rate")}</span> : `${a.category === "i_owe" && usd > 0 ? "−" : ""}${formatUsd(usd)}`}
-                      </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-muted">
-                        {isDebt || sums.assets <= 0 ? "—" : `${((usd / sums.assets) * 100).toFixed(1)}%`}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 border-black/15 bg-background font-semibold text-ink">
-                  <td className="px-3 py-2" colSpan={3}>
-                    {tr("Net worth")}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatUsd(sums.net)}</td>
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <p className="mt-2 text-[11px] text-subtle">
-            {tr("Net worth = stocks + savings + crypto + owed to me − I owe. Shares are of assets (debts excluded).")}
-          </p>
-        </CollapsibleCard>
-
+        <AccountsCard mode={mode} rows={rows} sums={sums} brokerCashUsd={brokerCashUsd} edit={edit} />
         <div className="space-y-4">
-          {/* Allocation vs goal */}
-          <CollapsibleCard id="total-mix" title="Mix vs goal">
-            <div className="mt-3 space-y-3">
-              {GROUPS.map((g) => {
-                const pct = sums.assets > 0 ? (sums.by[g.key]! / sums.assets) * 100 : 0;
-                const goal = data.goals[g.key] ?? 0;
-                return (
-                  <div key={g.key}>
-                    <div className="flex items-baseline justify-between gap-2 text-sm">
-                      <span className="inline-flex items-center gap-1.5 text-ink-soft">
-                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.color }} />
-                        {tr(g.label)}
-                      </span>
-                      <span className="text-xs tabular-nums text-muted">
-                        <span className="font-semibold text-ink">{pct.toFixed(1)}%</span> · {formatUsd(sums.by[g.key]!)} ·{" "}
-                        {mode === "edit" ? (
-                          <input
-                            value={String(goal)}
-                            onChange={(e) => edit((d) => ({ ...d, goals: { ...d.goals, [g.key]: Number(e.target.value.replace(",", ".")) || 0 } }))}
-                            className="w-12 rounded border border-black/10 px-1 text-right"
-                            inputMode="decimal"
-                            aria-label={tr("{group} goal %", { group: tr(g.label) })}
-                          />
-                        ) : (
-                          goal
-                        )}
-                        % {tr("goal")}
-                      </span>
-                    </div>
-                    <div className="relative mt-1 h-2 rounded-full bg-black/5">
-                      <div className="h-2 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: g.color }} />
-                      <div className="absolute -top-1 h-4 w-0.5 bg-ink" style={{ left: `${Math.min(100, goal)}%` }} title={tr("Goal {v}%", { v: goal })} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {Math.abs(goalsSum - 100) > 0.5 ? (
-              <p className="mt-3 text-xs text-amber-800"><AlertIcon className={`${inlineIcon} mr-1`} />{tr("Goals add up to {v}%, not 100%.", { v: goalsSum })}</p>
-            ) : underweight && underweight.gap > 1 ? (
-              <p className="mt-3 text-xs text-ink-2">
-                {tr("Furthest below goal: {group} by {pp} pp — reaching {goal}% would take about {v} more at today’s total.", {
-                  group: tr(underweight.g.label),
-                  pp: underweight.gap.toFixed(1),
-                  goal: data.goals[underweight.g.key] ?? 0,
-                  v: formatUsd(Math.max(0, ((data.goals[underweight.g.key] ?? 0) / 100) * sums.assets - sums.by[underweight.g.key]!)),
-                })}
-              </p>
-            ) : (
-              <p className="mt-3 text-xs text-emerald-800">✓ {tr("Within 1 pp of every goal.")}</p>
-            )}
-          </CollapsibleCard>
-
-          {/* Rates */}
-          <CollapsibleCard
-            id="total-rates"
-            title="Exchange rates"
-            hint={
-              <>
-                {rates?.date ? tr("Official NBU rates for {date}.", { date: rates.date }) : tr("Official NBU rates.")}{" "}
-                {tr("Override one only if you need a different rate.")}
-              </>
-            }
-          >
-            <table className="mt-3 w-full text-sm tabular-nums">
-              <tbody>
-                {usedCurrencies.map((c) => {
-                  const official = rates?.to_usd[c];
-                  const override = data.rate_overrides[c];
-                  const used = override ?? official;
-                  return (
-                    <tr key={c} className="border-t border-black/5">
-                      <td className="py-1.5 font-medium text-ink">{c}</td>
-                      <td className="py-1.5 text-right text-ink-2">
-                        {used ? (used >= 1 ? `1 ${c} = $${used.toFixed(4)}` : `$1 = ${(1 / used).toFixed(2)} ${c}`) : "—"}
-                        {override != null ? <span className="ml-1 text-[11px] text-amber-700">{tr("override")}</span> : null}
-                      </td>
-                      {mode === "edit" ? (
-                        <td className="py-1.5 pl-2 text-right">
-                          <input
-                            value={override != null ? String(override) : ""}
-                            onChange={(e) => {
-                              const v = Number(e.target.value.replace(",", "."));
-                              edit((d) => {
-                                const next = { ...d.rate_overrides };
-                                if (e.target.value.trim() && v > 0) next[c] = v;
-                                else delete next[c];
-                                return { ...d, rate_overrides: next };
-                              });
-                            }}
-                            className="w-28 rounded border border-black/10 px-1.5 py-0.5 text-right text-xs"
-                            placeholder={official ? official.toFixed(4) : tr("USD per 1")}
-                            aria-label={tr("{c} override, USD per 1", { c })}
-                          />
-                        </td>
-                      ) : null}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {mode === "edit" ? <p className="mt-2 text-[11px] text-subtle">{tr("Override = USD per 1 unit. Leave empty to use NBU.")}</p> : null}
-          </CollapsibleCard>
-
-          {/* Spent by year: figures typed in by hand, one row a year. */}
-          <CollapsibleCard
-            id="total-expenses"
-            title="Spent by year"
-            hint={mode === "edit" ? tr("Type what you spent in each year, in hryvnias. Save to keep it.") : tr("Switch to Edit to add a year or change a figure.")}
-            right={
-              mode === "edit" ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    edit((d) => {
-                      const latest = d.expenses.reduce((y, e) => Math.max(y, e.year), 0);
-                      return { ...d, expenses: [...d.expenses, { id: newId(), year: latest ? latest + 1 : Number(nowMonth.slice(0, 4)), amount_uah: 0 }] };
-                    })
-                  }
-                  className={investingToolbarBtn}
-                >
-                  {tr("Add year")}
-                </button>
-              ) : null
-            }
-          >
-            {data.expenses.length === 0 ? (
-              <p className="mt-4 text-sm text-subtle">{tr("No years yet — switch to Edit and press Add year.")}</p>
-            ) : (
-              <div className={`${investingTableScrollWrap} mt-4`}>
-                <table className="w-full border-collapse text-left text-sm tabular-nums">
-                  <thead className="bg-sunken text-xs text-subtle">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">{tr("Year")}</th>
-                      <th className="px-3 py-2 text-right font-medium">{tr("Spent")}</th>
-                      {mode === "edit" ? <th className="px-3 py-2" /> : null}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(mode === "edit" ? data.expenses : [...data.expenses].sort((a, b) => a.year - b.year)).map((e) => (
-                      <tr key={e.id} className="border-t border-black/5">
-                        <td className="px-3 py-2 font-medium text-ink">
-                          {mode === "edit" ? (
-                            <input
-                              type="number"
-                              min={1900}
-                              max={2200}
-                              value={e.year || ""}
-                              onChange={(ev) => edit((d) => ({ ...d, expenses: d.expenses.map((x) => (x.id === e.id ? { ...x, year: Number(ev.target.value) || 0 } : x)) }))}
-                              aria-label={tr("Year")}
-                              className={`${input} w-[100px]`}
-                            />
-                          ) : (
-                            e.year
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right text-ink">
-                          {mode === "edit" ? (
-                            <input
-                              defaultValue={e.amount_uah ? String(e.amount_uah) : ""}
-                              onChange={(ev) =>
-                                edit((d) => ({ ...d, expenses: d.expenses.map((x) => (x.id === e.id ? { ...x, amount_uah: Math.max(0, parseCryptoAmount(ev.target.value)) } : x)) }))
-                              }
-                              placeholder="0"
-                              inputMode="decimal"
-                              aria-label={tr("Spent in {year}", { year: e.year })}
-                              className={`${input} ml-auto w-[150px] text-right`}
-                            />
-                          ) : (
-                            formatUah(e.amount_uah)
-                          )}
-                        </td>
-                        {mode === "edit" ? (
-                          <td className="px-2 py-2 text-right">
-                            <button type="button" onClick={() => edit((d) => ({ ...d, expenses: d.expenses.filter((x) => x.id !== e.id) }))} className={investingToolbarBtn}>
-                              {tr("Delete")}
-                            </button>
-                          </td>
-                        ) : null}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {mode === "edit" && new Set(data.expenses.map((e) => e.year)).size < data.expenses.length ? (
-              <p className="mt-2 text-xs text-rose-700">{tr("A year appears twice: only the last row of it is kept when you save.")}</p>
-            ) : null}
-          </CollapsibleCard>
+          <MixCard mode={mode} data={data} sums={sums} edit={edit} />
+          <RatesCard mode={mode} data={data} rates={rates} usedCurrencies={usedCurrencies} edit={edit} />
+          <ExpensesCard mode={mode} data={data} nowMonth={nowMonth} edit={edit} />
         </div>
       </section>
 
-      {/* History */}
-      <CollapsibleCard
-        id="total-history"
-        title="Net worth by month"
-        hint={tr("Use “Record {month}” once a month; it stores today’s net worth with its breakdown.", { month: monthLabel(nowMonth) })}
-        right={
-          mode === "edit" ? (
-            <button
-              type="button"
-              onClick={() => edit((d) => ({ ...d, months: [...d.months, { id: newId(), month: "", total_usd: 0, breakdown: {} }] }))}
-              className={investingToolbarBtn}
-            >
-              {tr("Add month")}
-            </button>
-          ) : null
-        }
-      >
-        {chart.length > 0 ? (
-          <div className="mt-3">
-            <MonthlyTotalChart data={chart} />
-          </div>
-        ) : (
-          <p className="mt-4 text-sm text-subtle">{tr("No months yet — press Record to add this month.")}</p>
-        )}
-
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
-          <div className={`${investingTableScrollWrap} max-h-[420px] overflow-y-auto`}>
-            <table className={`${mode === "edit" ? "stack-table" : ""} w-full border-collapse text-left text-sm tabular-nums sm:min-w-[460px]`}>
-              <thead className="sticky top-0 bg-sunken text-xs text-subtle">
-                <tr>
-                  <th className="px-3 py-2 font-medium">{tr("Month")}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr("Total")}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr("Change")}</th>
-                  <th className="px-3 py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {(mode === "edit" ? data.months : [...months].reverse()).map((m) => {
-                  const idx = months.findIndex((x) => x.id === m.id);
-                  const prev = idx > 0 ? months[idx - 1] : undefined;
-                  const change = prev ? m.total_usd - prev.total_usd : null;
-                  return (
-                    <tr key={m.id} className="border-t border-black/5">
-                      <td className="px-3 py-2 text-ink">
-                        {mode === "edit" ? (
-                          <input
-                            type="month"
-                            value={m.month}
-                            onChange={(e) => edit((d) => ({ ...d, months: d.months.map((x) => (x.id === m.id ? { ...x, month: e.target.value } : x)) }))}
-                            className={`${input} w-[150px]`}
-                          />
-                        ) : (
-                          <>
-                            {monthLabel(m.month)}
-                            {Object.keys(m.breakdown).length ? <span className="ml-1.5 text-[10px] text-subtle" title={tr("Recorded from the page with a breakdown")}>●</span> : null}
-                          </>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-right text-ink">
-                        {mode === "edit" ? (
-                          <input
-                            value={String(m.total_usd)}
-                            onChange={(e) =>
-                              edit((d) => ({ ...d, months: d.months.map((x) => (x.id === m.id ? { ...x, total_usd: parseCryptoAmount(e.target.value) } : x)) }))
-                            }
-                            className={`${input} w-[120px] text-right`}
-                            inputMode="decimal"
-                          />
-                        ) : (
-                          formatUsd(m.total_usd)
-                        )}
-                      </td>
-                      <td className={`px-3 py-2 text-right ${tone(change)}`}>{change == null ? "—" : signedUsd(change)}</td>
-                      <td className="px-2 py-2 text-right">
-                        {mode === "edit" ? (
-                          <button type="button" onClick={() => edit((d) => ({ ...d, months: d.months.filter((x) => x.id !== m.id) }))} className={investingToolbarBtn}>
-                            {tr("Delete")}
-                          </button>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className={investingTableScrollWrap}>
-            <table className="w-full border-collapse text-left text-sm tabular-nums">
-              <thead className="bg-sunken text-xs text-subtle">
-                <tr>
-                  <th className="px-3 py-2 font-medium">{tr("Year")}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr("Year-end")}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr("Change")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {yearEnds.map((y) => (
-                  <tr key={y.year} className="border-t border-black/5">
-                    <td className="px-3 py-2 font-medium text-ink">
-                      {y.year}
-                      {y.m.month.slice(5) !== "12" ? <span className="ml-1 text-[11px] font-normal text-subtle">({tr("to {month}", { month: monthLabel(y.m.month, true) })})</span> : null}
-                    </td>
-                    <td className="px-3 py-2 text-right text-ink">{formatUsd(y.m.total_usd)}</td>
-                    <td className={`px-3 py-2 text-right ${tone(y.change)}`}>
-                      {y.change == null ? "—" : `${signedUsd(y.change)} (${signedPct(y.changePct)})`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </CollapsibleCard>
+      <HistoryCard mode={mode} data={data} months={months} nowMonth={nowMonth} edit={edit} />
     </div>
   );
 }

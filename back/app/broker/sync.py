@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 from collections.abc import Callable
 
+from app.logs import source_failed
 from app.broker.freedom24 import Freedom24ReadOnly
 from app.investing.router import _fetch_fx_rate_to_usd, _to_trade_currency
 
@@ -319,8 +320,8 @@ class Freedom24Source:
         try:
             _CORP_FILE.parent.mkdir(parents=True, exist_ok=True)
             _CORP_FILE.write_text(json.dumps(data), encoding="utf-8")
-        except OSError:
-            pass
+        except OSError as exc:  # a read-only disk: the digest is downloaded again next time
+            source_failed("Freedom24 corporate actions cache", exc)
         return data
 
     def benchmark_yearly(self, symbol: str = "SPY") -> dict[str, float]:

@@ -19,12 +19,12 @@ Windows machine; PowerShell is the primary shell. Use the venv's Python, not the
 | Backend tests (all) | `cd back; .venv\Scripts\python -m unittest discover -s tests` |
 | One test module | `cd back; .venv\Scripts\python -m unittest tests.test_purchases` |
 | Run API | `cd back; .venv\Scripts\uvicorn app.main:app --reload` (http://localhost:8000/api/health, /docs) |
-| Frontend checks | `cd front; npx tsc --noEmit; npm run lint` |
+| Frontend checks | `cd front; npx tsc --noEmit; npm run lint; npm test` |
 | Frontend build | `cd front; npm run build` |
 | Run front | `cd front; npm run dev` (http://localhost:3000) |
 
 CI (`.github/workflows/ci.yml`) runs exactly these: backend unittest against a real Postgres 16, then frontend
-`tsc`, `lint`, `build`. Before saying a change is done, run the checks for the side you touched.
+`tsc`, `lint`, `test` (Vitest), `build`. Before saying a change is done, run the checks for the side you touched.
 
 `uvicorn --reload` on Windows sometimes misses changes: a new endpoint answering 404 usually means "restart it".
 

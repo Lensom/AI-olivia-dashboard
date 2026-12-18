@@ -93,3 +93,12 @@ export const hostOf = (url: string) => {
     return url;
   }
 };
+
+/** How many items there are, done and underway, for the bars and counters. */
+export const countOf = (items: Item[]) => ({
+  total: items.length,
+  done: items.filter((i) => i.status === "done").length,
+  progress: items.filter((i) => i.status === "in_progress").length,
+});
+/** An area's items across its groups. */
+export const itemsOf = (s: Section) => s.groups.flatMap((g) => g.items);

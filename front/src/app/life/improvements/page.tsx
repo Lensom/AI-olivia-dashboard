@@ -1,44 +1,34 @@
 "use client";
 
-import { AlertIcon, ChevronIcon, inlineIcon, PencilIcon, StarIcon } from "@/components/layout/icons";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronIcon, inlineIcon, PencilIcon, StarIcon } from "@/components/layout/icons";
+import { Suspense, useMemo, useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import {
   SORTS,
+  countOf,
+  itemsOf,
   STATUSES,
   emptyItem,
-  hostOf,
   nextStatus,
-  parseImport,
-  statusMeta,
   type Group,
   type Improvements,
   type Item,
-  type Section,
   type Sort,
   type StatusFilter,
 } from "@/features/life/improvements/types";
-import { isWebLink, newId, norm } from "@/features/life/places/types";
-import { apiFetch } from "@/lib/api";
+import { newId, norm } from "@/features/life/places/types";
+import { useSavedDoc } from "@/lib/use-saved-doc";
 import { ActiveFilters, listSearch, listSortSelect } from "@/features/shared/list-page";
 import { useStoredState, useUrlFilters } from "@/features/shared/url-filters";
 import { useLocale, useT } from "@/lib/i18n";
-import { useAuth } from "@/state/auth-store";
+import { AddInline, ItemRow, RenameField, StackedBar, StatusButton, card, chip, list, smallBtn, splitEmoji, type Editing, type Row } from "@/features/life/improvements/ui";
+import { Editor, ImportDialog } from "@/features/life/improvements/editors";
 
 type ImprovementFilters = { q: string; status: StatusFilter; area: string };
 const NO_IMPROVEMENT_FILTERS: ImprovementFilters = { q: "", status: "all", area: "all" };
 const IMPROVEMENT_URL_KEYS = { q: "q", status: "status", area: "area" };
 
-const field = "min-w-0 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-base outline-none focus:border-black/25 sm:text-sm";
-const list = "overflow-hidden rounded-2xl border border-black/5 bg-white/90 shadow-card";
-const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card";
-const chip = (on: boolean) =>
-  `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-ink bg-ink text-paper" : "border-black/10 bg-white text-ink-2 hover:bg-surface"}`;
-const smallBtn = "rounded px-1.5 py-0.5 text-xs text-subtle hover:bg-sunken hover:text-ink";
 
-type Edit = (change: (d: Improvements) => Improvements) => void;
-type Row = { item: Item; group: Group; section: Section };
-type Editing = { item: Item; sectionId: string; groupId: string; isNew: boolean };
 
 const COLLAPSED_KEY = "olivia.improvements.collapsed.v1";
 const RECENT_DAYS = 30;
@@ -60,313 +50,13 @@ function writeCollapsed(ids: string[]) {
   }
 }
 
-/** Done, in progress and not started as one bar. */
-function StackedBar({ done, progress, total, className = "h-2" }: { done: number; progress: number; total: number; className?: string }) {
-  const pct = (n: number) => (total ? (n / total) * 100 : 0);
-  return (
-    <span className={`flex overflow-hidden rounded-full bg-well ${className}`} aria-hidden>
-      <span className="h-full bg-emerald-500" style={{ width: `${pct(done)}%` }} />
-      <span className="h-full bg-amber-400" style={{ width: `${pct(progress)}%` }} />
-    </span>
-  );
-}
-
-const countOf = (items: Item[]) => ({
-  total: items.length,
-  done: items.filter((i) => i.status === "done").length,
-  progress: items.filter((i) => i.status === "in_progress").length,
-});
-const itemsOf = (s: Section) => s.groups.flatMap((g) => g.items);
-
-/** The status as a circle: empty not started, half yellow underway, green with a tick achieved. A tap moves it on. */
-function StatusButton({ status, name, onClick, small = false }: { status: Item["status"]; name: string; onClick: () => void; small?: boolean }) {
-  const t = useT();
-  const meta = statusMeta(status);
-  const look =
-    status === "done"
-      ? "border-emerald-500 bg-emerald-500 text-white"
-      : status === "in_progress"
-        ? "border-amber-400 bg-[linear-gradient(90deg,#fbbf24_50%,#fff_50%)] text-transparent"
-        : "border-black/20 bg-white text-transparent hover:border-black/40";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={`${t(meta.label)} · ${t("Tap to move on: not started → in progress → done")}`}
-      aria-label={`${name}: ${t(meta.label)}`}
-      className={`flex shrink-0 items-center justify-center rounded-full border-2 font-bold leading-none transition-colors motion-reduce:transition-none ${small ? "h-[18px] w-[18px] text-[10px]" : "mt-px h-[22px] w-[22px] text-[12px]"} ${look}`}
-    >
-      ✓
-    </button>
-  );
-}
-
-/** One habit or goal as a line: status, name with its details after it, then the note and links. Tapping the text edits it. */
-function ItemRow({ row, showGroup, highlighted, onStatus, onFocus, onEdit }: { row: Row; showGroup: boolean; highlighted: boolean; onStatus: () => void; onFocus: () => void; onEdit: () => void }) {
-  const t = useT();
-  const { item } = row;
-  return (
-    <li id={`item-${item.id}`} className={`group flex items-start gap-3 px-4 py-2.5 transition-colors motion-reduce:transition-none ${highlighted ? "bg-sky-50 ring-2 ring-inset ring-sky-300" : "hover:bg-surface"}`}>
-      <StatusButton status={item.status} name={item.name} onClick={onStatus} />
-      <div className="min-w-0 flex-1">
-        <button type="button" onClick={onEdit} title={t("Edit")} className="block w-full text-left text-[15px] leading-snug [overflow-wrap:anywhere]">
-          <span className={`font-semibold ${item.status === "done" ? "text-positive" : "text-ink"}`}>{item.name}</span>
-          {item.details ? <span className="text-subtle"> — {item.details}</span> : null}
-        </button>
-        {item.note || item.links.length || showGroup ? (
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-            {showGroup ? (
-              <span className="text-subtle">
-                {row.group.emoji} {row.group.title}
-              </span>
-            ) : null}
-            {item.note ? <span className="rounded-md bg-background px-1.5 py-0.5 text-muted [overflow-wrap:anywhere]">{item.note}</span> : null}
-            {item.links.map((l) => (
-              <a key={l} href={l} target="_blank" rel="noreferrer" className="rounded-full border border-black/10 px-2 py-0.5 text-[11px] text-ink-2 hover:bg-white">
-                {hostOf(l)} ↗
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <button
-        type="button"
-        onClick={onFocus}
-        aria-pressed={item.focus}
-        aria-label={item.focus ? t("Remove from focus: {name}", { name: item.name }) : t("Focus on: {name}", { name: item.name })}
-        title={item.focus ? t("In focus") : t("Focus on it")}
-        className={`shrink-0 text-base leading-none transition motion-reduce:transition-none ${item.focus ? "text-amber-500" : "text-subtle hover:text-amber-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 [@media(hover:none)]:opacity-100"}`}
-      >
-        <StarIcon on={!!item.focus} className="h-4 w-4" />
-      </button>
-    </li>
-  );
-}
-
-function Editor({ editing, sections, onSave, onDelete, onClose }: { editing: Editing; sections: Section[]; onSave: (e: Editing) => void; onDelete: () => void; onClose: () => void }) {
-  const t = useT();
-  const [draft, setDraft] = useState(editing);
-  const [links, setLinks] = useState(editing.item.links.join("\n"));
-  const first = useRef<HTMLInputElement>(null);
-  const set = (change: Partial<Item>) => setDraft((d) => ({ ...d, item: { ...d.item, ...change } }));
-  const linkList = links.split(/\s+/).map((s) => s.trim()).filter(Boolean);
-  const badLink = linkList.some((l) => !isWebLink(l));
-  const groups = sections.find((s) => s.id === draft.sectionId)?.groups ?? [];
-
-  useEffect(() => {
-    first.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  const label = (text: string, input: React.ReactNode) => (
-    <label className="block space-y-1">
-      <span className="text-xs font-medium text-muted">{text}</span>
-      {input}
-    </label>
-  );
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-label={editing.isNew ? t("Add an item") : t("Edit item")}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!draft.item.name.trim() || badLink || !draft.groupId) return;
-          onSave({ ...draft, item: { ...draft.item, name: draft.item.name.trim(), details: draft.item.details.trim(), links: linkList } });
-        }}
-        className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
-      >
-        <h2 className="text-lg font-semibold text-ink">{editing.isNew ? t("Add an item") : t("Edit item")}</h2>
-        {label(t("Name"), <input ref={first} required maxLength={300} value={draft.item.name} onChange={(e) => set({ name: e.target.value })} className={`${field} w-full`} />)}
-        {label(t("Details"), <textarea maxLength={2000} rows={2} value={draft.item.details} onChange={(e) => set({ details: e.target.value })} className={`${field} w-full`} />)}
-        <div className="grid grid-cols-2 gap-2">
-          {label(
-            t("Area"),
-            <select
-              value={draft.sectionId}
-              onChange={(e) => setDraft((d) => ({ ...d, sectionId: e.target.value, groupId: sections.find((s) => s.id === e.target.value)?.groups[0]?.id ?? "" }))}
-              className={`${field} w-full`}
-            >
-              {sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </select>,
-          )}
-          {label(
-            t("Group"),
-            <select value={draft.groupId} onChange={(e) => setDraft((d) => ({ ...d, groupId: e.target.value }))} className={`${field} w-full`}>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.emoji} {g.title}
-                </option>
-              ))}
-            </select>,
-          )}
-        </div>
-        <div className="space-y-1">
-          <span className="text-xs font-medium text-muted">{t("Status")}</span>
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Status")}>
-            {STATUSES.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                role="radio"
-                aria-checked={draft.item.status === s.value}
-                onClick={() => set({ status: s.value })}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${draft.item.status === s.value ? `${s.pill} ring-2 ring-black/20` : "bg-white text-muted ring-1 ring-black/10"}`}
-              >
-                <span className={`h-2 w-2 rounded-full ${s.dot}`} aria-hidden />
-                {t(s.label)}
-              </button>
-            ))}
-          </div>
-        </div>
-        {label(
-          t("Links (one per line)"),
-          <textarea rows={2} value={links} onChange={(e) => setLinks(e.target.value)} placeholder="https://…" aria-invalid={badLink} className={`${field} w-full ${badLink ? "border-rose-400" : ""}`} />,
-        )}
-        {badLink ? <p className="text-xs text-rose-700">{t("A link must start with http:// or https://")}</p> : null}
-        {label(t("Note"), <textarea maxLength={4000} rows={2} value={draft.item.note} onChange={(e) => set({ note: e.target.value })} placeholder={t("What works, what doesn't, the next step…")} className={`${field} w-full`} />)}
-        <label className="flex items-center gap-2 text-sm text-ink-2">
-          <input type="checkbox" checked={draft.item.focus} onChange={(e) => set({ focus: e.target.checked })} />
-          {t("In focus")}
-        </label>
-        <div className="flex items-center gap-2 pt-1">
-          {editing.isNew ? null : (
-            <button type="button" onClick={onDelete} className="rounded-full px-3 py-1.5 text-sm text-rose-700 hover:bg-rose-50">
-              {t("Delete")}
-            </button>
-          )}
-          <button type="button" onClick={onClose} className="ml-auto rounded-full px-3 py-1.5 text-sm text-muted hover:bg-sunken">
-            {t("Cancel")}
-          </button>
-          <button type="submit" disabled={!draft.item.name.trim() || badLink || !draft.groupId} className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-paper disabled:opacity-40">
-            {t("Save")}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-function ImportDialog({ hasData, onImport, onClose }: { hasData: boolean; onImport: (d: Improvements) => void; onClose: () => void }) {
-  const t = useT();
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const parsed = useMemo(() => {
-    if (!text.trim()) return null;
-    try {
-      return parseImport(text);
-    } catch {
-      return null;
-    }
-  }, [text]);
-  const count = parsed ? parsed.sections.reduce((a, s) => a + itemsOf(s).length, 0) : 0;
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={t("Import from JSON")} className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-5 shadow-2xl">
-        <h2 className="text-lg font-semibold text-ink">{t("Import from JSON")}</h2>
-        <p className="text-xs text-muted">{t("Sections → groups (emoji, title) → items (name, details, status: todo / in_progress / done, links).")}</p>
-        <textarea autoFocus rows={10} value={text} onChange={(e) => (setText(e.target.value), setError(null))} placeholder='{ "sections": [ … ] }' aria-label={t("Import from JSON")} className={`${field} w-full font-mono text-xs`} />
-        {error ? <p className="text-xs text-rose-700">{t(error)}</p> : parsed ? <p className="text-xs text-emerald-800">{t("Ready: {s} areas, {n} items.", { s: parsed.sections.length, n: count })}</p> : null}
-        {hasData ? <p className="text-xs text-amber-800"><AlertIcon className={`${inlineIcon} mr-1`} />{t("This replaces the current list.")}</p> : null}
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-full px-3 py-1.5 text-sm text-muted hover:bg-sunken">
-            {t("Cancel")}
-          </button>
-          <button
-            type="button"
-            disabled={!text.trim()}
-            onClick={() => {
-              try {
-                onImport(parseImport(text));
-              } catch (e) {
-                setError(e instanceof Error ? e.message : "This isn't valid JSON.");
-              }
-            }}
-            className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-paper disabled:opacity-40"
-          >
-            {t("Import")}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** "🍎 Харчування" -> its emoji and title. */
-function splitEmoji(text: string): { emoji: string; title: string } {
-  const m = text.trim().match(/^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s*(.*)$/u);
-  return m ? { emoji: m[1], title: m[2] || text.trim() } : { emoji: "", title: text.trim() };
-}
-
-/** A title in place: Enter saves, Esc or leaving the field cancels. An empty area or group can be deleted here. */
-function RenameField({ value, label, onSave, onCancel, onDelete }: { value: string; label: string; onSave: (v: string) => void; onCancel: () => void; onDelete?: () => void }) {
-  const t = useT();
-  const [text, setText] = useState(value);
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (text.trim()) onSave(text.trim());
-      }}
-      className="flex min-w-0 flex-1 items-center gap-1.5"
-    >
-      <input
-        autoFocus
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && onCancel()}
-        maxLength={170}
-        aria-label={label}
-        className={`${field} min-w-0 flex-1 py-1`}
-      />
-      <button type="submit" disabled={!text.trim()} className="rounded-full bg-ink px-3 py-1 text-xs font-medium text-paper disabled:opacity-40">
-        {t("Save")}
-      </button>
-      <button type="button" onClick={onCancel} className={smallBtn}>
-        {t("Cancel")}
-      </button>
-      {onDelete ? (
-        <button type="button" onClick={onDelete} className="rounded px-1.5 py-0.5 text-xs text-rose-700 hover:bg-rose-50">
-          {t("Delete")}
-        </button>
-      ) : null}
-    </form>
-  );
-}
-
-/** A one-line form: a name, Enter adds it. */
-function AddInline({ placeholder, onAdd }: { placeholder: string; onAdd: (name: string) => void }) {
-  const [name, setName] = useState("");
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!name.trim()) return;
-        onAdd(name.trim());
-        setName("");
-      }}
-      className="flex gap-2"
-    >
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} placeholder={placeholder} aria-label={placeholder} className="min-w-0 flex-1 rounded-full border border-dashed border-black/15 bg-white/70 px-3.5 py-1.5 text-base outline-none focus:border-black/30 sm:text-xs" />
-    </form>
-  );
-}
-
 function ImprovementsPage() {
   const t = useT();
   const locale = useLocale();
-  const { token } = useAuth();
-  const [data, setData] = useState<Improvements>({ sections: [] });
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { doc: data, loaded, error, edit } = useSavedDoc<Improvements>("/life/improvements", { sections: [] }, {
+    read: (d) => ({ sections: d.sections }),
+    loadError: "Could not load your list. Is the backend running?",
+  });
   // Remembered between visits and kept in the address (url-filters.ts).
   const [filters, setFilters] = useUrlFilters("olivia.improvements.filters", NO_IMPROVEMENT_FILTERS, IMPROVEMENT_URL_KEYS);
   const { q: query, status, area: section } = filters;
@@ -380,44 +70,10 @@ function ImprovementsPage() {
   const [renaming, setRenaming] = useState<string | null>(null);
   // Read lazily: this page renders only after login, in the browser.
   const [collapsed, setCollapsed] = useState<string[]>(() => (typeof window === "undefined" ? [] : readCollapsed()));
-  const latest = useRef<Improvements>(data);
 
   const fold = (next: string[]) => {
     setCollapsed(next);
     writeCollapsed(next);
-  };
-
-  useEffect(() => {
-    if (!token) return;
-    let alive = true;
-    apiFetch<Improvements>("/life/improvements", { token })
-      .then((d) => {
-        if (!alive) return;
-        latest.current = { sections: d.sections };
-        setData(latest.current);
-      })
-      .catch(() => alive && setError("Could not load your list. Is the backend running?"))
-      .finally(() => alive && setLoaded(true));
-    return () => {
-      alive = false;
-    };
-  }, [token]);
-
-  /** Applies a change right away and saves it; puts the list back if saving fails. */
-  const edit: Edit = (change) => {
-    const prev = latest.current;
-    const next = change(prev);
-    latest.current = next;
-    setData(next);
-    apiFetch("/life/improvements", { token: token ?? undefined, method: "PUT", body: JSON.stringify(next) })
-      .then(() => setError(null))
-      .catch(() => {
-        if (latest.current === next) {
-          latest.current = prev;
-          setData(prev);
-        }
-        setError("Could not save — the change was undone.");
-      });
   };
 
   const mapItem = (id: string, change: (i: Item) => Item) =>
