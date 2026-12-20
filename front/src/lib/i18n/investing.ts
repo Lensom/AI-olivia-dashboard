@@ -1030,7 +1030,7 @@ export const INVESTING: Record<string, string | string[]> = {
   "{n} new vacancies worth a look since your last visit: a match of {m}% or more, English is enough, relocation not refused.": "Нових вакансій, вартих уваги, з вашого останнього візиту: {n}. Збіг від {m}%, вистачить англійської, релокейт не відкинуто.",
   "{n} new worth a look": "Нових вартих уваги: {n}",
   "Weekly plan": "План",
-  "A Senior Frontend / Product Engineer offer from a sponsor in the Netherlands: the weekly plan, your applications and what to learn.": "Офер Senior Frontend / Product Engineer від компанії-спонсора в Нідерландах: тижневий план, ваші подачі й що вчити.",
+  "A Senior Frontend / Product Engineer offer from a sponsor in the Netherlands: the weekly plan and your applications.": "Офер Senior Frontend / Product Engineer від компанії-спонсора в Нідерландах: тижневий план і ваші подачі.",
   "A weekday (~1.5 hours)": "Будній день (~1,5 години)",
   "Add application": "Додати подачу",
   "All of the roadmap →": "Увесь роудмап →",
@@ -1115,9 +1115,6 @@ export const INVESTING: Record<string, string | string[]> = {
   "{n} left": ["лишився {n}", "лишилось {n}", "лишилось {n}"],
   "Career": "Кар'єра",
   "Could not load your progress. Is the backend running?": "Не вдалося завантажити прогрес. Бекенд запущено?",
-  "The code wasn't recognised. Paste it whole, as “Copy progress code” gave it.": "Код не розпізнано. Вставте його повністю, як його дала кнопка «Скопіювати код прогресу».",
-  "Progress brought over: {n} items.": "Прогрес перенесено, пунктів: {n}.",
-  "Node + AI roadmap before moving to the Netherlands, topic by topic in the order of the weekly plan. Click an item once for “in progress”, twice for “done”, a third time to reset. A coloured border marks must-haves for interviews.": "Роудмап Node + AI до переїзду в Нідерланди, по темах і в порядку тижневого плану. Натисніть на пункт один раз — «в процесі», двічі — «готово», утретє — скинути. Кольорова рамка позначає must-have для співбесід.",
   "Progress": "Прогрес",
   "Done {d} of {n} · in progress {p}": "Готово {d} з {n} · в процесі {p}",
   "must-have {d} of {n}": "must-have {d} з {n}",
@@ -1125,10 +1122,6 @@ export const INVESTING: Record<string, string | string[]> = {
   "Hide done": "Сховати готове",
   "bonus": "бонус",
   "Nothing left here with these filters.": "З цими фільтрами тут нічого не лишилось.",
-  "Bring over progress from the HTML roadmap": "Перенести прогрес із HTML-роудмапу",
-  "In the old page press “Copy progress code” and paste it here. Items done or in progress there are added to what's here; your progress is now saved on the server, on every device.": "На старій сторінці натисніть «Скопіювати код прогресу» і вставте його сюди. Готові й розпочаті там пункти додадуться до тутешніх; тепер прогрес зберігається на сервері й однаковий на всіх пристроях.",
-  "Progress code": "Код прогресу",
-  "Bring over": "Перенести",
 
   // Life → Collecting
   Collection: "Колекція",
@@ -1572,7 +1565,9 @@ export const INVESTING: Record<string, string | string[]> = {
 
   // Life → Roadmaps
   Roadmaps: "Роудмапи",
-  "The year laid out as steps to tick: the main plan, sport, cooking and Romanian.": "Рік, розкладений на кроки: головний план, спорт, готування і румунська.",
+  "The year laid out as steps to tick: the main plan, AI, fullstack, sport, cooking and Romanian.": "Рік, розкладений на кроки: головний план, AI, fullstack, спорт, готування і румунська.",
+  "AI learning": "AI-навчання",
+  Fullstack: "Fullstack",
   "Year plan": "План року",
   Romanian: "Румунська",
   "By month": "По місяцях",

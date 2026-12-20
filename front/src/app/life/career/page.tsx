@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { addDays, mondayOf, PHASES, PLAN, weekFor, WEEKLY_BASE, type PlanWeek } from "@/features/life/career/plan";
-import { ROADMAP, TRACKS } from "@/features/life/career/roadmap";
 import { NEW_APPLICATION, newId, stageIndex, useCareer, type Application } from "@/features/life/career/store";
+import { FULLSTACK } from "@/features/life/roadmaps/fullstack";
+import { LEARNING } from "@/features/life/roadmaps/learning";
+import { useRoadmapProgress } from "@/features/life/roadmaps/types";
 import { useLocale, useT } from "@/lib/i18n";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
@@ -100,7 +102,15 @@ export default function CareerThisWeekPage() {
       return { checks };
     });
 
-  const topics = useMemo(() => ROADMAP.filter((tp) => tp.from && tp.to && tp.from <= week.to && tp.to >= week.from), [week]);
+  // The learning roadmaps (AI, then fullstack) live in Roadmaps; their progress is read from there.
+  const progress = useRoadmapProgress().doc?.progress;
+  const topics = useMemo(
+    () =>
+      [LEARNING, FULLSTACK]
+        .flatMap((def) => def.topics.map((tp) => ({ ...tp, def })))
+        .filter((tp) => tp.from && tp.to && tp.from <= week.to && tp.to >= week.from),
+    [week],
+  );
   const items = week.groups.flatMap((g) => g.items);
   const ticked = items.filter((i) => data.checks[i.id]).length;
   const base = (key: (typeof WEEKLY_BASE)[number]["key"]) => WEEKLY_BASE.find((b) => b.key === key)!;
@@ -195,17 +205,17 @@ export default function CareerThisWeekPage() {
             <h2 id="learn-title" className="text-sm font-semibold text-ink">
               {t("Learning this week")} <span className="font-normal text-subtle">· {base("learning").target}</span>
             </h2>
-            <Link href="/life/career/learning" className="text-xs text-accent hover:underline">
+            <Link href={`/life/roadmaps/${topics[topics.length - 1].def.slug}`} className="text-xs text-accent hover:underline">
               {t("All of the roadmap →")}
             </Link>
           </div>
           <ul className="mt-2 space-y-2">
             {topics.map((tp) => {
-              const done = tp.items.filter((i) => data.progress[i.id] === 2).length;
-              const doing = tp.items.filter((i) => data.progress[i.id] === 1).length;
+              const done = tp.items.filter((i) => progress?.[tp.def.slug]?.[i.id] === 2).length;
+              const doing = tp.items.filter((i) => progress?.[tp.def.slug]?.[i.id] === 1).length;
               return (
-                <li key={tp.title} className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${TRACKS[tp.track].tag}`}>{TRACKS[tp.track].label}</span>
+                <li key={`${tp.def.slug}-${tp.key}`} className="flex flex-wrap items-center gap-2">
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${tp.look.tag}`}>{tp.look.label}</span>
                   <span className="min-w-0 flex-1 text-sm text-ink">{tp.title}</span>
                   <span className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-well sm:block" aria-hidden>
                     <span className="block h-full bg-emerald-600" style={{ width: `${(done / tp.items.length) * 100}%` }} />

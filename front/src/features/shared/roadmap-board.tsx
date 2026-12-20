@@ -1,9 +1,9 @@
 "use client";
 
 /*
- * A roadmap as Career → Learning shows it: topics on a line, each with items to click through not started → in
- * progress → done, a progress bar on top and must-have / hide done filters. Used by Career's learning roadmap and the
- * Roadmaps page. Progress is item id → 1 in progress / 2 done; the caller stores it.
+ * A roadmap as the Roadmaps page shows it: topics on a line, each with items to click through not started → in
+ * progress → done, a progress bar on top and must-have / hide done filters. Progress is item id → 1 in progress /
+ * 2 done; the caller stores it.
  */
 
 import { useMemo, useState } from "react";

@@ -1,7 +1,7 @@
 /**
  * Sport from a beginner's level: calisthenics and dumbbells at home (dumbbells and a mat, a pull-up bar and a gym from
- * May), running up to a 10 km race in September (the half marathon in October is a bonus), and weight down to 80 kg,
- * in step with the 2027 roadmap. January–April is the job search's season: strength only, running starts in April.
+ * May), running up to a 10 km race in September (the half marathon in October is a bonus), a winter indoors in November and
+ * December so the year doesn't fade out after the races, and weight down to 80 kg, in step with the 2027 roadmap. January–April is the job search's season: strength only, running starts in April.
  * The first three months are a three-month calisthenics programme (foundation → volume → strength), cut down to a
  * beginner's start. Ids are kept forever (see types.ts).
  */
@@ -219,6 +219,25 @@ export const SPORT: RoadmapDef = {
         item("l-plank", "Планка 2 хв", ""),
         item("l-lsit", "L-sit з підібраними ногами", "10 с на брусах або на підлозі", 0),
         item("l-hand", "Стійка на руках біля стіни", "30 с", 0),
+      ],
+    },
+    {
+      key: "winter",
+      ongoing: true,
+      title: "Зима: сила і кардіо під дахом",
+      look: CAL,
+      when: "",
+      from: "2027-11-01",
+      to: "2027-12-31",
+      why: "Після забігів і з темнотою о пʼятій спорт легко тихо зникає. Тренування лишаються ті самі за кількістю, змінюється місце: кардіо в залі, сила — новим блоком, а в грудні — тест, щоб побачити рік у цифрах.",
+      items: [
+        item("wi-cardio", "2 кардіо на тиждень під дахом", "Доріжка, велотренажер або гребля по 30 хв — замість бігу на вулиці"),
+        item("wi-block", "Новий силовий блок на 6 тижнів", "Складніші варіації: болгарські випади, archer-віджимання, підтягування з паузою"),
+        item("wi-steps", "8 000 кроків щодня", "Прогулянка з Олівером і пішки замість машини — у темні місяці рух сам не трапляється"),
+        item("wi-outrun", "Біг на вулиці, коли погода дозволяє", "Раз на тиждень, легко, щоб не втратити 10 км", 0),
+        item("wi-deload", "Легкий тиждень перед святами", "Обʼєм навпіл, але не пропуск"),
+        dated("2027-12-13", "wi-test", "Тест рівня, як у січні", "Ті самі віджимання, присідання за 1 хв і планка — порівняти із записом 1 січня"),
+        dated("2027-12-27", "wi-2028", "Спорт на 2028", "Що лишити, що додати: новий забіг, зал, ціль по силі"),
       ],
     },
   ],

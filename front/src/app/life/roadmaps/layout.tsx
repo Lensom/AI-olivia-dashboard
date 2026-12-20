@@ -20,7 +20,7 @@ export default function RoadmapsLayout({ children }: { children: React.ReactNode
           <h1 className="text-3xl font-semibold text-ink">
             {t("Roadmaps")} <span className="font-normal tabular-nums text-subtle">{ROADMAPS_YEAR}</span>
           </h1>
-          <p className="mt-1 text-sm text-muted">{t("The year laid out as steps to tick: the main plan, sport, cooking and Romanian.")}</p>
+          <p className="mt-1 text-sm text-muted">{t("The year laid out as steps to tick: the main plan, AI, fullstack, sport, cooking and Romanian.")}</p>
         </div>
         {/* The month view gathers the roadmaps after it, so it stands apart from them. */}
         <nav className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-3xl border border-black/5 bg-white/80 p-1 shadow-card" aria-label={t("Roadmaps")}>

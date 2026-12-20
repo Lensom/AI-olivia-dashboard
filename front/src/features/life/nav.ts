@@ -8,7 +8,7 @@ export const LIFE_PAGES: { slug: string; label: string; groupStart?: boolean; ro
   { slug: "plans", label: "Plans", role: "What you want from the year, without dates. When and how is in Roadmaps." },
   { slug: "improvements", label: "Improvements", role: "Habits and traits to keep for good, without yearly numbers. Goals for the year are in Plans." },
   { slug: "roadmaps", label: "Roadmaps", role: "When and how: the one calendar for the year. What you want is in Plans; the job search's details are in Career." },
-  { slug: "career", label: "Career", groupStart: true, role: "The job search's details: target, weekly plan, applications, learning. Its milestones show in Roadmaps." },
+  { slug: "career", label: "Career", groupStart: true, role: "The job search's details: target, weekly plan, applications. Its milestones and learning are in Roadmaps." },
   { slug: "purchases", label: "Purchases", groupStart: true },
   { slug: "collection", label: "Collecting" },
   { slug: "places", label: "Must visit" },

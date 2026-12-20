@@ -9,8 +9,8 @@ export const PAGES: Record<string, string | string[]> = {
     "Звички і риси назавжди, без річних чисел. Цілі на рік — у Plans.",
   "When and how: the one calendar for the year. What you want is in Plans; the job search's details are in Career.":
     "Коли і як: єдиний календар року. Що хочеш — у Plans, деталі пошуку роботи — у Career.",
-  "The job search's details: target, weekly plan, applications, learning. Its milestones show in Roadmaps.":
-    "Деталі пошуку роботи: ціль, план по тижнях, подачі, навчання. Віхи з нього видно в Roadmaps.",
+  "The job search's details: target, weekly plan, applications. Its milestones and learning are in Roadmaps.":
+    "Деталі пошуку роботи: ціль, план по тижнях, подачі. Віхи й навчання — у Roadmaps.",
   Collapse: "Згорнути",
   "Choose a page": "Оберіть сторінку",
   Expand: "Розгорнути",

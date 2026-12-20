@@ -1,6 +1,8 @@
 """Life → Career: the job search before moving to the Netherlands, as one document per user.
 
-- progress: the learning roadmap (front/src/features/life/career/roadmap.ts), item id → 1 in progress / 2 done
+- progress: the learning roadmap's progress from when it was Career's Learning tab (item id → 1 in progress / 2 done).
+  The roadmap moved to Roadmaps, which reads this until it saves its own (app/roadmaps/router.py); kept so old
+  documents still load.
 - checks: ticked items of the weekly plan and the checklists (front/src/features/life/career/plan.ts, guide.ts)
 - weeks: this week's counts the plan asks for (messages, mock interviews, posts, the Friday funnel), by the week's Monday
 - applications: where you applied and how far each got, for the funnel

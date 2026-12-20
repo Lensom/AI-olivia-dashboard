@@ -4,8 +4,9 @@
  * are stored by item id (back/app/career/router.py), so ids must never change once used. The move itself isn't planned
  * here: it is planned once there is an offer.
  *
- * Learning follows the roadmap (roadmap.ts): AI first, Node.js from February. The plan's original PDF had Node.js
- * in weeks 1–4; its learning items were moved to match.
+ * Learning follows the roadmaps in Roadmaps: AI learning until 28.03 (features/life/roadmaps/learning.ts), then Fullstack,
+ * Node.js and NestJS, to mid-October (fullstack.ts). The plan's original PDF had Node.js in weeks 1–4; its learning
+ * items were moved to match.
  */
 
 export type PlanItem = { id: string; text: string };
@@ -90,8 +91,8 @@ export const PLAN: PlanWeek[] = [
       ]),
       g("Навчання і підготовка", [
         ["w1-pitch", "Записати pitch на 60 секунд, вимовити вголос 5 разів"],
-        ["w1-llm", "AI: основи LLM — токени і контекст, параметри, prompt engineering, structured output"],
-        ["w1-sdk", "AI у продукті: Claude API / Anthropic SDK у своєму проєкті (Next.js route handler)"],
+        ["w1-llm", "AI: основи LLM — токени і контекст, параметри генерації"],
+        ["w1-sdk", "Курс Claude Academy: Building with the Claude API — у своєму темпі до кінця лютого"],
       ]),
       g("Документи", [
         ["w1-passports", "Термін дії паспортів у вас обох (віза HSM видається не довше, ніж діє паспорт)"],
@@ -112,7 +113,7 @@ export const PLAN: PlanWeek[] = [
       g("Навчання і підготовка", [
         ["w2-star", "STAR-історії 1–3: returns-платформа, Constanta UI, конфлікт"],
         ["w2-mock", "Mock #1: behavioral"],
-        ["w2-stream", "AI у продукті: streaming у UI, Vercel AI SDK (streamText, useChat)"],
+        ["w2-stream", "AI: prompt engineering і вибір моделі"],
       ]),
     ],
   },
@@ -128,8 +129,8 @@ export const PLAN: PlanWeek[] = [
       g("Навчання і підготовка", [
         ["w3-star", "STAR-історії 4–5: менторинг, провал"],
         ["w3-mock", "Mock #2: live coding"],
-        ["w3-tools", "AI у продукті: tool calling і агентний цикл; RAG: embeddings, chunking"],
-        ["w3-course", "Курс Claude Academy: Building with the Claude API"],
+        ["w3-tools", "AI: structured output і обмеження LLM"],
+        ["w3-course", "Курс Claude Academy: Tool Use with the Messages API"],
       ]),
     ],
   },
@@ -143,7 +144,7 @@ export const PLAN: PlanWeek[] = [
       ]),
       g("Навчання і підготовка", [
         ["w4-mock", "Mock #3: frontend system design (news feed)"],
-        ["w4-rag", "RAG: pgvector; якість AI: evals, вартість і затримка, prompt injection"],
+        ["w4-rag", "AI у продукті: Claude API / Anthropic SDK у своєму проєкті, streaming у UI"],
       ]),
     ],
     checkpoint: {
@@ -163,8 +164,8 @@ export const PLAN: PlanWeek[] = [
       ]),
       g("Навчання і підготовка", [
         ["w5-courses", "Курси Claude Academy: Tool Use, Intro to MCP"],
-        ["w5-ai", "Перша AI-фіча у своєму проєкті (tool calling)"],
-        ["w5-node", "Node.js: основи рантайму — event loop, async-патерни, модулі, core API"],
+        ["w5-ai", "AI у продукті: Vercel AI SDK і tool calling"],
+        ["w5-node", "Перша AI-фіча у своєму проєкті (tool calling)"],
       ]),
     ],
   },
@@ -178,8 +179,8 @@ export const PLAN: PlanWeek[] = [
       ]),
       g("Навчання і підготовка", [
         ["w7-mock", "Mock #4: behavioral, «why Netherlands», «what are you doing now»"],
-        ["w7-ai", "AI-фіча: виміряти час відповіді, вартість, обробку помилок"],
-        ["w7-http", "Node.js: HTTP і API — Fastify або Express, валідація з Zod, SSE (старт API у своєму проєкті)"],
+        ["w7-ai", "AI у продукті: агентний цикл, MCP, UX для AI"],
+        ["w7-http", "AI-фіча: виміряти час відповіді, вартість, обробку помилок"],
       ]),
     ],
   },
@@ -194,7 +195,7 @@ export const PLAN: PlanWeek[] = [
       g("Навчання і підготовка", [
         ["w8-mock", "Mock #5: system design (autocomplete або design system для багатьох команд)"],
         ["w8-course", "Курс: MCP Advanced Topics"],
-        ["w8-db", "Node.js: PostgreSQL, Prisma або Drizzle, міграції, auth (sessions vs JWT)"],
+        ["w8-db", "RAG: embeddings і chunking"],
       ]),
     ],
   },
@@ -208,8 +209,8 @@ export const PLAN: PlanWeek[] = [
       ]),
       g("Навчання і підготовка", [
         ["w9-questions", "Підготувати питання до компаній для фіналів"],
-        ["w9-tests", "Node.js: тести API, Dockerfile + docker-compose"],
-        ["w9-deploy", "Деплой проєкту: CI + AWS, Sentry"],
+        ["w9-tests", "RAG: pgvector, retrieval і цитування джерел"],
+        ["w9-deploy", "Деплой Next.js-проєкту з AI-фічею: CI, Sentry"],
       ]),
     ],
     checkpoint: {
@@ -229,7 +230,7 @@ export const PLAN: PlanWeek[] = [
       g("Навчання і підготовка", [
         ["w10-course", "Курс: Claude Code in Action, бейджі в LinkedIn"],
         ["w10-checklist", "Розібрати чекліст оферу"],
-        ["w10-cv", "Node.js: 15 хвилин без пауз про свій API — тоді додати в CV і LinkedIn"],
+        ["w10-cv", "Якість AI: evals, вартість і затримка, prompt injection"],
       ]),
     ],
   },

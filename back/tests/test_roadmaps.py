@@ -4,7 +4,7 @@ import unittest
 
 from pydantic import ValidationError
 
-from app.roadmaps.router import Roadmaps
+from app.roadmaps.router import Roadmaps, with_career_learning
 
 
 class Progress(unittest.TestCase):
@@ -60,3 +60,23 @@ class Days(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CareerLearning(unittest.TestCase):
+    """The learning roadmap moved here from Career: its progress is read from the career document until saved here."""
+
+    def test_progress_from_career_shows_when_there_is_none_here(self):
+        data = with_career_learning({"progress": {"sport": {"c-squat": 2}}}, {"progress": {"l-tok": 2, "p-sdk": 1}})
+        self.assertEqual(data["progress"], {"sport": {"c-squat": 2}, "learning": {"l-tok": 2, "p-sdk": 1}})
+
+    def test_progress_saved_here_wins_even_when_empty(self):
+        data = with_career_learning({"progress": {"learning": {}}}, {"progress": {"l-tok": 2}})
+        self.assertEqual(data["progress"], {"learning": {}})
+
+    def test_odd_entries_in_the_career_document_are_left_out(self):
+        data = with_career_learning({}, {"progress": {"l-tok": 2, "Bad Id": 2, "p-sdk": 3}})
+        self.assertEqual(Roadmaps(**data).progress, {"learning": {"l-tok": 2}})
+
+    def test_nothing_changes_without_career_progress(self):
+        self.assertEqual(with_career_learning({}, None), {})
+        self.assertEqual(with_career_learning({}, {"progress": {}}), {})

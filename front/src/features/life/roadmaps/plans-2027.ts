@@ -9,6 +9,8 @@
 import { checkpoint, ddmm, euros, NO_OFFER, OFFER, PLAN, range } from "@/features/life/career/plan";
 import { AREAS } from "@/features/life/roadmaps/areas";
 import { COOKING } from "@/features/life/roadmaps/cooking";
+import { FULLSTACK } from "@/features/life/roadmaps/fullstack";
+import { LEARNING } from "@/features/life/roadmaps/learning";
 import { ROMANIAN } from "@/features/life/roadmaps/romanian";
 import { SPORT } from "@/features/life/roadmaps/sport";
 import { dated, follow, item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
@@ -62,7 +64,7 @@ export const PLANS_2027: RoadmapDef = {
       dated(START, "jan-apply", "8–10 цільових подач на тиждень", "Лише компанії з реєстру IND; 5–7 ключових слів вакансії в CV; лист до 150 слів", 1, "nl"),
       dated("2027-01-05", "jan-messages", "5 повідомлень людям на тиждень", "Реферали від знайомих, 15-хвилинні розмови, follow-up після подачі", 1, "nl"),
       dated("2027-01-13", "jan-mock", "Mock-інтервʼю англійською щотижня", "По черзі: behavioral, live coding, system design", 1, "nl"),
-      dated("2027-01-18", "jan-node", "AI у продукті: RAG, якість і курси Claude Academy", "Див. Career → Learning", 1, "nl"),
+      follow(item("jan-node", "AI: основи LLM і старт курсів Claude Academy", "Див. роудмап «AI-навчання»: по 2–3 пункти на тиждень, без поспіху", 1, "learn"), LEARNING, "llm"),
       dated(CP1.date, "jan-checkpoint", `Контрольна точка 1: ${range(CP1.applications)} подач${CP1.calls ? `, ${range(CP1.calls)} дзвінків` : ""}`, CP1.text, 1, "nl"),
       dated("2027-01-22", "jan-finals", "STAR-історії 1–5 і pitch на 60 секунд", "Див. Career → Cheat sheets", 1, "nl"),
       dated("2027-01-04", "jan-dentist", "Стоматолог: консультація і коронка", "", 1, "health"),
@@ -81,7 +83,7 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(2, 1, "Інтервʼю і лікування", "", [
       item("feb-interviews", "Друга хвиля подач і перші технічні етапи", "Хвиля C і нові вакансії; mock на найслабший тип співбесіди", 1, "nl"),
-      item("feb-nooffer", "Node.js: рантайм, API і база у своєму проєкті", "Див. Career → Learning. У CV — коли можеш 15 хвилин без пауз розповідати про свій API", 1, "nl"),
+      follow(item("feb-nooffer", "AI у продукті: SDK, стрімінг, tool calling, агенти", "Див. роудмап «AI-навчання». Курси Claude Academy — до кінця лютого", 1, "learn"), LEARNING, "ai-product", "academy"),
       item("feb-notes", "Нотатка після кожного інтервʼю", "", 1, "nl"),
       item("feb-derm", "Дерматолог: план лікування шкіри", "", 1, "health"),
       item("feb-skin", "Шкіра: щоденна рутина + SPF", "", 1, "health"),
@@ -102,6 +104,7 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(3, 1, "Фінальні етапи", "", [
       dated(CP2.date, "mar-checkpoint", `Контрольна точка 2: ${range(CP2.applications)} подач`, CP2.text, 1, "nl"),
+      follow(item("mar-learn", "AI: RAG, якість і AI-кейс для співбесід", "Див. роудмап «AI-навчання». AI-фіча з цифрами — у CV", 1, "learn"), LEARNING, "rag", "quality", "prep"),
       item("mar-final", "2–3 процеси у фіналі одночасно", "Одна компанія швидша — попросити інших прискоритись", 1, "nl"),
       dated(OFFER.expected, "mar-offer", "Офер і переговори", `Медіанна дата оферу ~${ddmm(OFFER.expected)}. Не приймати одразу, згадати інші процеси, пройти чекліст оферу (Career → Cheat sheets)`, 1, "nl"),
       item("mar-blood", "Аналізи крові і мій чекап", "", 1, "health"),
@@ -128,6 +131,7 @@ export const PLANS_2027: RoadmapDef = {
       item("apr-offer", `Ціль: оффер від ${euros(OFFER.base)} € gross`, "Немає до кінця квітня — пошук іде далі, решта плану не змінюється", 1, "nl"),
       item("apr-pipeline", "2+ процеси одночасно", "Не чекати відповіді від однієї компанії: нові відгуки йдуть паралельно", 1, "nl"),
       item("apr-feedback", "Розбір відмов: що змінити в CV та інтервʼю", "", 1, "nl"),
+      follow(item("apr-learn", "Fullstack: Node.js рантайм і HTTP", "Див. роудмап «Fullstack»: з 29.03, після AI", 1, "learn"), FULLSTACK, "node-runtime", "http"),
       item("apr-declutter", "Розхаращення: продати або віддати непотрібне", "", 1, "life"),
       item("apr-habit", "Звичка місяця: фастфуд ≤ 1 раз на тиждень", "Готування вже є, тож замінити є чим", 1, "life"),
       item("apr-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
@@ -142,6 +146,7 @@ export const PLANS_2027: RoadmapDef = {
       item("may-apply", "Пошук роботи: 8–10 цільових подач на тиждень", `Доки немає оферу. ${NO_OFFER[NO_OFFER.length - 1]}`, 1, "nl"),
       item("may-network", "Нетворкінг: 5 розмов з людьми з компаній у Нідерландах", "Знайомі, колишні колеги, рекрутери: рекомендація сильніша за відгук", 1, "nl"),
       item("may-skill", "Підтягнути слабку тему з інтервʼю", "Те, на чому найчастіше сипався: одна тема на місяць", 1, "nl"),
+      follow(item("may-learn", "Fullstack: основи NestJS і старт проєкту", "Див. роудмап «Fullstack». NestJS API поруч із Next.js", 1, "learn"), FULLSTACK, "nest-core"),
       item("may-train", "3 тренування на тиждень", "Мінімум 2 — тиждень зараховано", 1, "sport"),
       item("may-drive", "Водіння 5/6: довга поїздка", "", 1, "mind"),
       follow(item("may-romanian", "Румунська: 10 хв щодня, не обірвати", "", 1, "ro"), ROMANIAN, "keep"),
@@ -152,6 +157,7 @@ export const PLANS_2027: RoadmapDef = {
     month(6, 2, "Півроку", "", [
       item("jun-search", "Ревізія пошуку за пів року", "Скільки відгуків, інтервʼю, фінальних етапів; що працює — більше, що ні — прибрати", 1, "nl"),
       item("jun-mock", "2 mock-інтервʼю перед новою хвилею відгуків", "", 1, "nl"),
+      follow(item("jun-learn", "Fullstack: NestJS глибше — guards, interceptors, Swagger", "Див. роудмап «Fullstack»", 1, "learn"), FULLSTACK, "nest-deep"),
       item("jun-skin", "Шкіра: контроль", "", 1, "health"),
       item("jun-drive", "Водіння 6/6: впевнено у великому місті", "", 1, "mind"),
       item("jun-vacuum", "Пилосос", "", 0, "buy"),
@@ -172,6 +178,8 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(7, 3, "Ритм", "Третій етап: ритм. Нових звичок до жовтня не додаємо: ті, що є, мають триматися без зусиль.", [
       item("jul-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
+      follow(item("jul-learn", "Fullstack: бази даних і auth у NestJS", "Див. роудмап «Fullstack»", 1, "learn"), FULLSTACK, "db", "auth"),
+      item("jul-train", "3 тренування на тиждень", "Сила 2 рази + 2 пробіжки; мінімум 2 — тиждень зараховано", 1, "sport"),
       follow(item("jul-halfprep", "Підготовка до 10 км", "Див. роудмап «Спорт»", 1, "sport"), SPORT, "t-route", "t-long"),
       item("jul-stretch", "Стретчинг 10 хв щодня", "", 1, "sport"),
       item("jul-weigh", "Зважування, контроль харчування", "", 1, "sport"),
@@ -186,6 +194,9 @@ export const PLANS_2027: RoadmapDef = {
       item("aug-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       item("aug-vinyl", "Вініловий програвач для Насті", "", 1, "love"),
       item("aug-treat", "Лікування за чекапами: я, Настя, Олівер", "", 1, "health"),
+      follow(item("aug-learn", "Fullstack: тести, real-time і черги", "Див. роудмап «Fullstack»", 1, "learn"), FULLSTACK, "testing", "realtime"),
+      item("aug-train", "3 тренування на тиждень", "Сила 2 рази + 2 пробіжки, кожен четвертий тиждень легкий", 1, "sport"),
+      follow(item("aug-gymcheck", "Перше підтягування", "Турнік з травня — серпень його фініш", 1, "sport"), SPORT, "b-first"),
       follow(item("aug-halfplan", "Напівмарафон: так чи ні", "Так — якщо 10 км даються легко і без болю", 0, "sport"), SPORT, "hm-register"),
       item("aug-trip", "Подорож №3: F1 або стенд-ап", "", 0, "travel"),
       item("aug-waffle", "Вафельниця", "", 0, "buy"),
@@ -198,6 +209,8 @@ export const PLANS_2027: RoadmapDef = {
       item("sep-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       item("sep-skin", "Шкіра: результат", "", 1, "health"),
       item("sep-talk", "Чітка комунікація: виступ на зустрічі команди", "Підготувати 3 пункти, сказати за 2 хвилини, попросити фідбек", 1, "mind"),
+      follow(item("sep-learn", "Fullstack: Docker, CI і деплой", "Див. роудмап «Fullstack»", 1, "learn"), FULLSTACK, "ops"),
+      item("sep-train", "3 тренування на тиждень", "Тиждень перед забігом — легкий", 1, "sport"),
       follow(item("sep-10k", "Забіг 10 км", "", 1, "sport"), SPORT, "t-race"),
       item("sep-cushion", "Подушка +620 €", "Разом 4,380 €. Не виходить і це, і інвестиції — спершу подушка", 1, "money"),
       item("sep-invest", "Інвестиції +500 $", "Разом 4,500 $", 1, "money"),
@@ -208,6 +221,9 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(10, 4, "Вау-місяць", "Четвертий етап: вау і закриття року.", [
       item("oct-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
+      follow(item("oct-learn", "Fullstack: проєкт у проді, Node.js і NestJS у CV", "Див. роудмап «Fullstack». Коли 15 хвилин без пауз про свій API", 1, "learn"), FULLSTACK, "project", "interview"),
+      item("oct-train", "3 тренування на тиждень", "Після забігів — не зупинятись: сила і 2 пробіжки", 1, "sport"),
+      item("oct-winter", "План на зиму: зал або доріжка", "Щоб з листопада кардіо не залежало від погоди", 1, "sport"),
       follow(item("oct-half", "Напівмарафон", "Якщо в серпні вирішив «так»", 0, "sport"), SPORT, "hm-race"),
       item("oct-trip", "Подорож №4: за межі Європи", "", 0, "travel"),
       item("oct-matar", "Парфум Matar, Spirit of the Kings", "", 0, "buy"),
@@ -219,6 +235,9 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(11, 4, "Закриття справ", "", [
       item("nov-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
+      item("nov-train", "3 тренування на тиждень", "Сила новим блоком + 2 кардіо під дахом", 1, "sport"),
+      follow(item("nov-winter", "Зимовий режим: кардіо в залі, новий силовий блок", "Див. роудмап «Спорт»", 1, "sport"), SPORT, "wi-cardio", "wi-block"),
+      follow(item("nov-habit", "Звичка місяця: 8 000 кроків щодня", "У темні місяці рух сам не трапляється", 1, "sport"), SPORT, "wi-steps"),
       item("nov-bitty", "Bitty pop!: фінал колекції", "", 1, "life"),
       item("nov-razor", "Бритва", "", 0, "buy"),
       item("nov-cushion", "Перевірка: подушка 5,000 €", "", 1, "money"),
@@ -230,7 +249,10 @@ export const PLANS_2027: RoadmapDef = {
     month(12, 4, "Завершення", "", [
       item("dec-search", "Пошук роботи: 8–10 цільових подач на тиждень", "Доки немає оферу. Є оффер — план переїзду додається окремо", 1, "nl"),
       item("dec-trip", "Подорож №5: різдвяна, разом", "", 0, "travel"),
-      follow(item("dec-weigh", "Фінальне зважування: 80 кг", "", 1, "sport"), SPORT, "w-80"),
+      item("dec-train", "3 тренування на тиждень", "Легкий тиждень перед святами, але не пропуск", 1, "sport"),
+      follow(dated("2027-12-13", "dec-test", "Тест рівня: порівняти з січнем", "Віджимання, присідання, планка — рік у цифрах", 1, "sport"), SPORT, "wi-test"),
+      item("dec-habits", "Звички року: що лишається у 2028", "Пройти тижневі огляди: які звички трималися без зусиль, які — ні і чому", 1, "life"),
+      follow(dated("2027-12-20", "dec-weigh", "Фінальне зважування: 80 кг", "", 1, "sport"), SPORT, "w-80"),
       item("dec-dog", "Олівер: рік з навантаженням, ЖКТ і зуби в порядку", "", 1, "dog"),
       follow(item("dec-dishes", "15+ страв у репертуарі", "", 1, "cook"), COOKING, "m-15"),
       item("dec-invest", "Інвестиції: 11% бюджету", "", 1, "money"),

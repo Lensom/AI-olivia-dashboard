@@ -14,7 +14,6 @@ const TABS = [
   { href: "/life/career/plan", label: "Weekly plan" },
   { href: "/life/career/applications", label: "Applications" },
   { href: "/life/career/jobs", label: "Jobs" },
-  { href: "/life/career/learning", label: "Learning" },
   { href: "/life/career/guide", label: "Cheat sheets" },
 ];
 
@@ -39,7 +38,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <p className="mt-1 text-sm text-muted">
           {loaded && standing.length
             ? standing.join(" · ")
-            : t("A Senior Frontend / Product Engineer offer from a sponsor in the Netherlands: the weekly plan, your applications and what to learn.")}
+            : t("A Senior Frontend / Product Engineer offer from a sponsor in the Netherlands: the weekly plan and your applications.")}
         </p>
       </div>
       <nav className="flex flex-wrap gap-1.5" aria-label={t("Career")}>
