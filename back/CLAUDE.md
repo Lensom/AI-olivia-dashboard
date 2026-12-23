@@ -33,8 +33,9 @@ New fields always get defaults, because old stored documents must still load.
 
 - psycopg 3 with `%s` parameters. Dynamic identifiers only through `psycopg.sql.Identifier`, never f-strings.
 - Call `conn.commit()` after writes.
-- Schema lives in `app/db.py::init_db`, one `CREATE TABLE IF NOT EXISTS` per table with a comment naming the router
-  that owns it. Add only, never drop or rename (no migration tool; prod runs this on every cold start).
+- Schema lives in `app/db.py::_create_schema`, one `CREATE TABLE IF NOT EXISTS` per table with a comment naming the
+  router that owns it. Add only, never drop or rename (no migration tool). `init_db` runs it only when its statements
+  changed (a hash stored in `schema_version`), under an advisory lock; only `conn.execute` belongs there, no reads.
 
 ## External services
 

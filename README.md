@@ -4,7 +4,7 @@ A personal dashboard. Its most developed area is **Investing**: net worth across
 
 - **Frontend:** Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS 4, TypeScript (`front/`)
 - **Backend:** FastAPI, Pydantic, psycopg 3 with a Postgres connection pool (`back/`)
-- **Database:** Postgres (Neon). Tables are created automatically on startup.
+- **Database:** Postgres (Neon). Tables are created automatically on startup, once per schema change.
 - **Market data:** Yahoo Finance (prices, S&P 500 benchmark), Stooq (price fallback), Finviz (names, sectors, P/E, EPS, beta, dividend yield), CoinGecko (crypto), National Bank of Ukraine (official exchange rates), Frankfurter (historical FX for trades)
 
 ## Quick start
@@ -295,7 +295,7 @@ Click an item once for *in progress*, twice for *done*, a third time to clear it
 
 The browser calls the API on the same domain (`/api`), so no CORS setup is needed in production. Locally, a page served on port 3000/3001 calls `http://<same host>:8000/api`. `NEXT_PUBLIC_API_BASE` overrides both.
 
-Set these environment variables in the Vercel project: `DATABASE_URL`, `AUTH_TOKEN_SECRET`, and optionally `TMDB_API_KEY` and `GOOGLE_BOOKS_API_KEY`. On Vercel, the IMDb ratings cache is written to `/tmp` (or `OLIVIA_CACHE_DIR`). Requests are limited to 4.5 MB, which matters only for imports. Run both services together locally with `vercel dev`.
+Set these environment variables in the Vercel project: `DATABASE_URL`, `AUTH_TOKEN_SECRET`, and optionally `TMDB_API_KEY` and `GOOGLE_BOOKS_API_KEY`. On Vercel, the IMDb ratings cache is written to `/tmp` (or `OLIVIA_CACHE_DIR`). Requests are limited to 4.5 MB, which matters only for imports. The API runs in `fra1` (Frankfurt, `regions` in `vercel.json`), next to the Neon database in eu-central-1: a database in another region adds a round trip across the ocean to every query. Move both together. Run both services together locally with `vercel dev`.
 
 ## Project structure
 
