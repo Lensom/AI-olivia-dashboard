@@ -1592,7 +1592,7 @@ export const INVESTING: Record<string, string | string[]> = {
   "Ticks itself from {name}": "Відмічається само з роудмапу «{name}»",
   "Week review": "Огляд тижня",
   "Week review →": "Огляд тижня →",
-  "Messages to people, the mock interview, the LinkedIn post and the Friday funnel are marked in the Sunday week review.": "Повідомлення людям, mock-інтервʼю, пост у LinkedIn і пʼятничну воронку відмічаєш у недільному огляді тижня.",
+  "Messages to people, the mock interview and the Friday funnel are marked in the Sunday week review.": "Повідомлення людям, mock-інтервʼю і пʼятничну воронку відмічаєш у недільному огляді тижня.",
   "Month review": "Підсумок місяця",
   "{month} review": "Підсумок: {month}",
   "Done {d} of {n}; {left} left, {must} of them must-have.": "Зроблено {d} з {n}; лишилось {left}, з них обовʼязкових {must}.",

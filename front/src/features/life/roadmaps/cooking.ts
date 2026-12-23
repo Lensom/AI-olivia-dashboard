@@ -1,5 +1,6 @@
 /**
  * Learning to cook, from almost nothing to 15+ healthy dishes by the end of 2027, in step with the 2027 roadmap:
+ * cooking at home three times a week is a habit from the second week of January, from whatever is already known, while
  * January gathers the kitchen and, in its second half, learns the knife, boiling and an omelet (it is already full
  * with the job search, sport, sleep and Romanian), then a new dish a week from February, five without a recipe by March's end, cooking at home 4–5 times a week from June.
  * Techniques are learnt through the first dishes rather than on their own, and the meal prep comes in March, the
@@ -18,7 +19,7 @@ export const COOKING: RoadmapDef = {
   slug: "cooking",
   area: "cook",
   label: "Cooking",
-  lead: "Ціль — готувати смачно і корисно без рецепта перед очима. Січень — зібрати кухню і перша база (ніж, варіння, омлет), з лютого одна нова страва на тиждень, кожну повторити тричі, поки не вийде на памʼять. Техніки вчиш через страви: омлет — це вогонь і сковорода, курка в духовці — запікання. Раз на тиждень готуєте разом з Настею.",
+  lead: "Ціль — готувати смачно і корисно без рецепта перед очима. Готувати вдома 3+ рази на тиждень — звичка з 11.01, коли на кухні вже є перше, з того, що вже вмієш. Січень — зібрати кухню і перша база (ніж, варіння, омлет), з лютого одна нова страва на тиждень, кожну повторити тричі, поки не вийде на памʼять. Техніки вчиш через страви: омлет — це вогонь і сковорода, курка в духовці — запікання. Раз на тиждень готуєте разом з Настею.",
   finish: "Кінець 2027: 15+ страв у репертуарі, вдома готуєш 4–5 разів на тиждень, фастфуд — виняток.",
   topics: [
     {
@@ -26,7 +27,7 @@ export const COOKING: RoadmapDef = {
       title: "Кухня і база",
       look: KITCHEN,
       when: "",
-      from: "2027-01-04",
+      from: "2027-01-01",
       to: "2027-01-31",
       why: "Січень: зібрати кухню, без поспіху, по кілька речей на тиждень. Без доброго ножа і кількох потрібних речей готувати важко і довго, а тому й не хочеться.",
       items: [
@@ -60,7 +61,7 @@ export const COOKING: RoadmapDef = {
       title: "Корисна тарілка",
       look: HEALTH,
       when: "",
-      from: "2027-01-04",
+      from: "2027-01-01",
       to: "2027-12-31",
       why: "Це те саме, що «Харчування» в Improvements і вага в Спорті: готувати — найпростіший спосіб їсти краще.",
       items: [

@@ -190,7 +190,7 @@ export default function CareerThisWeekPage() {
           </li>
           <li className="flex flex-wrap items-center gap-2 py-2.5 text-xs text-subtle">
             <span className="min-w-0 flex-1">
-              {t("Messages to people, the mock interview, the LinkedIn post and the Friday funnel are marked in the Sunday week review.")}
+              {t("Messages to people, the mock interview and the Friday funnel are marked in the Sunday week review.")}
             </span>
             <Link href="/life/roadmaps" className="text-accent hover:underline">
               {t("Week review →")}

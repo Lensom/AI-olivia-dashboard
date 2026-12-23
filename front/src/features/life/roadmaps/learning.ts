@@ -1,7 +1,7 @@
 /**
  * AI learning: what to learn about AI for the job search in the Netherlands, by topic, in the order of Career → Weekly
- * plan from 04.01 to 28.03.2027, about three items a week rather than a crammed January; Node.js and NestJS follow it
- * in fullstack.ts. It lived in Career as its Learning tab
+ * plan from 04.01 (its first Monday, with the job search) to 28.03.2027, about three items a week rather than a crammed January; Node.js and NestJS follow it
+ * in fullstack.ts after a light week. Python waits for the offer: the target is a frontend role and Node.js comes next. It lived in Career as its Learning tab
  * (then with Node.js in it) until it moved here, so its weeks show in the calendar with everything else; the progress
  * came along under the same slug and item ids (back/app/roadmaps/router.py). Ids are kept forever (see types.ts).
  */
@@ -18,7 +18,7 @@ const TRACK = {
 export const LEARNING: RoadmapDef = {
   slug: "learning",
   label: "AI learning",
-  lead: "AI для пошуку роботи в Нідерландах, по темах і в порядку тижневого плану Career: основи LLM, курси Claude Academy у своєму темпі, AI у продукті, RAG і якість — з 04.01 до 28.03, приблизно 3 пункти на тиждень. Далі — роудмап «Fullstack» (Node.js і NestJS). Кольорова рамка позначає must-have для співбесід. Python іде паралельно, без дат.",
+  lead: "AI для пошуку роботи в Нідерландах, по темах і в порядку тижневого плану Career: основи LLM, курси Claude Academy у своєму темпі, AI у продукті, RAG і якість — з понеділка 04.01 до 28.03, приблизно 3 пункти на тиждень. Frontend system design — у січні, до перших технічних етапів. Потім легкий тиждень і з 05.04 роудмап «Fullstack» (Node.js і NestJS). Кольорова рамка позначає must-have для співбесід. Python — бонус, після оферу.",
   finish: "Senior React, який вміє вбудувати LLM у продукт і розповісти про свою AI-фічу з цифрами.",
   area: "learn",
   topics: [
@@ -26,9 +26,9 @@ export const LEARNING: RoadmapDef = {
       key: "python",
       look: TRACK.py,
       title: "Python",
-      when: "паралельно, весь час",
-      why: "Вже вчите. Мова для AI-експериментів у вашому проєкті; не основний бекенд для резюме.",
-      items: [item("py", "Python", "Те, що вже вчите — один пункт, без деталізації", 1)],
+      when: "бонус, після оферу",
+      why: "Ціль — Senior Frontend / Product, а з квітня йде Node.js: Python лише забирав би ті самі 5–7 годин на тиждень. Пауза до оферу; далі — для AI-експериментів, не як бекенд для резюме.",
+      items: [item("py", "Python", "Те, що вже вчите — один пункт, без деталізації", 0)],
     },
     {
       key: "llm",
@@ -84,6 +84,16 @@ export const LEARNING: RoadmapDef = {
       ],
     },
     {
+      key: "fsd",
+      look: TRACK.prep,
+      title: "Frontend system design",
+      when: "тиждень 4 · 25–31.01",
+      from: "2027-01-25",
+      to: "2027-01-31",
+      why: "Mock #3 у Career — саме frontend system design, і перші технічні етапи йдуть у лютому: до них, а не в березні.",
+      items: [item("i-fsd", "Frontend system design", "News feed, autocomplete, design system для багатьох команд", 1)],
+    },
+    {
       key: "rag",
       look: TRACK.ai,
       title: "RAG: пошук по своїх даних",
@@ -125,7 +135,6 @@ export const LEARNING: RoadmapDef = {
       to: "2027-03-28",
       why: "Пункти-фінішні: коли вони готові, AI можна чесно додати в CV. Співбесіди почнуться раніше — AI-кейс розповідай таким, який він є на той момент. Node.js і NestJS — у роудмапі «Fullstack».",
       items: [
-        item("i-fsd", "Frontend system design", "News feed, autocomplete, design system для багатьох команд", 1),
         item("i-ai3", "AI-кейс на 2–3 хвилини", "Що зробив, яка модель, проблеми, цифри", 1),
         item("i-repo", "Проєкт на GitHub", "Чистий README, закріплений у профілі", 0),
       ],

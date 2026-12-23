@@ -11,11 +11,11 @@ import { LEARNING } from "@/features/life/roadmaps/learning";
 const dated = (topics: typeof LEARNING.topics) => topics.filter((tp) => tp.from && tp.to);
 
 describe("learning", () => {
-  it("starts fullstack the day after AI learning ends", () => {
+  it("starts fullstack a week after AI learning ends, after the year plan's light week", () => {
     const aiEnd = dated(LEARNING.topics).map((tp) => tp.to!).sort().at(-1)!;
     const fsStart = dated(FULLSTACK.topics).map((tp) => tp.from!).sort()[0];
     const next = new Date(`${aiEnd}T00:00:00Z`);
-    next.setUTCDate(next.getUTCDate() + 1);
+    next.setUTCDate(next.getUTCDate() + 8);
     expect(fsStart).toBe(next.toISOString().slice(0, 10));
   });
 

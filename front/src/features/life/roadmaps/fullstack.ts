@@ -1,8 +1,9 @@
 /**
  * The fullstack roadmap: Node.js and NestJS, from the runtime to a deployed API, so "fullstack" in the CV holds up in
- * a backend interview. It starts the day after AI learning ends (learning.ts, until 28.03) and runs to mid-October at an
- * even pace, a topic every two to four weeks, so the second half of the year has its learning too. One project goes through it all: a NestJS API behind the
- * Next.js app, which ends up deployed and in the CV. Ids are kept forever (see types.ts).
+ * a backend interview. It starts on 05.04, after AI learning (learning.ts, until 28.03) and the year plan's light week, and
+ * runs to mid-October at an even pace, a topic every two to four weeks, so the second half of the year has its learning too. One project goes through it all: a NestJS API behind the
+ * Next.js app, which ends up deployed and in the CV. In April the year plan decides its size: with an offer only Node.js,
+ * the NestJS basics and the project stay; without one it is the backup for a wider search. Ids are kept forever (see types.ts).
  */
 
 import { item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
@@ -19,7 +20,7 @@ const TRACK = {
 export const FULLSTACK: RoadmapDef = {
   slug: "fullstack",
   label: "Fullstack",
-  lead: "Node.js і NestJS після AI-навчання: з 29.03 до середини жовтня, рівно, без поспіху — тема на 2–4 тижні. Спершу рантайм і HTTP без фреймворку, щоб розуміти, що NestJS робить за тебе; далі NestJS, база, auth, тести, черги і деплой. Усе — в одному проєкті: NestJS API за твоїм Next.js, з AI-фічею через стрімінг. Кольорова рамка позначає must-have для співбесід.",
+  lead: "Node.js і NestJS після AI-навчання і легкого тижня: з 05.04 до середини жовтня, рівно, без поспіху — тема на 2–4 тижні. Спершу рантайм і HTTP без фреймворку, щоб розуміти, що NestJS робить за тебе; далі NestJS, база, auth, тести, черги і деплой. Усе — в одному проєкті: NestJS API за твоїм Next.js, з AI-фічею через стрімінг. У квітні вирішуєш обсяг: є офер — лишаються Node.js, основи NestJS і проєкт; немає — усе, під ширший пошук. Кольорова рамка позначає must-have для співбесід.",
   finish: "Fullstack у CV, який витримує бекенд-співбесіду: свій NestJS API в проді, і 15 хвилин без пауз про нього.",
   area: "learn",
   topics: [
@@ -27,8 +28,8 @@ export const FULLSTACK: RoadmapDef = {
       key: "node-runtime",
       look: TRACK.node,
       title: "Node.js: рантайм",
-      when: "квітень · 29.03–25.04",
-      from: "2027-03-29",
+      when: "квітень · 05–25.04",
+      from: "2027-04-05",
       to: "2027-04-25",
       why: "Про це питають першим: як Node виконує код, чому він однопотоковий і що його блокує. Без цього NestJS — магія.",
       items: [

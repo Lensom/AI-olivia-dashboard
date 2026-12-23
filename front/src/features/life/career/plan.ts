@@ -65,12 +65,11 @@ export const PHASES: Record<number, { title: string }> = {
 };
 
 /** The rhythm of every week (a week marked `light` asks for less). `key` ties a row to what the page counts. */
-export const WEEKLY_BASE: { key: "applications" | "messages" | "learning" | "mock" | "post" | "funnel"; what: string; target: string; how: string }[] = [
+export const WEEKLY_BASE: { key: "applications" | "messages" | "learning" | "mock" | "funnel"; what: string; target: string; how: string }[] = [
   { key: "applications", what: "Цільові подачі", target: "8–10", how: "Тільки компанії з реєстру IND. 5–7 ключових слів вакансії в CV. Лист до 150 слів." },
   { key: "messages", what: "Повідомлення людям", target: "5", how: "Реферали від знайомих, 15-хвилинні розмови з незнайомими, follow-up після подачі." },
   { key: "learning", what: "Навчання", target: "5–7 год", how: "За планом тижня. Щодня по 45 хвилин краще, ніж 5 годин у неділю." },
   { key: "mock", what: "Mock-інтерв'ю англійською", target: "1", how: "Зі мною, з другом або на Pramp. Чергуємо: behavioral, live coding, system design." },
-  { key: "post", what: "Пост у LinkedIn", target: "1", how: "Коротко: чого навчились, кейс із design system або AI." },
   { key: "funnel", what: "П'ятниця: воронка", target: "15 хв", how: "Оновити таблицю подач, порахувати конверсії, надіслати мені цифри." },
 ];
 
