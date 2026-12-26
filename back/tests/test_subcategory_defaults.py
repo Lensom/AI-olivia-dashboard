@@ -79,7 +79,7 @@ class Defaults(unittest.TestCase):
         # Must match front/src/features/cinema/nav.ts: the kinds, then the extra pages.
         self.assertEqual(
             [s for _, s in _DEFAULTS["cinematography"]],
-            ["films", "series", "cartoons", "animated-series", "anime", "tv-shows", "upcoming", "stats", "people", "achievements", "tops"],
+            ["films", "series", "cartoons", "animated-series", "anime", "tv-shows", "upcoming", "stats", "people", "achievements", "tops", "top-250"],
         )
 
     def test_an_existing_cinema_menu_gets_stats_at_the_end(self):

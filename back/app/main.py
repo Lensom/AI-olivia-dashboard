@@ -13,6 +13,7 @@ import app.logs  # noqa: F401  (sets up the olivia.* log handler)
 import app.investing.analysis as analysis_router_module
 import app.cinema.router as cinema_router_module
 from app.cinema.ai import router as cinema_ai_router
+from app.cinema.top250 import router as cinema_top250_router
 import app.library.router as library_router_module
 from app.library.ai import router as library_ai_router
 import app.library.wikidata as library_wikidata_module
@@ -188,6 +189,7 @@ app.dependency_overrides[jobs_router_module.get_cron_secret] = lambda: settings.
 app.include_router(analysis_router_module.router, prefix=API_PREFIX)
 app.include_router(investing_chat_router, prefix=API_PREFIX)
 app.include_router(cinema_ai_router, prefix=API_PREFIX)
+app.include_router(cinema_top250_router, prefix=API_PREFIX)
 app.include_router(library_ai_router, prefix=API_PREFIX)
 
 

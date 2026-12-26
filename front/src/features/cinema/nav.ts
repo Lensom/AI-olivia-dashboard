@@ -46,6 +46,7 @@ export const CINEMA_EXTRA_PAGES = [
   { slug: "people", label: "People" },
   { slug: "achievements", label: "Achievements" },
   { slug: "tops", label: "Tops" },
+  { slug: "top-250", label: "IMDb Top 250" },
 ];
 
 /** Former tabs: their pages now redirect (Year in film to Stats, Franchises to Achievements). */

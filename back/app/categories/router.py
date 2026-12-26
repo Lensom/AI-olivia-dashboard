@@ -86,6 +86,7 @@ _DEFAULTS: dict[str, list[tuple[str, str]]] = {
         ("People", "people"),
         ("Achievements", "achievements"),
         ("Tops", "tops"),
+        ("IMDb Top 250", "top-250"),
     ],
     "library": [
         ("Books", "books"),
