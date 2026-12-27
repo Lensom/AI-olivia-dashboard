@@ -171,7 +171,7 @@ def _tasks(e: Everything) -> list[Row]:
     words = {"todo": "to do", "hold": "on hold", "in_progress": "in progress", "completed": "done"}
     out = []
     for t in TaskBoard(**e.doc("task_boards")).tasks:
-        dates = _join([f"added {t.created_at[:10]}" if t.created_at else "", f"done {t.completed_at[:10]}" if t.completed_at else ""], ", ")
+        dates = _join([f"for {t.due}" if t.due else "", f"added {t.created_at[:10]}" if t.created_at else "", f"done {t.completed_at[:10]}" if t.completed_at else ""], ", ")
         year = int(t.completed_at[:4]) if re.match(r"\d{4}", t.completed_at) else None
         out.append(Row(_join([t.title, words[t.status], dates]), [t.title], words[t.status], year=year))
     return out

@@ -55,6 +55,19 @@ class Today(unittest.TestCase):
         self.assertIn("hasn't started", day(plan(career_weeks=[week]), today=date(2026, 12, 27))["job_search"]["status"])
         self.assertIsNone(day(plan(career_weeks=[week]), today=date(2027, 2, 1))["job_search"])
 
+    def test_the_days_workout_is_apart_from_the_coming_ones(self):
+        d = day(plan(workouts=["2027-01-05: A", "2027-01-07: B"]))
+        self.assertEqual((d["workout_today"], d["workouts_coming"]), ("2027-01-05: A", ["2027-01-07: B"]))
+        d = day(plan(workouts=["2027-01-05: A"]), {"progress": {"sport": {"wo-2027-01-05": 2}}})
+        self.assertEqual(d["workout_today"], "2027-01-05: A [done]")
+
+    def test_a_habit_with_a_turn_today_says_whether_it_is_done(self):
+        habits = [{"id": "ro", "name": "Romanian", "from_day": "2027-01-04", "to_day": "2027-06-30", "days": [1], "day_name": "20 min"}]
+        to_do = lambda **more: day(plan(habits=habits), **more)["habits"]["to_do_today"]  # noqa: E731
+        self.assertEqual(to_do(), ["20 min [open]"])  # 5 January is a Tuesday
+        self.assertEqual(to_do(roadmaps={"progress": {"rhythm": {"ro-2027-01-05": 2}}}), ["20 min [done]"])
+        self.assertEqual(to_do(today=date(2027, 1, 6)), [])
+
     def test_sunday_asks_only_for_unmarked_habits(self):
         habits = [{"id": x, "name": x, "from_day": "2027-01-01", "to_day": "2027-12-31"} for x in ("water", "sleep")]
         h = day(plan(habits=habits), {"weeks": {"2027-01-10": {"water": 1}}}, today=date(2027, 1, 10))["habits"]

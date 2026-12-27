@@ -291,3 +291,35 @@ export function checkpoint(n: 1 | 2): Checkpoint {
 
 /** "30–35", or "8" when both ends are the same. */
 export const range = ([a, b]: [number, number]) => (a === b ? String(a) : `${a}–${b}`);
+
+/**
+ * The weekly plan's steps that have a day of their own, for the roadmaps' calendar and Home. Left out is what is on
+ * the calendar already (applications and mock interviews are in the weekly rhythm, AI topics in AI learning) and what
+ * waits for something to happen: an answer, an interview, an offer.
+ */
+const STEP_DAYS: Record<string, string> = {
+  "w1-linkedin": "2027-01-04",
+  "w1-table": "2027-01-04",
+  "w1-readme": "2027-01-05",
+  "w1-companies": "2027-01-05",
+  "w1-people": "2027-01-06",
+  "w1-pitch": "2027-01-07",
+  "w1-passports": "2027-01-08",
+  "w1-partner": "2027-01-09",
+  "w2-referrals": "2027-01-12",
+  "w2-star": "2027-01-14",
+  "w3-referrals": "2027-01-19",
+  "w3-star": "2027-01-21",
+  "w3-followup": "2027-01-22",
+  "w4-next": "2027-01-28",
+  "w7-followup": "2027-02-16",
+  "w9-wider": "2027-03-02",
+  "w9-questions": "2027-03-04",
+  "w9-deploy": "2027-03-06",
+  "w10-checklist": "2027-03-11",
+};
+
+export const stepDay = (id: string): string => STEP_DAYS[id] ?? "";
+
+/** Each week's steps on their days: what the calendar shows on one. */
+export const stepsOn = (day: string): PlanItem[] => PLAN.flatMap((w) => w.groups.flatMap((x) => x.items)).filter((i) => stepDay(i.id) === day);

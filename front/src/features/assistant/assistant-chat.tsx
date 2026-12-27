@@ -125,11 +125,12 @@ export function AssistantChat() {
     setBusy(true);
     setError(null);
     try {
+      const today = localDay();
       const { planPayload } = await import("@/features/assistant/plan");
       const res = await apiFetch<ChatResponse>("/assistant/chat", {
         method: "POST",
         token,
-        body: JSON.stringify({ messages: history, ticker, today: localDay(), page: pathname, plan: planPayload() }),
+        body: JSON.stringify({ messages: history, ticker, today, page: pathname, plan: planPayload(today) }),
       });
       setStale(res.stale_data);
       store([...history, { role: "assistant", content: res.reply }]);

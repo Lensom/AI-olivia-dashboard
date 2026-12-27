@@ -6,11 +6,12 @@
  */
 
 import { DAILY } from "@/features/life/career/guide";
-import { PLAN, PLAN_GOAL, range, WEEKLY_BASE } from "@/features/life/career/plan";
+import { PLAN, PLAN_GOAL, range, stepDay, WEEKLY_BASE } from "@/features/life/career/plan";
 import { ROADMAPS } from "@/features/life/roadmaps";
 import { AREAS } from "@/features/life/roadmaps/areas";
 import { HABITS } from "@/features/life/roadmaps/habits";
-import { autoDays } from "@/features/life/roadmaps/schedule";
+import { addDays, autoDays } from "@/features/life/roadmaps/schedule";
+import { nextWorkout, workoutLine, workoutOn } from "@/features/life/roadmaps/training";
 
 function build() {
   const defs = ROADMAPS.map((r) => r.def);
@@ -35,7 +36,7 @@ function build() {
         }),
       ),
     ),
-    habits: HABITS.map((h) => ({ id: h.id, name: h.name, from_day: h.from, to_day: h.to })),
+    habits: HABITS.map((h) => ({ id: h.id, name: h.name, from_day: h.from, to_day: h.to, days: h.on?.days ?? [], day_name: h.on?.name ?? "" })),
     career_goal: PLAN_GOAL,
     career_rhythm: [...WEEKLY_BASE.map((r) => `Щотижня — ${r.what}: ${r.target}. ${r.how}`), ...DAILY.map((d) => `Щодня — ${d}`)],
     career_weeks: PLAN.map((w) => ({
@@ -44,11 +45,18 @@ function build() {
       from_day: w.from,
       to_day: w.to,
       applications: range(w.applications),
-      items: w.groups.flatMap((g) => g.items.map((i) => ({ id: i.id, text: `${g.title}: ${i.text}` }))),
+      items: w.groups.flatMap((g) => g.items.map((i) => ({ id: i.id, text: `${g.title}: ${i.text}`, day: stepDay(i.id) }))),
     })),
   };
 }
 
 let built: ReturnType<typeof build> | null = null;
-/** The same for the whole visit, so it's worked out once. */
-export const planPayload = () => (built ??= build());
+/** Two weeks of workouts from a day on, or the first one when the programme hasn't started. */
+function workouts(today: string): string[] {
+  const soon = Array.from({ length: 15 }, (_, n) => workoutOn(addDays(today, n))).filter((w) => w !== null);
+  const next = soon.length ? null : nextWorkout(today);
+  return (next ? [next] : soon).map(workoutLine);
+}
+
+/** The roadmaps are the same for the whole visit, so they're worked out once; the workouts depend on the day. */
+export const planPayload = (today: string) => ({ ...(built ??= build()), workouts: workouts(today) });

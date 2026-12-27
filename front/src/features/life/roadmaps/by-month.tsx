@@ -12,6 +12,9 @@ import { useMemo, useState } from "react";
 import { BoardItems, Chip, topicPeriod, type BoardProgress, type BoardTopic } from "@/features/shared/roadmap-board";
 import { CalendarIcon, ListIcon } from "@/components/layout/icons";
 import { ROADMAPS } from "@/features/life/roadmaps";
+import { RHYTHM } from "@/features/life/roadmaps/habits";
+import { useCareer } from "@/features/life/career/store";
+import { useTasks } from "@/features/life/tasks";
 import { RoadmapCalendar } from "@/features/life/roadmaps/calendar";
 import { MonthReview } from "@/features/life/roadmaps/month-review";
 import { MonthOutcome } from "@/features/life/roadmaps/outcome";
@@ -119,6 +122,8 @@ export function RoadmapsByMonth() {
   const t = useT();
   const locale = useLocale();
   const { doc, error, save, moveTo, moveMany, markWeek } = useRoadmapProgress();
+  const board = useTasks();
+  const career = useCareer();
   const defs = useMemo(() => ROADMAPS.map((r) => r.def), []);
   const months = useMemo(() => monthsOf(defs), [defs]);
   const auto = useMemo(() => autoDays(defs), [defs]);
@@ -138,6 +143,7 @@ export function RoadmapsByMonth() {
   // Items that sum up another roadmap tick themselves from it (types.ts, withFollows).
   const progressOf = (def: RoadmapDef) => (doc ? withFollows(def, doc.progress) : {});
   const progressBySlug = (slug: string) => {
+    if (slug === RHYTHM) return doc?.progress[RHYTHM] ?? {};
     const def = defs.find((d) => d.slug === slug);
     return def ? progressOf(def) : {};
   };
@@ -167,7 +173,7 @@ export function RoadmapsByMonth() {
 
   return (
     <div className="space-y-4">
-      {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800" role="alert">{t(error)}</p> : null}
+      {[...new Set([error, board.error, career.error])].map((e) => (e ? <p key={e} className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800" role="alert">{t(e)}</p> : null))}
       <div className="flex flex-wrap items-center gap-1.5">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Month")}>
           {months.map((mo) => (
@@ -264,6 +270,8 @@ export function RoadmapsByMonth() {
               progressOf={progressBySlug}
               keep={keepPlanned}
               weeks={doc.weeks}
+              tasks={board.doc.tasks}
+              onTasks={(change) => void board.edit(change)}
               openDay={openDay}
               onOpenDay={setOpenDay}
               onProgress={save}

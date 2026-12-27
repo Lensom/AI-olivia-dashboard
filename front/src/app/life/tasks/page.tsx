@@ -1,20 +1,14 @@
 "use client";
 
-import { PencilIcon } from "@/components/layout/icons";
+import { CalendarIcon, PencilIcon } from "@/components/layout/icons";
 import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { BottomSheet, CheckIcon, SheetItem } from "@/components/layout/bottom-sheet";
 import { CollapseScope } from "@/features/investing/dashboard/widgets";
 import { investingPrimarySaveActive, investingToolbarBtnSm } from "@/features/investing/ui/investing-classes";
 import { useT } from "@/lib/i18n";
-import { useSavedDoc } from "@/lib/use-saved-doc";
+import { moveTask, useTasks, type Task, type TaskStatus } from "@/features/life/tasks";
 import { TasksSkeleton } from "@/components/skeletons/life";
-
-/** Mirrors back/app/tasks/router.py. */
-type TaskStatus = "todo" | "hold" | "in_progress" | "completed";
-type Task = { id: string; title: string; status: TaskStatus; created_at: string; completed_at: string };
-
-const EMPTY: { tasks: Task[] } = { tasks: [] };
 
 const COLUMNS: { status: TaskStatus; label: string; dot: string; tint: string }[] = [
   { status: "todo", label: "To do", dot: "bg-stone-400", tint: "bg-background" },
@@ -25,23 +19,6 @@ const COLUMNS: { status: TaskStatus; label: string; dot: string; tint: string }[
 const columnOf = (s: TaskStatus) => COLUMNS.find((c) => c.status === s) ?? COLUMNS[0]!;
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().replace(/-/g, "") : `${Date.now()}`);
-
-/** Moves a task to `status`, placed before `beforeId` (or at the end of that column). */
-function moveTask(tasks: Task[], id: string, status: TaskStatus, beforeId: string | null): Task[] {
-  const task = tasks.find((t) => t.id === id);
-  if (!task || id === beforeId) return tasks;
-  const moved: Task = {
-    ...task,
-    status,
-    completed_at: status === "completed" ? task.completed_at || new Date().toISOString() : "",
-  };
-  const rest = tasks.filter((t) => t.id !== id);
-  const at = beforeId ? rest.findIndex((t) => t.id === beforeId) : -1;
-  if (at >= 0) return [...rest.slice(0, at), moved, ...rest.slice(at)];
-  // End of the column: after its last task, so the order of other columns is untouched.
-  const lastInColumn = rest.map((t) => t.status).lastIndexOf(status);
-  return [...rest.slice(0, lastInColumn + 1), moved, ...rest.slice(lastInColumn + 1)];
-}
 
 function TaskCard({
   task,
@@ -54,6 +31,7 @@ function TaskCard({
   onRename,
   onDelete,
   onMove,
+  onDue,
 }: {
   task: Task;
   dragging: boolean;
@@ -65,12 +43,15 @@ function TaskCard({
   onRename: (title: string) => void;
   onDelete: () => void;
   onMove: (status: TaskStatus) => void;
+  onDue: (day: string) => void;
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
   const [menu, setMenu] = useState(false);
   const done = task.status === "completed";
+  // The date field shows once there is a day, or when you ask for one.
+  const [dating, setDating] = useState(false);
 
   const finish = () => {
     setEditing(false);
@@ -141,12 +122,27 @@ function TaskCard({
             className={`min-w-0 flex-1 break-words text-sm ${done ? "text-subtle line-through decoration-black/20" : "text-ink"}`}
           >
             {task.title}
+            {task.due || dating ? (
+              <input
+                type="date"
+                value={task.due}
+                autoFocus={dating}
+                onChange={(e) => onDue(e.target.value)}
+                onBlur={() => setDating(false)}
+                onDoubleClick={(e) => e.stopPropagation()}
+                aria-label={t("Day for “{title}”", { title: task.title })}
+                className="mt-1 block rounded border border-black/10 bg-white px-1.5 py-0.5 text-[16px] text-ink-2 sm:text-xs"
+              />
+            ) : null}
           </span>
         )}
         {!editing ? (
           <>
-            {/* Wider screens: rename and delete on hover (moving is the circle or a drag). */}
-            <span className="hidden shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 sm:flex">
+            {/* Wider screens: rename and delete on hover (moving is the circle or a drag), laid over the card so they take no room from the title. */}
+            <span className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 rounded-lg bg-white p-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 sm:flex">
+              <button type="button" onClick={() => setDating(true)} aria-label={t("Day for “{title}”", { title: task.title })} className="rounded px-1 text-xs text-subtle hover:bg-sunken hover:text-ink">
+                <CalendarIcon className="h-3.5 w-3.5" />
+              </button>
               <button type="button" onClick={() => setEditing(true)} aria-label={t("Rename “{title}”", { title: task.title })} className="rounded px-1 text-xs text-subtle hover:bg-sunken hover:text-ink">
                 <PencilIcon className="h-3.5 w-3.5" />
               </button>
@@ -197,6 +193,15 @@ function TaskCard({
                 <SheetItem
                   onClick={() => {
                     close();
+                    setDating(true);
+                  }}
+                >
+                  {t("Set a day")}
+                  <CalendarIcon className="h-3.5 w-3.5" />
+                </SheetItem>
+                <SheetItem
+                  onClick={() => {
+                    close();
                     setEditing(true);
                   }}
                 >
@@ -224,12 +229,10 @@ function TaskCard({
 
 export default function TasksPage() {
   const t = useT();
-  const { doc, loaded, error, edit, editWithUndo } = useSavedDoc<{ tasks: Task[] }>("/tasks", EMPTY, {
-    read: (d) => ({ tasks: d.tasks }),
-    loadError: "Could not load your tasks. Is the backend running?",
-  });
+  const { doc, loaded, error, edit, editWithUndo } = useTasks();
   const tasks = doc.tasks;
   const [title, setTitle] = useState("");
+  const [due, setDue] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<{ status: TaskStatus; beforeId: string | null } | null>(null);
   // Phones show one column at a time.
@@ -258,8 +261,9 @@ export default function TasksPage() {
     const name = title.trim();
     if (!name) return;
     setTitle("");
+    setDue("");
     setTab("todo");
-    void commit((all) => [{ id: newId(), title: name, status: "todo", created_at: new Date().toISOString(), completed_at: "" }, ...all]);
+    void commit((all) => [{ id: newId(), title: name, status: "todo", created_at: new Date().toISOString(), completed_at: "", due }, ...all]);
   }
 
   function drop(status: TaskStatus, beforeId: string | null) {
@@ -306,16 +310,24 @@ export default function TasksPage() {
             e.preventDefault();
             addTask();
           }}
-          className="flex gap-2"
+          className="flex flex-wrap gap-2 sm:flex-nowrap"
         >
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={t("New task — press Enter to add it to To do")}
             maxLength={500}
-            className="min-w-0 flex-1 rounded-full border border-black/10 bg-white px-4 py-2 text-sm outline-none focus:border-black/25"
+            className="min-w-0 flex-1 basis-full rounded-full border border-black/10 bg-white px-4 py-2 text-sm outline-none focus:border-black/25"
           />
-          <button type="submit" disabled={!title.trim()} className={`${investingPrimarySaveActive} disabled:opacity-40`}>
+          <input
+            type="date"
+            value={due}
+            onChange={(e) => setDue(e.target.value)}
+            aria-label={t("Day (optional)")}
+            title={t("With a day, the task is in the calendar and on Home")}
+            className="w-[9.5rem] rounded-full border border-black/10 bg-white px-3 py-2 text-[16px] text-ink-2 outline-none focus:border-black/25 sm:text-sm"
+          />
+          <button type="submit" disabled={!title.trim()} className={`${investingPrimarySaveActive} whitespace-nowrap disabled:opacity-40`}>
             {t("Add task")}
           </button>
         </form>
@@ -410,6 +422,7 @@ export default function TasksPage() {
                               onRename={(name) => void commit((all) => all.map((x) => (x.id === task.id ? { ...x, title: name } : x)))}
                               onDelete={() => commitWithUndo(t("Task deleted"), (all) => all.filter((x) => x.id !== task.id))}
                               onMove={(status) => moveTo(task, status)}
+                              onDue={(day) => void commit((all) => all.map((x) => (x.id === task.id ? { ...x, due: day } : x)))}
                             />
                           ))}
                           {!list.length ? (

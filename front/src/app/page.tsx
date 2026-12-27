@@ -6,6 +6,7 @@ import { RequireAuth } from "@/components/auth/require-auth";
 import { categoryLook, ChevronIcon } from "@/components/layout/icons";
 import { childLinks } from "@/components/layout/sidebar";
 import { formatUsd, parseUsd } from "@/features/investing/format";
+import { CareerProvider } from "@/features/life/career/store";
 import { HomeRoadmaps } from "@/features/life/roadmaps/home";
 import { apiFetch } from "@/lib/api";
 import { categoryHref } from "@/lib/category-href";
@@ -184,7 +185,7 @@ export default function Home() {
           <p className="mt-1.5 text-sm text-muted">{t("Here’s where everything stands.")}</p>
         </div>
 
-        {isCategoryVisible("life") ? <HomeRoadmaps /> : null}
+        {isCategoryVisible("life") ? <CareerProvider><HomeRoadmaps /></CareerProvider> : null}
 
         <section className="grid gap-3 sm:gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {isLoading && !visible.length

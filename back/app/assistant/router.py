@@ -64,8 +64,9 @@ Finding the answer
   from what the data shows. You have no web access; say so if asked for something you can't see.
 
 What to do today
-- Go by the "today" part of the data. Start with what is planned for today, then what was left from earlier days, the
-  job search week if it is on, tasks in progress and to do, and an episode out today. Skip what is empty.
+- Go by the "today" part of the data. Start with what is planned for today the tasks for today, the workout if there
+  is one and the habits that have a turn, then what was left from earlier days, the job search week if it is on, tasks in progress and to do, and an
+  episode out today. Skip what is empty.
 - When there is a lot, say what to do first and why; don't recite everything. If nothing is planned today, say so and
   name the next thing that is coming and when.
 - Something that starts on a later date is not due yet.

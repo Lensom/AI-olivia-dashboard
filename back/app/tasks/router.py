@@ -23,6 +23,8 @@ class Task(BaseModel):
     status: TaskStatus = "todo"
     created_at: str = ""  # ISO timestamp
     completed_at: str = ""
+    # The day it's for, if any: it then shows in the roadmaps' calendar and on Home.
+    due: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
 
 
 class TaskBoard(BaseModel):

@@ -4,15 +4,27 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { checkpoint, OFFER, PLAN } from "@/features/life/career/plan";
+import { checkpoint, OFFER, PLAN, stepDay, stepsOn } from "@/features/life/career/plan";
 import { HABITS } from "@/features/life/roadmaps/habits";
 import { PLANS_2027 } from "@/features/life/roadmaps/plans-2027";
 
 const step = (id: string) => PLANS_2027.topics.flatMap((tp) => tp.items).find((i) => i.id === id)!;
 
 describe("the year plan follows Career", () => {
-  it("puts the search's start, checkpoints, offer and widening on Career's days", () => {
-    expect(step("jan-cv").on).toBe(PLAN[0].from);
+  it("shows the weekly plan's steps on a day inside their week, each once", () => {
+    let shown = 0;
+    for (const w of PLAN)
+      for (const i of w.groups.flatMap((g) => g.items)) {
+        const day = stepDay(i.id);
+        if (!day) continue;
+        shown++;
+        expect(day >= w.from && day <= w.to, i.id).toBe(true);
+        expect(stepsOn(day)).toContain(i);
+      }
+    expect(shown).toBe(19);
+  });
+
+  it("puts the checkpoints, offer and widening on Career's days", () => {
     expect(step("jan-checkpoint").on).toBe(checkpoint(1).date);
     expect(step("mar-checkpoint").on).toBe(checkpoint(2).date);
     expect(step("mar-offer").on).toBe(OFFER.expected);

@@ -46,11 +46,14 @@ class Habit(BaseModel):
     name: Text
     from_day: Day
     to_day: Day
+    days: list[int] = Field(default_factory=list, max_length=7)  # weekdays it has a turn on, 0 is Monday
+    day_name: Text = ""  # what one turn is
 
 
 class CareerItem(BaseModel):
     id: Key
     text: Text
+    day: Day = ""  # the day the calendar has it on, if any
 
 
 class CareerWeek(BaseModel):
@@ -66,6 +69,7 @@ class PlanPayload(BaseModel):
     roadmaps: dict[Key, Text] = Field(default_factory=dict, max_length=30)  # slug → its name
     items: list[RoadmapItem] = Field(default_factory=list, max_length=2000)
     habits: list[Habit] = Field(default_factory=list, max_length=100)
+    workouts: list[Text] = Field(default_factory=list, max_length=20)  # the next two weeks', each starting with its day
     career_goal: Text = ""
     career_rhythm: list[Text] = Field(default_factory=list, max_length=20)  # what every week and day of it asks for
     career_weeks: list[CareerWeek] = Field(default_factory=list, max_length=60)
@@ -126,18 +130,21 @@ def career_week(plan: PlanPayload, career: dict[str, Any], today: date) -> dict[
         "goal": week.goal,
         "applications_to_send_a_week": week.applications,
         "applications_sent_since_monday": sent,
-        "still_to_do": [i.text for i in week.items if not checks.get(i.id)],
+        "still_to_do": [f"{i.text} (for {i.day})" if i.day else i.text for i in week.items if not checks.get(i.id)],
         "done": [i.text for i in week.items if checks.get(i.id)],
         "rhythm": plan.career_rhythm,
     }
 
 
-def _habits(plan: PlanPayload, weeks: dict[str, Any], today: date) -> dict[str, Any]:
+def _habits(plan: PlanPayload, weeks: dict[str, Any], ticks: dict[str, Any], today: date) -> dict[str, Any]:
     now = today.isoformat()
     running = [h for h in plan.habits if h.from_day <= now <= h.to_day]
     reviewed = max((s for s, marks in weeks.items() if s <= now and _dict(marks)), default=None)
     names = {h.id: h.name for h in plan.habits}
-    out: dict[str, Any] = {"kept_all_along_now": [h.name for h in running]}
+    out: dict[str, Any] = {
+        "kept_all_along_now": [h.name for h in running],
+        "to_do_today": [f"{h.day_name} [{'done' if ticks.get(f'{h.id}-{now}') == 2 else 'open'}]" for h in running if today.weekday() in h.days],
+    }
     if not running:
         coming = sorted((h for h in plan.habits if h.from_day > now), key=lambda h: h.from_day)
         out["starting_next"] = [f"{h.from_day}: {h.name}" for h in coming[:8]]
@@ -157,6 +164,9 @@ def day_view(plan: PlanPayload, roadmaps: dict[str, Any], career: dict[str, Any]
     now = today.isoformat()
     until = (today + timedelta(days=_NEXT_DAYS)).isoformat()
     items = [p for p in placed(plan, roadmaps) if p.day]
+    # A done workout is kept among Sport's ticks by its day (workoutId in roadmaps/training.ts).
+    ticks = _dict(_dict(roadmaps.get("progress")).get("sport"))
+    workouts = [f"{w} [done]" if ticks.get(f"wo-{w[:10]}") == 2 else w for w in plan.workouts]
     overdue = [p for p in items if p.day < now and p.state != 2]
     coming = [p for p in items if now < p.day <= until and p.state != 2]
     if not coming:  # a quiet fortnight: at least say when something starts
@@ -166,11 +176,13 @@ def day_view(plan: PlanPayload, roadmaps: dict[str, Any], career: dict[str, Any]
         "date": now,
         "weekday": _WEEKDAYS[today.weekday()],
         "roadmap_items_planned_for_today": [p.line(with_hint=True) for p in items if p.day == now],
+        "workout_today": next((w for w in workouts if w.startswith(now)), None),
+        "workouts_coming": [w for w in workouts if not w.startswith(now)],
         "roadmap_items_left_from_earlier_days": {
             "count": len(overdue),
             "latest": [p.line(with_day=True) for p in overdue[-_MAX_OVERDUE:]],
         },
         "roadmap_items_coming_next": [p.line(with_day=True) for p in coming],
-        "habits": _habits(plan, _dict(roadmaps.get("weeks")), today),
+        "habits": _habits(plan, _dict(roadmaps.get("weeks")), _dict(_dict(roadmaps.get("progress")).get("rhythm")), today),
         "job_search": career_week(plan, career, today),
     }

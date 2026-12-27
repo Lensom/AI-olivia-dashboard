@@ -27,7 +27,8 @@ router = APIRouter(prefix="/life/roadmaps", tags=["roadmaps"])
 
 _ITEM = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 Key = Annotated[str, StringConstraints(pattern=_ITEM.pattern)]
-Progress = Annotated[dict[Key, Literal[1, 2]], Field(max_length=1000)]
+# The weekly rhythm keeps a tick per habit per day (roadmaps/habits.ts), over a thousand in a year.
+Progress = Annotated[dict[Key, Literal[1, 2]], Field(max_length=3000)]
 Day = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")]
 Days = Annotated[dict[Key, Day], Field(max_length=1000)]
 

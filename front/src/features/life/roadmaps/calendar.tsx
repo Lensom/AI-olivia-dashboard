@@ -2,9 +2,10 @@
 
 /*
  * Roadmaps → By month → Calendar: the month as weeks, each day showing how many items of each area of life it has
- * left (Спорт 2, Життя 1…), and each Sunday the week's habits to review. A day opens a dialog with its items to tick,
- * the same three states and the same progress as everywhere else, and to move an item to another day. Where the
- * items' days come from is schedule.ts.
+ * left (Спорт 2, Життя 1…) with Career's weekly steps and the week's rhythm among them, the workout, the tasks given
+ * that day, and each Sunday the week's habits to review. A day opens a dialog with its items to tick, the same three
+ * states and the same progress as everywhere else, and to move an item to another day. Where the items' days come from
+ * is schedule.ts.
  */
 
 import { useEffect, useMemo } from "react";
@@ -12,6 +13,13 @@ import { cycleProgress, type BoardProgress } from "@/features/shared/roadmap-boa
 import { AREAS } from "@/features/life/roadmaps/areas";
 import { addDays, weekday, type Planned } from "@/features/life/roadmaps/schedule";
 import type { HabitWeeks } from "@/features/life/roadmaps/types";
+import { workoutId, workoutOn, workoutTitle } from "@/features/life/roadmaps/training";
+import { DayWorkout } from "@/features/life/roadmaps/workout";
+import { RHYTHM, rhythmId, rhythmOn } from "@/features/life/roadmaps/habits";
+import { stepsOn } from "@/features/life/career/plan";
+import { useCareer } from "@/features/life/career/store";
+import { DayPlan } from "@/features/life/roadmaps/day-plan";
+import { tasksOn, type Task, type TaskBoard } from "@/features/life/tasks";
 import { hasReview, reviewLeft, WeekReview } from "@/features/life/roadmaps/week-review";
 import { useLocale, useT } from "@/lib/i18n";
 
@@ -19,7 +27,7 @@ const AREA_ORDER = Object.keys(AREAS);
 const areaRank = (a: string) => (AREA_ORDER.includes(a) ? AREA_ORDER.indexOf(a) : AREA_ORDER.length);
 const STATE_LABEL = ["Not started", "In progress", "Done"] as const;
 /** Areas a day cell names before the rest become "+N". */
-const SHOWN_AREAS = 4;
+const SHOWN_AREAS = 5;
 
 type Filter = (p: Planned) => boolean;
 type ProgressOf = (slug: string) => BoardProgress;
@@ -34,6 +42,8 @@ export type CalendarProps = {
   /** Must-have only and hide done, as the list applies them. */
   keep: Filter;
   weeks: HabitWeeks;
+  tasks: Task[];
+  onTasks: (change: (d: TaskBoard) => TaskBoard) => void;
   openDay: string | null;
   onOpenDay: (day: string | null) => void;
   onProgress: (slug: string, next: BoardProgress) => void;
@@ -122,6 +132,7 @@ function DayCell({
   today,
   items,
   weeks,
+  tasks,
   progressOf,
   onOpen,
 }: {
@@ -130,22 +141,40 @@ function DayCell({
   today: string;
   items: Planned[];
   weeks: HabitWeeks;
+  tasks: Task[];
   progressOf: ProgressOf;
   onOpen: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
-  const groups = byArea(items, progressOf);
+  const { checks } = useCareer().data;
+  // The roadmaps' steps, Career's and the day's rhythm, counted together by area.
+  const ticks = progressOf(RHYTHM);
+  const counts = new Map(byArea(items, progressOf).map((g) => [g.area, { all: g.list.length, open: g.open }]));
+  const rhythm = inMonth ? rhythmOn(day) : [];
+  const steps = inMonth ? stepsOn(day) : [];
+  const count = (area: string, done: boolean) => {
+    const c = counts.get(area) ?? { all: 0, open: 0 };
+    counts.set(area, { all: c.all + 1, open: c.open + (done ? 0 : 1) });
+  };
+  for (const h of rhythm) count(h.area, ticks[rhythmId(h, day)] === 2);
+  for (const x of steps) count("nl", !!checks[x.id]);
+  const groups = [...counts].map(([area, c]) => ({ area, ...c })).sort((a, b) => areaRank(a.area) - areaRank(b.area));
+  const tasksLeft = tasks.filter((x) => x.status !== "completed").length;
   const review = inMonth && hasReview(day);
   const left = review ? reviewLeft(day, weeks) : 0;
-  const open = groups.reduce((n, g) => n + g.open, 0) + (left ? 1 : 0);
+  // A test is a step of Sport's, so it is among the items already.
+  const w = inMonth ? workoutOn(day) : null;
+  const workout = w && w.kind !== "test" ? w : null;
+  const trained = progressOf("sport")[workoutId(day)] === 2;
+  const open = groups.reduce((n, g) => n + g.open, 0) + (left ? 1 : 0) + (workout && !trained ? 1 : 0) + tasksLeft;
   const isToday = day === today;
   const label = new Intl.DateTimeFormat(locale === "uk" ? "uk-UA" : "en-US", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
   return (
     <button
       type="button"
       onClick={onOpen}
-      disabled={!items.length && !review}
+      disabled={!items.length && !review && !workout && !rhythm.length && !steps.length && !tasks.length}
       aria-label={`${label}: ${t("{n} open", { n: open })}`}
       className={`flex min-h-[64px] min-w-0 flex-col gap-1 rounded-xl border p-1.5 text-left transition sm:min-h-[112px] sm:p-2 ${
         inMonth ? "border-black/5 bg-white enabled:hover:border-black/15 enabled:hover:shadow-sm" : "border-transparent bg-transparent opacity-45"
@@ -163,13 +192,22 @@ function DayCell({
             {left ? <span className="tabular-nums">{left}</span> : null}
           </span>
         ) : null}
-        {groups.slice(0, SHOWN_AREAS).map(({ area, list, open: areaLeft }) => (
+        {workout ? (
+          <span className={`truncate rounded px-1 py-px text-[11px] font-medium ${trained ? "text-subtle line-through" : AREAS.sport.tag}`}>{workoutTitle(workout)}</span>
+        ) : null}
+        {tasks.length ? (
+          <span className={`flex min-w-0 items-center justify-between gap-1 rounded px-1 py-px text-[11px] font-medium ${tasksLeft ? "bg-ink text-paper" : "text-subtle line-through"}`}>
+            <span className="truncate">{t("Tasks")}</span>
+            <span className="tabular-nums">{tasksLeft || tasks.length}</span>
+          </span>
+        ) : null}
+        {groups.slice(0, SHOWN_AREAS).map(({ area, all, open: areaLeft }) => (
           <span
             key={area}
             className={`flex min-w-0 items-center justify-between gap-1 rounded px-1 py-px text-[11px] font-medium ${areaLeft ? (AREAS[area]?.tag ?? "bg-well text-ink-2") : "bg-transparent text-subtle line-through"}`}
           >
             <span className="truncate">{AREAS[area]?.label ?? area}</span>
-            <span className="tabular-nums">{areaLeft || list.length}</span>
+            <span className="tabular-nums">{areaLeft || all}</span>
           </span>
         ))}
         {groups.length > SHOWN_AREAS ? <span className="px-1 text-[11px] text-subtle">+{groups.length - SHOWN_AREAS}</span> : null}
@@ -182,6 +220,8 @@ function DayDialog({
   day,
   items,
   weeks,
+  tasks,
+  onTasks,
   progressOf,
   onProgress,
   onMove,
@@ -191,6 +231,8 @@ function DayDialog({
   day: string;
   items: Planned[];
   weeks: HabitWeeks;
+  tasks: Task[];
+  onTasks: CalendarProps["onTasks"];
   progressOf: ProgressOf;
   onProgress: CalendarProps["onProgress"];
   onMove: CalendarProps["onMove"];
@@ -231,6 +273,8 @@ function DayDialog({
           </button>
         </div>
         {review ? <WeekReview sunday={day} weeks={weeks} onMark={onMarkWeek} /> : null}
+        <DayWorkout day={day} progress={progressOf("sport")} onProgress={onProgress} />
+        <DayPlan day={day} tasks={tasks} progress={progressOf(RHYTHM)} onProgress={onProgress} onTasks={onTasks} />
         {items.length
           ? byArea(items, progressOf).map(({ area, list }) => (
               <section key={area} className="space-y-1.5">
@@ -242,13 +286,13 @@ function DayDialog({
                 </ul>
               </section>
             ))
-          : !review ? <p className="text-sm text-subtle">{t("Nothing on this day.")}</p> : null}
+          : !review && !workoutOn(day) && !tasks.length && !rhythmOn(day).length && !stepsOn(day).length ? <p className="text-sm text-subtle">{t("Nothing on this day.")}</p> : null}
       </div>
     </div>
   );
 }
 
-export function RoadmapCalendar({ start, end, today, byDay, progressOf, keep, weeks, openDay, onOpenDay, onProgress, onMove, onMarkWeek }: CalendarProps) {
+export function RoadmapCalendar({ start, end, today, byDay, progressOf, keep, weeks, tasks, onTasks, openDay, onOpenDay, onProgress, onMove, onMarkWeek }: CalendarProps) {
   const locale = useLocale();
   const tag = locale === "uk" ? "uk-UA" : "en-US";
   // Whole weeks, Monday first: the days of the months around stay as faded padding.
@@ -272,11 +316,11 @@ export function RoadmapCalendar({ start, end, today, byDay, progressOf, keep, we
         ))}
         {days.map((d) => {
           const inMonth = d >= start && d <= end;
-          return <DayCell key={d} day={d} inMonth={inMonth} today={today} items={inMonth ? itemsOn(d) : []} weeks={weeks} progressOf={progressOf} onOpen={() => onOpenDay(d)} />;
+          return <DayCell key={d} day={d} inMonth={inMonth} today={today} items={inMonth ? itemsOn(d) : []} weeks={weeks} tasks={inMonth ? tasksOn(tasks, d) : []} progressOf={progressOf} onOpen={() => onOpenDay(d)} />;
         })}
       </div>
       {openDay ? (
-        <DayDialog day={openDay} items={itemsOn(openDay)} weeks={weeks} progressOf={progressOf} onProgress={onProgress} onMove={onMove} onMarkWeek={onMarkWeek} onDay={onOpenDay} />
+        <DayDialog day={openDay} items={itemsOn(openDay)} weeks={weeks} tasks={tasksOn(tasks, openDay)} onTasks={onTasks} progressOf={progressOf} onProgress={onProgress} onMove={onMove} onMarkWeek={onMarkWeek} onDay={onOpenDay} />
       ) : null}
     </>
   );
