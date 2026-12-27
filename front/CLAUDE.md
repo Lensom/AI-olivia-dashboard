@@ -46,8 +46,9 @@ SVG drawn in JS takes neutrals as classes (`className="fill-subtle"`), not `fill
 
 ## UX conventions
 
-- While a page's data loads, show `PageSkeleton` / `SkeletonRows` / `SkeletonCards` (`components/skeleton.tsx`), not a
-  "Loading…" line.
+- While a page's data loads, show a skeleton in the shape of that page (`components/skeletons/`, built from the parts in
+  `components/skeleton.tsx`), not a "Loading…" line and not another page's skeleton. Changing a page's layout means
+  changing its skeleton too.
 - Deletes don't ask first: use `editWithUndo` from `useSavedDoc` (or `offerUndo` + `putBack` from `lib/undo.ts`).
 - Saved data shows immediately; live/slow data (quotes, AI, TMDB) fills in after it arrives with a loading state,
   and an error never hides the user's own data.

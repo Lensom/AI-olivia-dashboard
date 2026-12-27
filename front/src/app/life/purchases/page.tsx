@@ -30,7 +30,7 @@ import { ActiveFilters, FiltersPanel, FiltersToggle, listPick, listSearch } from
 import { useUrlFilters } from "@/features/shared/url-filters";
 import { useLocale, useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
-import { PageSkeleton } from "@/components/skeleton";
+import { PurchasesSkeleton } from "@/components/skeletons/life";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 shadow-card";
 // 16px on phones: iOS zooms into a smaller field.
@@ -215,7 +215,7 @@ function PurchasesPage() {
       ) : null}
 
       {!loaded ? (
-        <PageSkeleton />
+        <PurchasesSkeleton />
       ) : data.lists.length === 0 ? (
         <div className={`${card} space-y-3 p-6 text-sm text-muted`}>
           <p>{t("No lists yet. Import your Notion export, or start a list of your own.")}</p>

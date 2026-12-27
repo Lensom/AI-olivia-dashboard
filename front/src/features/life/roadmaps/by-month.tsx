@@ -18,7 +18,7 @@ import { MonthOutcome } from "@/features/life/roadmaps/outcome";
 import { autoDays, localDay, planByDay, plannedBetween, type Planned } from "@/features/life/roadmaps/schedule";
 import { useRoadmapProgress, withFollows, type RoadmapDef } from "@/features/life/roadmaps/types";
 import { useLocale, useT } from "@/lib/i18n";
-import { PageSkeleton } from "@/components/skeleton";
+import { MonthSkeleton } from "@/components/skeletons/life";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
@@ -244,7 +244,7 @@ export function RoadmapsByMonth() {
       ) : null}
 
       {!doc ? (
-        error ? null : <PageSkeleton sections={2} />
+        error ? null : <MonthSkeleton view={view} />
       ) : (
         <>
           {showEarlier ? (

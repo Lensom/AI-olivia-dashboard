@@ -8,7 +8,7 @@ import { CollapseScope } from "@/features/investing/dashboard/widgets";
 import { investingPrimarySaveActive, investingToolbarBtnSm } from "@/features/investing/ui/investing-classes";
 import { useT } from "@/lib/i18n";
 import { useSavedDoc } from "@/lib/use-saved-doc";
-import { PageSkeleton } from "@/components/skeleton";
+import { TasksSkeleton } from "@/components/skeletons/life";
 
 /** Mirrors back/app/tasks/router.py. */
 type TaskStatus = "todo" | "hold" | "in_progress" | "completed";
@@ -323,7 +323,7 @@ export default function TasksPage() {
         {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(error)}</p> : null}
 
         {!loaded ? (
-          <PageSkeleton sections={2} rows={4} />
+          <TasksSkeleton />
         ) : (
           <>
             {/* Phones: one column at a time, picked here. */}

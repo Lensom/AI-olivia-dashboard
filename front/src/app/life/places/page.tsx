@@ -40,7 +40,7 @@ import { Editing, Row, chip, panel, smallBtn } from "@/features/life/places/ui";
 import { PlaceCard, PlacePanel, pictureOf, useKm } from "@/features/life/places/cards";
 import { IdeasState, Suggestions } from "@/features/life/places/suggestions";
 import { CountriesEditor, Editor, HomeField } from "@/features/life/places/editors";
-import { SkeletonCards } from "@/components/skeleton";
+import { PlacesSkeleton } from "@/components/skeletons/life";
 
 const COLLAPSED_KEY = "olivia.places.collapsed.v1";
 
@@ -329,7 +329,7 @@ function PlacesPage() {
       ) : null}
 
       {!loaded ? (
-        <SkeletonCards cover="aspect-[4/3]" />
+        <PlacesSkeleton />
       ) : !data.categories.length ? null : (
         <>
           {/* One strip: how much of the list is done, the countries, and home (for distances). Each column alike. */}

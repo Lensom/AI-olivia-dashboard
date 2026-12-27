@@ -105,7 +105,7 @@ export function SortHeader<K extends string>({
   const active = sort === sortKey;
   return (
     <th className={className} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
-      <button type="button" onClick={() => onSort(sortKey)} className={`inline-flex items-center gap-1 hover:text-ink ${active ? "text-ink" : ""}`}>
+      <button type="button" onClick={() => onSort(sortKey)} className={`inline-flex items-center gap-1 whitespace-nowrap hover:text-ink ${active ? "text-ink" : ""}`}>
         {label}
         <span aria-hidden className={active ? "" : "opacity-0"}>
           {dir === "asc" && active ? "↑" : "↓"}

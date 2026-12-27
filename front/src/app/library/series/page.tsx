@@ -6,6 +6,7 @@ import { GOALS, TIERS, type FranchiseTier } from "@/features/cinema/franchises";
 import { BooksStrip, bySeriesProgress, SeriesBadge, useBookSeries, usePlanBook, type BookSeries } from "@/features/library/series";
 import { useT } from "@/lib/i18n";
 import { useLibrary } from "@/state/library-store";
+import { SetsSkeleton } from "@/components/skeletons/media";
 import { scrollRow } from "@/features/investing/ui/investing-classes";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
@@ -61,7 +62,7 @@ export default function LibrarySeriesPage() {
   }, [series, filter, sort]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
-  if (!isLoaded || (isLoading && !series.length)) return <p className="text-sm text-subtle">{t("Looking up series on Wikidata…")}</p>;
+  if (!isLoaded || (isLoading && !series.length)) return <SetsSkeleton />;
   if (!series.length) {
     return (
       <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">

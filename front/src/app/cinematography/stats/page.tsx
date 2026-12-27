@@ -14,7 +14,7 @@ import { CinemaAnalytics } from "@/features/cinema/overview-analytics";
 import { HiddenYears, useCinemaYears, YearInFilm } from "@/features/cinema/year-in-film";
 import { useT } from "@/lib/i18n";
 import { useCinema } from "@/state/cinema-store";
-import { PageSkeleton } from "@/components/skeleton";
+import { YearStatsSkeleton } from "@/components/skeletons/media";
 
 const chip = (active: boolean) =>
   `rounded-full px-3 py-1 text-xs font-medium tabular-nums ${active ? "bg-ink text-paper" : "border border-black/10 bg-white text-ink-2 hover:bg-surface"}`;
@@ -28,7 +28,7 @@ function Stats() {
   const { years, fixed } = useCinemaYears();
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{t(loadError)}</p>;
-  if (!isLoaded) return <PageSkeleton />;
+  if (!isLoaded) return <YearStatsSkeleton />;
 
   const asked = params.get("year");
   const year = asked === "all" ? null : years.includes(Number(asked)) ? Number(asked) : (years[0] ?? null);

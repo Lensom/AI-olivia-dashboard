@@ -61,3 +61,9 @@ export function putBack<T extends { id: string }>(list: T[], item: T, index: num
   next.splice(index < 0 ? next.length : Math.min(index, next.length), 0, item);
   return next;
 }
+
+/** `putBack` for several rows removed together, each with the index it had before any of them went. */
+export function putAllBack<T extends { id: string }>(list: T[], removed: readonly { item: T; index: number }[]): T[] {
+  // From the top down, so each index is right again by the time its row goes in.
+  return [...removed].sort((a, b) => a.index - b.index).reduce((l, r) => putBack(l, r.item, r.index), list);
+}

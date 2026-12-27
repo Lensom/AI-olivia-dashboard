@@ -18,7 +18,7 @@ import { useT } from "@/lib/i18n";
 import { btn, card, primary } from "@/features/life/plans/ui";
 import { ChecklistView } from "@/features/life/plans/checklist";
 import { PasteDialog } from "@/features/life/plans/paste";
-import { PageSkeleton } from "@/components/skeleton";
+import { PlansSkeleton } from "@/components/skeletons/life";
 
 const YEAR_KEY = "olivia.plans.year";
 
@@ -124,7 +124,7 @@ function PlansPage() {
       ) : null}
 
       {!loaded ? (
-        <PageSkeleton sections={3} rows={4} />
+        <PlansSkeleton />
       ) : !year ? (
         <div className={`${card} space-y-3 p-6 text-sm text-muted`}>
           <p>{t("No plans yet. Paste a yearly note from your phone, or start a year here.")}</p>

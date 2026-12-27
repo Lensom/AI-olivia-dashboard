@@ -24,6 +24,8 @@ logger = logging.getLogger(__name__)
 # First model is tried first; override with GEMINI_MODEL / GEMINI_FALLBACK_MODELS in .env.
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 DEFAULT_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-flash-lite-latest")
+# A request that hangs (it happens: no answer and no error) would otherwise keep the page waiting for ever.
+CALL_TIMEOUT_S = 60.0
 MAX_RETRY_DELAY_S = 60.0  # longer server-requested waits fail fast instead
 
 # Transient API failures worth retrying on the same model.
@@ -252,6 +254,8 @@ class LLMClient:
                 failures.append((model, f"{exc.code} {exc.status or ''}".strip()))
             except StructuredOutputError as exc:
                 failures.append((model, str(exc)))
+            except TimeoutError:
+                failures.append((model, "timed out"))
             else:
                 if index:
                     self.usage.fallbacks += 1
@@ -268,7 +272,8 @@ class LLMClient:
     ) -> types.GenerateContentResponse:
         async def call() -> types.GenerateContentResponse:
             started = time.perf_counter()
-            response = await self._client.aio.models.generate_content(model=model, contents=prompt, config=config)
+            async with asyncio.timeout(CALL_TIMEOUT_S):
+                response = await self._client.aio.models.generate_content(model=model, contents=prompt, config=config)
             self.usage.add(model, response.usage_metadata, time.perf_counter() - started)
             return response
 

@@ -21,7 +21,7 @@ from app.library.series import router as library_series_router
 from app.categories.router import router as categories_router
 import app.investing.router as investing_router_module
 from app.investing.router import router as investing_router
-from app.investing.chat import router as investing_chat_router
+from app.assistant.router import router as assistant_router
 from app.investing.stock import router as stock_router
 from app.investing.watchlist import router as watchlist_router
 from app.investing.events import router as events_router
@@ -187,7 +187,7 @@ _llm = (
 app.dependency_overrides[analysis_router_module.get_llm] = lambda: _llm
 app.dependency_overrides[jobs_router_module.get_cron_secret] = lambda: settings.cron_secret.strip()
 app.include_router(analysis_router_module.router, prefix=API_PREFIX)
-app.include_router(investing_chat_router, prefix=API_PREFIX)
+app.include_router(assistant_router, prefix=API_PREFIX)
 app.include_router(cinema_ai_router, prefix=API_PREFIX)
 app.include_router(cinema_top250_router, prefix=API_PREFIX)
 app.include_router(library_ai_router, prefix=API_PREFIX)

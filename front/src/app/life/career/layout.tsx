@@ -7,7 +7,7 @@ import { useJobsNews } from "@/features/life/career/jobs-news";
 import { weekFor } from "@/features/life/career/plan";
 import { CareerProvider, stageIndex, useCareer } from "@/features/life/career/store";
 import { useT } from "@/lib/i18n";
-import { PageSkeleton } from "@/components/skeleton";
+import { CareerSkeleton } from "@/components/skeletons/life";
 
 const TABS = [
   { href: "/life/career", label: "This week" },
@@ -62,7 +62,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         })}
       </nav>
       {error ? <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800" role="alert">{t(error)}</p> : null}
-      {loaded ? children : <PageSkeleton />}
+      {loaded ? children : <CareerSkeleton pathname={pathname} />}
     </div>
   );
 }

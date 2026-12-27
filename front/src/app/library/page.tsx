@@ -21,7 +21,7 @@ import { CoverRow, ReadersRating } from "@/features/library/ui";
 import { WhatToRead } from "@/features/library/what-to-read";
 import { useLocale, useT } from "@/lib/i18n";
 import { useLibrary } from "@/state/library-store";
-import { SkeletonTiles } from "@/components/skeleton";
+import { MediaOverviewSkeleton } from "@/components/skeletons/media";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
@@ -58,7 +58,7 @@ export default function LibraryOverview() {
   }, [items, thisYear]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{tr(loadError)}</p>;
-  if (!isLoaded) return <SkeletonTiles />;
+  if (!isLoaded) return <MediaOverviewSkeleton lists={2} />;
 
   const pages = (key: string, n: number) => tr(key, { n }).replace(String(n), n.toLocaleString(locale));
   const stats = [
@@ -131,7 +131,7 @@ export default function LibraryOverview() {
 
       <CollapsibleCard id="library-recommended" title="Your recommendations" hint="highest score first">
         <div className="mt-3">
-          <CoverRow list={s.recommended.slice(0, 20)} empty="Tick the ✓ box on a book to recommend it." />
+          <CoverRow list={s.recommended.slice(0, 20)} empty="Press the thumbs-up on a book to recommend it." />
         </div>
       </CollapsibleCard>
 

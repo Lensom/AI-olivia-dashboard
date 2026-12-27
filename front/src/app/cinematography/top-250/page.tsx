@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { SkeletonCards } from "@/components/skeleton";
+import { TopWallSkeleton } from "@/components/skeletons/media";
 import { byDecade, filterTop, isSeen, matchTop, progress, type TopEntry, type TopFilms, type TopFilters, type TopShow, type TopSort } from "@/features/cinema/top250";
 import { TopFilmDialog } from "@/features/cinema/top250-dialog";
 import { Poster, ScoreBadge } from "@/features/cinema/ui";
@@ -116,7 +116,7 @@ export default function Top250Page() {
       </div>
     );
   }
-  if (!isLoaded || !top) return <SkeletonCards cards={18} />;
+  if (!isLoaded || !top) return <TopWallSkeleton />;
 
   const all = progress(entries);
   const unseen = visible.filter((e) => !isSeen(e));

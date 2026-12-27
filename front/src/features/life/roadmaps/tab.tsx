@@ -3,7 +3,7 @@
 import { RoadmapBoard } from "@/features/shared/roadmap-board";
 import { useRoadmapProgress, withFollows, type RoadmapDef } from "@/features/life/roadmaps/types";
 import { useT } from "@/lib/i18n";
-import { PageSkeleton } from "@/components/skeleton";
+import { RoadmapSkeleton } from "@/components/skeletons/life";
 
 /** One roadmap of the Roadmaps page, with its progress loaded and saved. */
 export function RoadmapTab({ def }: { def: RoadmapDef }) {
@@ -23,7 +23,7 @@ export function RoadmapTab({ def }: { def: RoadmapDef }) {
           onChange={(next) => save(def.slug, next)}
         />
       ) : error ? null : (
-        <PageSkeleton sections={3} />
+        <RoadmapSkeleton />
       )}
     </div>
   );

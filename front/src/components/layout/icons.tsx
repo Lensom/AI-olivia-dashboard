@@ -110,6 +110,14 @@ export const StarIcon = ({ className = "h-4 w-4", on = true }: IconProps & { on?
   </svg>
 );
 
+/** "I recommend it": filled when `on`, outlined otherwise. */
+export const ThumbUpIcon = ({ className = "h-4 w-4", on = false }: IconProps & { on?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M7 10.5 11 3a2.8 2.8 0 0 1 2.8 3.4L13 10h5.7a2 2 0 0 1 2 2.4l-1.4 7a2 2 0 0 1-2 1.6H7z" />
+    <path d="M3 10.5h4V21H3z" />
+  </svg>
+);
+
 export const AlertIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M10.3 4.2 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z" />

@@ -19,7 +19,7 @@ import { investingToolbarBtn } from "@/features/investing/ui/investing-classes";
 import { useLocale, useT } from "@/lib/i18n";
 import { useCinema } from "@/state/cinema-store";
 import { CollapsibleCard } from "@/features/investing/dashboard/widgets";
-import { SkeletonTiles } from "@/components/skeleton";
+import { MediaOverviewSkeleton } from "@/components/skeletons/media";
 
 const card = "rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card sm:p-5";
 
@@ -86,7 +86,7 @@ export default function CinematographyOverview() {
   }, [items, thisYear]);
 
   if (loadError) return <p className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm text-rose-800">{tr(loadError)}</p>;
-  if (!isLoaded) return <SkeletonTiles />;
+  if (!isLoaded) return <MediaOverviewSkeleton lists={3} />;
 
   const stats = [
     { label: tr("Titles"), value: String(items.length), sub: tr("{watched} watched · {planned} planned", { watched: s.watched.length, planned: s.planned }) },
@@ -171,7 +171,7 @@ export default function CinematographyOverview() {
 
       <CollapsibleCard id="cinema-recommended" title="Your recommendations" hint="highest score first">
         <div className="mt-3">
-          <PosterRow list={s.recommended.slice(0, 20)} empty="Tick the ✓ box on a title to recommend it." />
+          <PosterRow list={s.recommended.slice(0, 20)} empty="Press the thumbs-up on a title to recommend it." />
         </div>
       </CollapsibleCard>
 

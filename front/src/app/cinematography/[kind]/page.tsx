@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, CloseIcon, inlineIcon, TicketIcon } from "@/components/layout/icons";
+import { CloseIcon, inlineIcon, ThumbUpIcon, TicketIcon } from "@/components/layout/icons";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
@@ -22,6 +22,7 @@ import {
   usePaged,
   type SortDir,
 } from "@/features/shared/list-page";
+import { RecommendButton, SelectAllBox, SelectBox, SelectionBar, SelectMark, useRowSelection } from "@/features/shared/row-selection";
 import { downloadCsv } from "@/features/cinema/export";
 import { cinemaKindBySlug } from "@/features/cinema/nav";
 import { errorText, TitleDialog } from "@/features/cinema/title-dialog";
@@ -46,11 +47,11 @@ import {
 } from "@/features/investing/ui/investing-classes";
 import { apiFetch } from "@/lib/api";
 import { facetCounts } from "@/lib/facets";
-import { offerUndo, putBack } from "@/lib/undo";
+import { offerUndo, putAllBack, putBack } from "@/lib/undo";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 import { useCinema } from "@/state/cinema-store";
-import { SkeletonCards } from "@/components/skeleton";
+import { PosterGridSkeleton, TitlesTableSkeleton } from "@/components/skeletons/media";
 
 type SortKey = "score" | "imdb_rating" | "title" | "year" | "view_year" | "added";
 const SORTS: { value: SortKey; label: string }[] = [
@@ -153,6 +154,8 @@ export default function CinemaKindPage() {
   // A long list draws its first hundred, then a hundred more at a time; changing a filter or the sort starts over.
   const paged = usePaged(visible, JSON.stringify([f, sort, sortDir]));
   const shown = paged.shown;
+  // Edit: a click picks titles instead of opening them, to delete several at once.
+  const selection = useRowSelection(mine, visible);
   // The filters behind the Filters button, each shown as a chip you can remove when it's on.
   const activeExtra = [
     genre ? { label: tr("Genre: {v}", { v: genre }), clear: { genre: "" } } : null,
@@ -188,6 +191,30 @@ export default function CinemaKindPage() {
     try {
       await update((list) => list.map((x) => (x.id === t.id ? { ...x, recommended: !x.recommended } : x)));
     } catch (e) {
+      setNotice({ tone: "error", text: tr(errorText(e, "Could not save.")) });
+    }
+  }
+
+  /** What a click on a row, card or poster does: opens it, or picks it while editing. */
+  function openOrPick(t: CinemaTitle, range = false) {
+    if (selection.on) selection.toggle(t.id, range);
+    else setDialog({ mode: "edit", title: t, isNew: false });
+  }
+
+  async function deletePicked() {
+    const gone = items.map((item, index) => ({ item, index })).filter(({ item }) => item.kind === kind && selection.has(item.id));
+    if (!gone.length) return;
+    const ids = new Set(gone.map((g) => g.item.id));
+    try {
+      await update((list) => list.filter((x) => !ids.has(x.id)));
+      selection.stop();
+      setNotice(null);
+      const text = gone.length === 1 ? tr("Deleted “{title}”", { title: gone[0].item.title }) : tr("Deleted {n} titles", { n: gone.length });
+      offerUndo("/cinema", text, () => {
+        update((list) => putAllBack(list, gone)).catch((e) => setNotice({ tone: "error", text: tr(errorText(e, "Could not save.")) }));
+      });
+    } catch (e) {
+      // The titles are back in the list and still picked, so Delete can be pressed again.
       setNotice({ tone: "error", text: tr(errorText(e, "Could not save.")) });
     }
   }
@@ -342,6 +369,11 @@ export default function CinemaKindPage() {
               if (f) void onImportFile(f);
             }}
           />
+          {mine.length ? (
+            <button type="button" onClick={selection.on ? selection.stop : selection.start} aria-pressed={selection.on} className={investingToolbarBtn} title={tr("Select several to delete")}>
+              {selection.on ? tr("Done") : tr("Edit")}
+            </button>
+          ) : null}
           <button type="button" onClick={() => setDialog({ mode: "add" })} className={investingPrimarySaveActive}>
             + {tr(meta.add)}
           </button>
@@ -512,7 +544,7 @@ export default function CinemaKindPage() {
               </select>
             ) : null}
             <button type="button" onClick={() => setFilters({ rec: !onlyRecommended })} className={chip(onlyRecommended)} aria-pressed={onlyRecommended}>
-              <CheckIcon className={`${inlineIcon} mr-1`} />
+              <ThumbUpIcon className={`${inlineIcon} mr-1`} />
               {tr("Recommended")}
             </button>
             {showsInCinema(kind) && (inCinemaCount || onlyInCinema) ? (
@@ -539,7 +571,7 @@ export default function CinemaKindPage() {
       </div>
 
       {!isLoaded ? (
-        <SkeletonCards cards={12} />
+        view === "table" ? <TitlesTableSkeleton cover="h-12 w-8" /> : <PosterGridSkeleton />
       ) : !mine.length ? (
         <div className="rounded-2xl border border-dashed border-black/10 bg-white/70 px-6 py-10 text-center">
           <p className="text-sm font-medium text-ink">{tr("Nothing here yet")}</p>
@@ -557,9 +589,13 @@ export default function CinemaKindPage() {
             <li key={t.id}>
               <button
                 type="button"
-                onClick={() => setDialog({ mode: "edit", title: t, isNew: false })}
-                className="flex w-full gap-3 rounded-2xl border border-black/5 bg-white/90 p-2.5 text-left shadow-lift active:bg-surface"
+                onClick={() => openOrPick(t)}
+                aria-pressed={selection.on ? selection.has(t.id) : undefined}
+                className={`flex w-full gap-3 rounded-2xl border p-2.5 text-left shadow-lift active:bg-surface ${
+                  selection.on && selection.has(t.id) ? "border-accent bg-accent-soft" : "border-black/5 bg-white/90"
+                }`}
               >
+                {selection.on ? <SelectMark on={selection.has(t.id)} className="self-center" /> : null}
                 <Poster src={t.poster} title={t.title} className="h-[84px] w-14 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start justify-between gap-2">
@@ -592,7 +628,10 @@ export default function CinemaKindPage() {
                     <StatusPill status={t.status} />
                     {t.imdb_rating != null ? <ImdbRating rating={t.imdb_rating} votes={t.imdb_votes} imdbId="" /> : null}
                     {t.recommended ? (
-                      <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-on-strong">✓ {tr("Rec.")}</span>
+                      <span className="inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-on-strong">
+                        <ThumbUpIcon className="h-3 w-3" on />
+                        {tr("Rec.")}
+                      </span>
                     ) : null}
                   </span>
                 </span>
@@ -604,9 +643,16 @@ export default function CinemaKindPage() {
           <table className="w-full min-w-[1060px] text-left text-sm">
             <thead className="bg-surface text-[11px] text-subtle">
               <tr>
-                <th className="w-10 px-3 py-2 font-medium" title={tr("I recommend it")}>
-                  <span className="sr-only">{tr("Recommended")}</span>✓
-                </th>
+                {selection.on ? (
+                  <th className="w-12 px-1 py-2 font-medium">
+                    <SelectAllBox selection={selection} />
+                  </th>
+                ) : (
+                  <th className="w-12 px-1 py-2 font-medium" title={tr("I recommend it")}>
+                    <span className="sr-only">{tr("Recommended")}</span>
+                    <ThumbUpIcon className="mx-auto h-3.5 w-3.5" />
+                  </th>
+                )}
                 <SortHeader label={tr("Title")} sortKey="title" sort={sort} dir={sortDir} onSort={sortBy} />
                 <th className="px-3 py-2 font-medium">{tr("Genre")}</th>
                 <th className="px-3 py-2 font-medium">{tr("Status")}</th>
@@ -629,26 +675,27 @@ export default function CinemaKindPage() {
                   key={t.id}
                   tabIndex={0}
                   aria-label={t.title}
-                  className="cursor-pointer align-top transition hover:bg-surface focus-visible:bg-surface"
-                  onClick={() => setDialog({ mode: "edit", title: t, isNew: false })}
+                  aria-selected={selection.on ? selection.has(t.id) : undefined}
+                  className={`cursor-pointer align-middle transition ${selection.on ? "select-none" : ""} ${
+                    selection.on && selection.has(t.id) ? "bg-accent-soft" : "hover:bg-surface focus-visible:bg-surface"
+                  }`}
+                  onClick={(e) => openOrPick(t, e.shiftKey)}
                   onKeyDown={(e) => {
                     if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
                       e.preventDefault();
-                      setDialog({ mode: "edit", title: t, isNew: false });
+                      openOrPick(t, e.shiftKey);
                     }
                   }}
                 >
-                  <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                    <input
-                      type="checkbox"
-                      checked={t.recommended}
-                      onChange={() => void toggleRecommended(t)}
-                      aria-label={tr("Recommend {title}", { title: t.title })}
-                      className="h-4 w-4 cursor-pointer accent-accent"
-                    />
+                  <td className="px-1 py-2.5" onClick={(e) => e.stopPropagation()}>
+                    {selection.on ? (
+                      <SelectBox selection={selection} id={t.id} title={t.title} />
+                    ) : (
+                      <RecommendButton on={t.recommended} title={t.title} onToggle={() => void toggleRecommended(t)} />
+                    )}
                   </td>
                   <td className="px-3 py-2.5">
-                    <span className="flex items-start gap-2.5">
+                    <span className="flex items-center gap-2.5">
                       <Poster src={t.poster} title={t.title} className="h-12 w-8 shrink-0" />
                       <span className="min-w-0">
                         <span className="block font-medium text-ink">{t.title}</span>
@@ -687,12 +734,21 @@ export default function CinemaKindPage() {
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
           {shown.map((t) => (
             <li key={t.id}>
-              <button type="button" onClick={() => setDialog({ mode: "edit", title: t, isNew: false })} className="group block w-full text-left">
-                <span className="relative block">
+              <button
+                type="button"
+                onClick={(e) => openOrPick(t, e.shiftKey)}
+                aria-pressed={selection.on ? selection.has(t.id) : undefined}
+                className="group block w-full text-left"
+              >
+                <span className={`relative block rounded-md ${selection.on && selection.has(t.id) ? "ring-3 ring-accent" : ""}`}>
+                  {selection.on ? <SelectMark on={selection.has(t.id)} className="absolute bottom-1.5 right-1.5 z-10" /> : null}
                   <Poster src={t.poster} title={t.title} className="aspect-[2/3] w-full text-2xl shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md" />
                   <span className="absolute left-1.5 top-1.5"><ScoreBadge score={t.score} /></span>
                   {t.recommended ? (
-                    <span className="absolute right-1.5 top-1.5 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-on-strong">✓ {tr("Rec.")}</span>
+                    <span className="absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-on-strong">
+                      <ThumbUpIcon className="h-3 w-3" on />
+                      {tr("Rec.")}
+                    </span>
                   ) : null}
                 </span>
                 <span className="mt-1.5 block truncate text-sm font-medium text-ink">{t.title}</span>
@@ -712,6 +768,8 @@ export default function CinemaKindPage() {
       )}
 
       <ShowMore shown={shown.length} total={visible.length} onMore={paged.showMore} />
+
+      <SelectionBar selection={selection} total={visible.length} onDelete={() => void deletePicked()} />
 
       {dialog?.mode === "add" ? (
         <AddDialog

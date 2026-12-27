@@ -31,7 +31,7 @@ import {
 } from "@/features/investing/ui/investing-classes";
 import { apiFetch } from "@/lib/api";
 import { useLocale, useT } from "@/lib/i18n";
-import { SkeletonRows } from "@/components/skeleton";
+import { HoldingsSkeleton } from "@/components/skeletons/investing";
 import { useAuth } from "@/state/auth-store";
 import { useInvesting } from "@/state/investing-store";
 
@@ -357,7 +357,7 @@ export default function InvestingTablePage() {
       ) : null}
 
       {/* Phones, View mode: one card per holding; tap it for the details. */}
-      {isHoldingsLoading && !holdings.length ? <SkeletonRows rows={8} className="rounded-2xl border border-black/5 bg-white/90 p-4 shadow-card" /> : null}
+      {isHoldingsLoading && !holdings.length ? <HoldingsSkeleton /> : null}
       {mode === "view" && !(isHoldingsLoading && !holdings.length) ? (
         <HoldingCards
           holdings={holdings}

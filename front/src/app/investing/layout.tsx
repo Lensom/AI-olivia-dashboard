@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AttentionStrip } from "@/features/investing/attention-strip";
-import { PortfolioChat } from "@/features/investing/chat/portfolio-chat";
 import { investingNavItems } from "@/features/investing/nav";
 import {
   investingPageStack,
@@ -34,12 +33,7 @@ export default function InvestingLayout({ children }: { children: React.ReactNod
   }, [categories, subcategoriesByCategoryId]);
 
   if (pathname === "/investing/pages" || pathname.startsWith("/investing/crypto") || pathname.startsWith("/investing/total")) {
-    return (
-      <>
-        {children}
-        <PortfolioChat />
-      </>
-    );
+    return children;
   }
 
   return (
@@ -77,7 +71,6 @@ export default function InvestingLayout({ children }: { children: React.ReactNod
 
         {children}
       </div>
-      <PortfolioChat />
     </RequireAuth>
   );
 }

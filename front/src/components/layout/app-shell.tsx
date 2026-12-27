@@ -8,6 +8,7 @@ import { OfflineBanner } from "./offline-banner";
 import { Sidebar } from "./sidebar";
 import { SkipLink } from "./skip-link";
 import { VersionConflictBanner } from "./version-conflict-banner";
+import { AssistantChat } from "@/features/assistant/assistant-chat";
 import { AuthProvider, SessionScope } from "@/state/auth-store";
 import { CategoriesProvider } from "@/state/categories-store";
 import { BrokerProvider } from "@/state/broker-store";
@@ -35,6 +36,7 @@ export function AppShell({ children }: AppShellProps) {
                   <ScrollActiveTab />
                   <StackTableLabels />
                 </div>
+                <AssistantChat />
                 <VersionConflictBanner />
                 <UndoToast />
               </BrokerProvider>

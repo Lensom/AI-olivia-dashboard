@@ -3,9 +3,10 @@
 import { AlertIcon, inlineIcon } from "@/components/layout/icons";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { localDay } from "@/features/life/roadmaps/schedule";
 import { SparkIcon } from "@/features/investing/watchlist/ai-analysis";
 import { apiFetch, type ApiError } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { useT, type T } from "@/lib/i18n";
 import { useAuth } from "@/state/auth-store";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -15,7 +16,7 @@ const MAX_LENGTH = 4000;
 
 /** Survives moving between pages and reloading the tab, and ends with the tab. Per account, never shared between them. */
 function storageKey(userId: number): string {
-  return `olivia.investing.chat.v1.${userId}`;
+  return `olivia.assistant.chat.v1.${userId}`;
 }
 
 function loadMessages(userId: number): Message[] {
@@ -40,13 +41,34 @@ function tickerFromPath(pathname: string): string | null {
   return match ? decodeURIComponent(match[1]).toUpperCase() : null;
 }
 
+/** What there is to ask on the page that is open, "today" always first outside Investing. */
+function suggestionsFor(pathname: string, ticker: string | null, t: T): string[] {
+  const today = t("What do I need to do today?");
+  if (pathname.startsWith("/investing"))
+    return [
+      ...(ticker ? [t("Should I buy {ticker} now?", { ticker })] : []),
+      t("What should I buy with my cash?"),
+      t("Where is my biggest risk?"),
+      t("Which positions overlap?"),
+    ];
+  if (pathname.startsWith("/cinematography"))
+    return [t("What should I watch tonight from my watchlist?"), t("Which series haven’t I finished?"), t("What are my best-rated films of this year?"), today];
+  if (pathname.startsWith("/library")) return [t("What should I read next?"), t("What have I read this year?"), today];
+  if (pathname.startsWith("/life"))
+    return [today, t("What’s planned for the next two weeks?"), t("How are my goals for the year going?"), t("What’s left to buy, and how much is it?")];
+  return [today, t("What’s planned for the next two weeks?"), t("What should I watch tonight from my watchlist?"), t("How is my net worth changing?")];
+}
+
 /** Answers are asked to be plain text; this catches the markdown that slips through anyway. */
 function plain(text: string): string {
   return text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/gm, "").replace(/^\*\s+/gm, "- ");
 }
 
-/** Chat button, bottom right on the Investing pages, and the drawer it opens. The server adds the account to each question. */
-export function PortfolioChat() {
+/**
+ * The assistant: a button bottom right on every page and the drawer it opens. The server adds what is saved in every
+ * section (back/app/assistant/router.py); the page adds the roadmaps and the career plan, which only the frontend has.
+ */
+export function AssistantChat() {
   const { token, user } = useAuth();
   const t = useT();
   const pathname = usePathname();
@@ -103,10 +125,11 @@ export function PortfolioChat() {
     setBusy(true);
     setError(null);
     try {
-      const res = await apiFetch<ChatResponse>("/investing/chat", {
+      const { planPayload } = await import("@/features/assistant/plan");
+      const res = await apiFetch<ChatResponse>("/assistant/chat", {
         method: "POST",
         token,
-        body: JSON.stringify({ messages: history, ticker }),
+        body: JSON.stringify({ messages: history, ticker, today: localDay(), page: pathname, plan: planPayload() }),
       });
       setStale(res.stale_data);
       store([...history, { role: "assistant", content: res.reply }]);
@@ -146,12 +169,7 @@ export function PortfolioChat() {
     inputRef.current?.focus();
   }
 
-  const suggestions = [
-    ...(ticker ? [t("Should I buy {ticker} now?", { ticker })] : []),
-    t("What should I buy with my cash?"),
-    t("Where is my biggest risk?"),
-    t("Which positions overlap?"),
-  ];
+  const suggestions = suggestionsFor(pathname, ticker, t);
   const failedLast = !!error && messages[count - 1]?.role === "user";
 
   if (!open) {
@@ -162,7 +180,7 @@ export function PortfolioChat() {
         onClick={show}
         aria-label={t("Open AI chat")}
         title={t("Open AI chat")}
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-ink text-paper shadow-float transition hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:right-6"
+        className="fixed [body:has([data-selection-bar])_&]:hidden bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-ink text-paper shadow-float transition hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:right-6"
       >
         <SparkIcon className="h-5 w-5" />
       </button>
@@ -181,7 +199,7 @@ export function PortfolioChat() {
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-ink">{t("AI chat")}</h2>
           <p className="truncate text-[11px] text-subtle">
-            {ticker ? t("Sees your portfolio and {ticker}", { ticker }) : t("Sees your portfolio")}
+            {ticker ? t("Sees all your sections and {ticker}", { ticker }) : t("Sees all your sections")}
           </p>
         </div>
         {count ? (
@@ -205,7 +223,7 @@ export function PortfolioChat() {
         {count === 0 ? (
           <div>
             <p className="text-sm leading-relaxed text-ink-2">
-              {t("Ask anything about your investments. I see your holdings, cash, targets, watchlist and notes.")}
+              {t("Ask about anything here: today’s tasks, plans, films, books, places, purchases, the job search, investments.")}
             </p>
             <div className="mt-3 flex flex-col items-start gap-2">
               {suggestions.map((s) => (
@@ -237,7 +255,7 @@ export function PortfolioChat() {
         {busy ? (
           <p className="flex items-center gap-2 text-xs text-muted" role="status">
             <span className="h-3 w-3 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" aria-hidden />
-            {t("Looking through your portfolio…")}
+            {t("Looking through your data…")}
           </p>
         ) : null}
 
@@ -264,7 +282,7 @@ export function PortfolioChat() {
             rows={2}
             maxLength={MAX_LENGTH}
             aria-label={t("Your question")}
-            placeholder={t("Ask about your portfolio…")}
+            placeholder={t("Ask anything…")}
             className="max-h-40 min-h-[2.5rem] flex-1 resize-none bg-transparent px-2 py-1 text-base text-ink outline-none placeholder:text-faint sm:text-sm"
           />
           <button
@@ -276,7 +294,7 @@ export function PortfolioChat() {
             <span aria-hidden>↑</span>
           </button>
         </div>
-        <p className="mt-1.5 px-1 text-[11px] leading-snug text-subtle">{t("AI-generated, not financial advice.")}</p>
+        <p className="mt-1.5 px-1 text-[11px] leading-snug text-subtle">{t("AI can be wrong. It only reads: nothing is changed.")}</p>
       </form>
     </aside>
   );

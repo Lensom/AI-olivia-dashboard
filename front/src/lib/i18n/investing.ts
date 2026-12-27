@@ -1320,24 +1320,11 @@ export const INVESTING: Record<string, string | string[]> = {
   "Delete CV": "Видалити CV",
   "{n} of {total} vacancies": "{n} із {total} вакансій",
 
-  // AI chat
-  "AI chat": "AI-чат",
-  "Open AI chat": "Відкрити AI-чат",
-  "Close chat": "Закрити чат",
-  "New chat": "Новий чат",
-  "Sees your portfolio": "Бачить ваш портфель",
-  "Sees your portfolio and {ticker}": "Бачить ваш портфель і {ticker}",
-  "Ask anything about your investments. I see your holdings, cash, targets, watchlist and notes.":
-    "Запитуйте що завгодно про свої інвестиції. Я бачу ваші позиції, готівку, цілі, список спостереження й нотатки.",
+  // AI chat's questions about investments (the rest of the chat is in common.ts)
   "Should I buy {ticker} now?": "Чи купувати {ticker} зараз?",
   "What should I buy with my cash?": "Що купити за наявну готівку?",
   "Where is my biggest risk?": "Де мій найбільший ризик?",
   "Which positions overlap?": "Які позиції дублюють одна одну?",
-  "Looking through your portfolio…": "Переглядаю ваш портфель…",
-  "Try again": "Спробувати знову",
-  "Your question": "Ваше запитання",
-  "Ask about your portfolio…": "Запитайте про свій портфель…",
-  Send: "Надіслати",
 
   // Stock page
   Revenue: "Виручка",

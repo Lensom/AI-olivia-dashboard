@@ -9,8 +9,10 @@ from unittest import mock
 
 from google.genai import types
 
+from app.assistant import router as assistant
+from app.assistant.router import ChatRequest, chat
+from app.assistant.sections import Everything
 from app.investing import chat as chat_module
-from app.investing.chat import ChatRequest, chat
 from app.investing.chat_check import check, repair_message
 from app.llm.client import LLMClient, TextResult, Tool
 
@@ -125,6 +127,18 @@ class ToolLoop(unittest.TestCase):
         self.assertEqual(len(self.runs), 3)
         self.assertEqual(self.sent[-1][1].tool_config.function_calling_config.mode, "NONE")
 
+    def test_a_model_that_hangs_gives_way_to_the_next(self):
+        async def generate(model, contents, config):
+            if model == "slow":
+                await asyncio.sleep(5)
+            return response(text("Hi."))
+
+        llm = LLMClient(api_key="k", models=["slow", "quick"])
+        llm._client = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate)))
+        with mock.patch("app.llm.client.CALL_TIMEOUT_S", 0.01):
+            result = self.chat(llm, None)
+        self.assertEqual((result.value, result.model), ("Hi.", "quick"))
+
     def test_a_failing_tool_or_unknown_one_gets_an_error_not_a_crash(self):
         llm = self.client(response(call(ticker="NVDA"), call(name="delete_everything")), response(text("Couldn't load it.")))
         self.assertEqual(self.chat(llm, [self.tool(fail=True)]).value, "Couldn't load it.")
@@ -145,6 +159,10 @@ class ToolLoop(unittest.TestCase):
 
 USER = SimpleNamespace(id=7, email="me@example.com")
 ACCOUNT = {"account": {"cash": "$844.98"}, "positions": [{"ticker": "TSLA"}], "broker_data_unavailable": None}
+
+
+def get_stock(tools):
+    return next(t for t in tools if t.name == "get_stock")
 
 
 class ScriptedLLM:
@@ -168,18 +186,21 @@ class ScriptedLLM:
 class ChatUsesThem(unittest.TestCase):
     def setUp(self):
         chat_module._account_cache.clear()
-        for name, value in (
-            ("_gather_portfolio", mock.Mock(return_value=(dict(ACCOUNT), 1000.0, {"TSLA"}))),
-            ("_portfolio_insights", lambda positions: {}),
-            ("_load", lambda conn, user_id, key: None),
-            ("_focus_facts", lambda conn, user, ticker, source_for: {"ticker": ticker, "price": "$135.20"} if ticker == "NVDA" else None),
+        for module, name, value in (
+            (assistant, "load", lambda conn, user_id, plan: Everything(docs={}, jobs=[], plan=plan)),
+            (chat_module, "_gather_portfolio", mock.Mock(return_value=(dict(ACCOUNT), 1000.0, {"TSLA"}))),
+            (chat_module, "_portfolio_insights", lambda positions: {}),
+            (chat_module, "_load", lambda conn, user_id, key: None),
+            (chat_module, "focus_facts", lambda conn, user, ticker, source_for: {"ticker": ticker, "price": "$135.20"} if ticker == "NVDA" else None),
         ):
-            patcher = mock.patch.object(chat_module, name, value)
+            patcher = mock.patch.object(module, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
 
     def run_chat(self, llm, question="How much cash?"):
-        return asyncio.run(chat(ChatRequest(messages=[{"role": "user", "content": question}]), USER, NO_DB, llm, lambda user: None))
+        # Asked on an Investing page, so the account is in the data from the start.
+        payload = ChatRequest(messages=[{"role": "user", "content": question}], today="2027-01-05", page="/investing/dashboard")
+        return asyncio.run(chat(payload, USER, NO_DB, llm, lambda user: None, ""))
 
     def test_a_correct_answer_costs_one_call(self):
         llm = ScriptedLLM("You have $844.98 in cash.")
@@ -204,19 +225,19 @@ class ChatUsesThem(unittest.TestCase):
 
     def test_figures_from_a_lookup_pass_the_check(self):
         async def looks_up(tools):
-            found = await tools[0].run({"ticker": "nvda"})
+            found = await get_stock(tools).run({"ticker": "nvda"})
             return f"NVDA trades at {found['price']}."
 
         llm = ScriptedLLM(looks_up)
         res = self.run_chat(llm, "What about NVDA?")
-        self.assertEqual((res.reply, res.corrected, res.looked_up), ("NVDA trades at $135.20.", False, ["NVDA"]))
+        self.assertEqual((res.reply, res.corrected, res.looked_up), ("NVDA trades at $135.20.", False, ["get_stock"]))
 
     def test_lookups_refuse_bad_tickers_and_are_limited(self):
         results = []
 
         async def many(tools):
             for t in ["bad ticker!", "NVDA", "NVDA", "ZZZZ", "A1", "B1", "C1", "D1"]:
-                results.append(await tools[0].run({"ticker": t}))
+                results.append(await get_stock(tools).run({"ticker": t}))
             return "ok"
 
         self.run_chat(ScriptedLLM(many))

@@ -9,7 +9,7 @@ import { useLang, useLocale, useT } from "@/lib/i18n";
 import { NEW_APPLICATION, newId, useCareer } from "@/features/life/career/store";
 import { JOBS_SEEN_EVENT } from "@/features/life/career/jobs-news";
 import { useAuth } from "@/state/auth-store";
-import { PageSkeleton } from "@/components/skeleton";
+import { JobsSkeleton } from "@/components/skeletons/life";
 
 /** Mirrors back/app/jobs/router.py. */
 type JobStatus = "new" | "interesting" | "applied" | "interview" | "rejected" | "hidden";
@@ -498,7 +498,7 @@ function JobsPage() {
       {state && !jobs.length ? (
         <p className={`${card} text-center text-sm text-subtle`}>{t("Press Refresh vacancies to find the first ones.")}</p>
       ) : !state && !error ? (
-        <PageSkeleton sections={1} rows={8} />
+        <JobsSkeleton />
       ) : jobs.length && !visible.length ? (
         <p className={`${card} text-center text-sm text-subtle`}>{t("No vacancies match these filters.")}</p>
       ) : (
