@@ -76,7 +76,7 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(2, 1, "Інтервʼю і лікування", "Найважчі тижні пошуку (з 15.02 — основний бій), тому нового стартує мінімум: шкіра, екран, страва і румунська розмова. Мобільність — з березня, Олівер — з квітня.", [
       item("feb-interviews", "Друга хвиля подач і перші технічні етапи", "Хвиля C і нові вакансії; mock на найслабший тип співбесіди", 1, "nl"),
-      follow(item("feb-nooffer", "AI у продукті: SDK, стрімінг, tool calling, агенти", "Див. роудмап «AI-навчання». Курси Claude Academy — до кінця лютого", 1, "learn"), LEARNING, "ai-product", "academy"),
+      follow(item("feb-nooffer", "AI у продукті: SDK, стрімінг, tool calling, агенти", "Див. роудмап «AI-навчання». Чотири курси Claude Academy — до кінця лютого", 1, "learn"), LEARNING, "ai-product", "academy"),
       item("feb-notes", "Нотатка після кожного інтервʼю", "", 1, "nl"),
       item("feb-derm", "Дерматолог: план лікування шкіри", "", 1, "health"),
       item("feb-skin", "Шкіра: щоденна рутина + SPF", "", 1, "health"),
@@ -95,7 +95,7 @@ export const PLANS_2027: RoadmapDef = {
     ]),
     month(3, 1, "Фінальні етапи", "", [
       dated(CP2.date, "mar-checkpoint", `Контрольна точка 2: ${range(CP2.applications)} подач`, CP2.text, 1, "nl"),
-      follow(item("mar-learn", "AI: RAG, якість і AI-кейс для співбесід", "Див. роудмап «AI-навчання». AI-фіча з цифрами — у CV", 1, "learn"), LEARNING, "rag", "quality", "prep"),
+      follow(item("mar-learn", "AI: RAG, якість і AI-кейс для співбесід", "Див. роудмап «AI-навчання». Курс Introduction to evals; AI-фіча з цифрами — у CV", 1, "learn"), LEARNING, "rag", "quality", "prep"),
       item("mar-final", "2–3 процеси у фіналі одночасно", "Одна компанія швидша — попросити інших прискоритись", 1, "nl"),
       dated(OFFER.expected, "mar-offer", "Офер і переговори", `Медіанна дата оферу ~${ddmm(OFFER.expected)}. Не приймати одразу, згадати інші процеси, пройти чекліст оферу (Career → Cheat sheets)`, 1, "nl"),
       item("mar-blood", "Аналізи крові і мій чекап", "", 1, "health"),

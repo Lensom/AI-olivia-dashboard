@@ -6,7 +6,7 @@
  * came along under the same slug and item ids (back/app/roadmaps/router.py). Ids are kept forever (see types.ts).
  */
 
-import { look, item, type RoadmapDef } from "@/features/life/roadmaps/types";
+import { dated, look, item, type RoadmapDef } from "@/features/life/roadmaps/types";
 
 const TRACK = {
   py: look("amber", "Python"),
@@ -54,14 +54,16 @@ export const LEARNING: RoadmapDef = {
       when: "у своєму темпі · 04.01–28.02",
       from: "2027-01-04",
       to: "2027-02-28",
-      why: "Безкоштовні, з бейджем для LinkedIn. Кожен курс одразу застосовуйте у проєкті.",
+      why: "Безкоштовні, з бейджем для LinkedIn, разом ~8,5 год. Пʼятий, Introduction to evals, — у березні, в темі про якість. Кожен курс одразу застосовуйте у проєкті.",
       items: [
-        item("c-api", "Building with the Claude API", "", 1),
-        item("c-tool", "Tool Use with the Messages API", "", 1),
-        item("c-mcp1", "Introduction to Model Context Protocol", "", 1),
-        item("c-mcp2", "MCP: Advanced Topics", "", 0),
-        item("c-code", "Claude Code in Action", "", 0),
-        item("c-li", "Бейджі в LinkedIn", "Licenses & Certifications", 1),
+        // The Academy is retiring "Building with the Claude API" and both older MCP courses (c-api, c-mcp1, c-mcp2), so
+        // these are the ones it names instead. Introduction to evals is in "quality", next to the evals themselves. Their days are fixed, so each is in the week Career gives it.
+        dated("2027-01-08", "c-plat", "Claude Platform 101", "1,5 год: перший запит, вибір моделі, агентний цикл, tools, MCP. Є приклади на TypeScript", 1),
+        dated("2027-01-20", "c-tool", "Tool use with the Messages API", "1,5 год: надійні, паралельні й потокові виклики. Приклади на Python — досить читати", 1),
+        dated("2027-02-04", "c-mcp", "Build an MCP server", "2,5 год: інструменти, ресурси, авторизація, підключення до Claude Code. Приклади на Python — досить читати", 1),
+        dated("2027-02-18", "c-ctx", "Give Claude the right context", "2 год: файли, цитування джерел, prompt caching, памʼять агента — вступ до RAG", 1),
+        dated("2027-02-22", "c-code", "Claude Code in action", "1 год: CLAUDE.md, hooks, GitHub Actions, перевірка результату", 0),
+        dated("2027-02-25", "c-li", "Бейджі в LinkedIn", "Licenses & Certifications", 1),
       ],
     },
     {
@@ -118,6 +120,7 @@ export const LEARNING: RoadmapDef = {
       to: "2027-03-21",
       why: "Те, що відрізняє демо від продакшн-фічі. Сильні аргументи на співбесіді.",
       items: [
+        item("c-eval", "Курс Claude Academy: Introduction to evals", "1 год: вибір моделі, перший набір тестів, evals у CI. Бейдж — у LinkedIn", 1),
         item("q-eval", "Evals", "Набір тестових запитів, оцінка відповідей", 1),
         item("q-cost", "Вартість і затримка", "Лог токенів, бюджет на запит", 1),
         item("q-fall", "Fallback і ретраї", "Таймаути, rate limits, запасна модель", 0),

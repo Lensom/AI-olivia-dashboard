@@ -91,7 +91,7 @@ export const PLAN: PlanWeek[] = [
       g("Навчання і підготовка", [
         ["w1-pitch", "Записати pitch на 60 секунд, вимовити вголос 5 разів"],
         ["w1-llm", "AI: основи LLM — токени і контекст, параметри генерації"],
-        ["w1-sdk", "Курс Claude Academy: Building with the Claude API — у своєму темпі до кінця лютого"],
+        ["w1-platform", "Курс Claude Academy: Claude Platform 101 (1,5 год)"],
       ]),
       g("Документи", [
         ["w1-passports", "Термін дії паспортів у вас обох (віза HSM видається не довше, ніж діє паспорт)"],
@@ -129,7 +129,7 @@ export const PLAN: PlanWeek[] = [
         ["w3-star", "STAR-історії 4–5: менторинг, провал"],
         ["w3-mock", "Mock #2: live coding"],
         ["w3-tools", "AI: structured output і обмеження LLM"],
-        ["w3-course", "Курс Claude Academy: Tool Use with the Messages API"],
+        ["w3-course", "Курс Claude Academy: Tool use with the Messages API (1,5 год)"],
       ]),
     ],
   },
@@ -162,7 +162,7 @@ export const PLAN: PlanWeek[] = [
         ["w5-reply", "Відповідати рекрутерам у день листа"],
       ]),
       g("Навчання і підготовка", [
-        ["w5-courses", "Курси Claude Academy: Tool Use, Intro to MCP"],
+        ["w5-mcp", "Курс Claude Academy: Build an MCP server (2,5 год)"],
         ["w5-ai", "AI у продукті: Vercel AI SDK і tool calling"],
         ["w5-node", "Перша AI-фіча у своєму проєкті (tool calling)"],
       ]),
@@ -179,6 +179,7 @@ export const PLAN: PlanWeek[] = [
       g("Навчання і підготовка", [
         ["w7-mock", "Mock #4: behavioral, «why Netherlands», «what are you doing now»"],
         ["w7-ai", "AI у продукті: агентний цикл, MCP, UX для AI"],
+        ["w7-context", "Курс Claude Academy: Give Claude the right context (2 год)"],
         ["w7-http", "AI-фіча: виміряти час відповіді, вартість, обробку помилок"],
       ]),
     ],
@@ -193,7 +194,7 @@ export const PLAN: PlanWeek[] = [
       ]),
       g("Навчання і підготовка", [
         ["w8-mock", "Mock #5: system design (autocomplete або design system для багатьох команд)"],
-        ["w8-course", "Курс: MCP Advanced Topics"],
+        ["w8-badges", "Бейджі Claude Academy в LinkedIn; бонус — курс Claude Code in action (1 год)"],
         ["w8-db", "RAG: embeddings і chunking"],
       ]),
     ],
@@ -227,7 +228,7 @@ export const PLAN: PlanWeek[] = [
         ["w10-sync", "Синхронізувати процеси: якщо одна компанія швидша, попросити інших прискоритись"],
       ]),
       g("Навчання і підготовка", [
-        ["w10-course", "Курс: Claude Code in Action, бейджі в LinkedIn"],
+        ["w10-evals", "Курс Claude Academy: Introduction to evals (1 год), бейдж у LinkedIn"],
         ["w10-checklist", "Розібрати чекліст оферу"],
         ["w10-cv", "Якість AI: evals, вартість і затримка, prompt injection"],
       ]),
