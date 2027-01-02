@@ -27,7 +27,7 @@ export type BoardItem = {
    * A summary of another roadmap's items (the year plan's "Start the sport programme"): it ticks itself from them,
    * done when they all are and in progress once any has begun, and isn't clicked. `label` names that roadmap.
    */
-  follows?: { slug: string; ids: string[]; label: string };
+  follows?: { slug: string; ids: string[]; label: string; /** How many of them make it done; all when absent. */ need?: number };
 };
 
 export type BoardTopic = {

@@ -4,7 +4,7 @@ Run: python -m unittest discover -s tests"""
 import unittest
 from datetime import date
 
-from app.assistant.plan import PlanPayload, day_view
+from app.assistant.plan import PlanPayload, day_view, placed
 from app.assistant.router import language_of
 from app.assistant.sections import SECTIONS, Everything, look_up, mentioned, overview
 
@@ -35,6 +35,11 @@ class Today(unittest.TestCase):
     def test_an_item_moved_in_the_calendar_is_on_its_new_day(self):
         d = day(plan(item("swim", "2027-01-02")), {"days": {"sport": {"swim": "2027-01-05"}}})
         self.assertIn("Swim", d["roadmap_items_planned_for_today"][0])
+
+    def test_a_summary_item_can_be_done_with_some_of_the_items_it_follows(self):
+        p = plan(item("sum", "2027-01-02", follows={"slug": "sport", "ids": ["a", "b", "c"], "need": 2}))
+        self.assertEqual(placed(p, {"progress": {"sport": {"a": 2}}})[0].state, 1)
+        self.assertEqual(placed(p, {"progress": {"sport": {"a": 2, "b": 2}}})[0].state, 2)
 
     def test_a_summary_item_is_done_when_the_items_it_follows_are(self):
         p = plan(item("sum", "2027-01-02", follows={"slug": "year", "ids": ["a", "b"]}))

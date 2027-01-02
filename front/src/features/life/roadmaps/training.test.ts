@@ -6,7 +6,9 @@
 import { describe, expect, it } from "vitest";
 import { addDays, weekday } from "@/features/life/roadmaps/schedule";
 import { SPORT } from "@/features/life/roadmaps/sport";
-import { nextWorkout, stageCount, STAGES, volume, workoutOn } from "@/features/life/roadmaps/training";
+import { PLANS_2027 } from "@/features/life/roadmaps/plans-2027";
+import { withFollows } from "@/features/life/roadmaps/types";
+import { cardioOn, monthWorkouts, nextWorkout, stageCount, STAGES, volume, weightHint, workoutOn } from "@/features/life/roadmaps/training";
 
 const kinds = (monday: string) => [0, 2, 4].map((n) => workoutOn(addDays(monday, n))!.kind);
 const volumes = (day: string) => workoutOn(day)!.exercises.map(volume);
@@ -31,7 +33,8 @@ describe("the strength programme", () => {
 
   it("starts with two sets, then follows the tables", () => {
     expect(workoutOn("2027-01-04")!.exercises.every((e) => e.sets === 2)).toBe(true);
-    expect(volumes("2027-01-18")).toEqual(["3 × 8–12", "3 × 6–12", "3 × 8–12 на руку", "3 × 8–12", "3 × 30–60 с", "2 × 15–20"]);
+    expect(volumes("2027-01-18")).toEqual(["3 × 8–12", "3 × 6–12", "3 × 8–12 на руку", "3 × 8–12", "3 × 25–60 с", "2 × 15–20"]);
+    expect(volumes("2027-01-20")[0]).toBe("3 × 6–12 на ногу");
   });
 
   it("asks for four sets of the first three exercises from stage 2, each stage with its repetitions", () => {
@@ -57,6 +60,37 @@ describe("the strength programme", () => {
     expect(nextWorkout("2026-12-27")!.day).toBe("2027-01-04");
     expect(nextWorkout("2027-01-05")!.day).toBe("2027-01-06");
     expect(nextWorkout("2028-01-01")).toBeNull();
+  });
+
+  it("gives the first two weeks the weights found by the January test", () => {
+    const first = workoutOn("2027-01-04")!;
+    expect(weightHint(first, first.exercises[2])).toBe("Старт: 6 кг × 10 на руку");
+    const later = workoutOn("2027-01-18")!;
+    expect(weightHint(later, later.exercises[2])).toBe("");
+    expect(weightHint(later, later.exercises[1])).toContain("3 × 12");
+  });
+
+  it("puts a skill after Monday's and Friday's workouts from stage 2, not in a control week", () => {
+    expect(workoutOn("2027-01-18")!.skill).toBe("");
+    expect(["2027-04-05", "2027-04-07", "2027-04-09"].map((d) => !!workoutOn(d)!.skill)).toEqual([true, false, true]);
+    expect(workoutOn("2027-06-28")!.skill).toBe("");
+  });
+
+  it("changes cardio over the year, with the long run on Saturdays", () => {
+    expect(cardioOn("2027-01-05")).toContain("ходьба");
+    expect(cardioOn("2027-07-06")).toContain("Легка");
+    expect(cardioOn("2027-07-10")).toContain("Довга");
+    expect(cardioOn("2027-11-02")).toContain("Під дахом");
+  });
+
+  it("gives every month of the year plan its workouts, done with five of six", () => {
+    const all = PLANS_2027.topics.map((_, n) => monthWorkouts(String(n + 1).padStart(2, "0")));
+    // Four stages of 36 and their control weeks' Mondays and Wednesdays.
+    expect(all.flatMap((m) => m.ids)).toHaveLength(4 * 38);
+    const jan = all[0];
+    expect([jan.ids.length, jan.need, jan.last]).toEqual([12, 10, "2027-01-29"]);
+    const state = (n: number) => withFollows(PLANS_2027, { sport: Object.fromEntries(jan.ids.slice(0, n).map((id) => [id, 2 as const])) })["sport-01"];
+    expect([state(0), state(9), state(10)]).toEqual([undefined, 1, 2]);
   });
 
   it("is what the Sport roadmap's stages are dated by", () => {

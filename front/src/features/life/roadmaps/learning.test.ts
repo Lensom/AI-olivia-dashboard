@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { workoutOn } from "@/features/life/roadmaps/training";
 import { ROADMAPS } from "@/features/life/roadmaps";
 import { FULLSTACK } from "@/features/life/roadmaps/fullstack";
 import { LEARNING } from "@/features/life/roadmaps/learning";
@@ -33,7 +34,9 @@ describe("learning", () => {
           if (!i.follows) continue;
           const target = ROADMAPS.find((r) => r.def.slug === i.follows!.slug)!.def;
           const known = new Set(target.topics.flatMap((t) => t.items.map((x) => x.id)));
-          for (const id of i.follows.ids) expect(known.has(id), `${i.id} → ${id}`).toBe(true);
+          // A workout has no step of its own: its tick is kept under its day.
+          const exists = (id: string) => known.has(id) || (id.startsWith("wo-") && !!workoutOn(id.slice(3)));
+          for (const id of i.follows.ids) expect(exists(id), `${i.id} → ${id}`).toBe(true);
         }
   });
 });

@@ -8,15 +8,18 @@
 
 import { useState } from "react";
 import { addDays, localDay, weekday } from "@/features/life/roadmaps/schedule";
-import { nextWorkout, stageCount, TEST, volume, workoutId, workoutOn, workoutTitle, type Workout } from "@/features/life/roadmaps/training";
+import { nextWorkout, STAGES, stageCount, TEST, volume, weightHint, workoutId, workoutOn, workoutTitle, type Workout } from "@/features/life/roadmaps/training";
+import { RHYTHM, rhythmId, rhythmOn } from "@/features/life/roadmaps/habits";
+import { Row } from "@/features/life/roadmaps/day-plan";
 import type { BoardProgress } from "@/features/shared/roadmap-board";
 import { useLocale, useT } from "@/lib/i18n";
 
 const RULES = [
   "Розминка 5 хв: марш на місці, кола руками, 10 присідань, 10 нахилів з рівною спиною, 8 віджимань від столу. Потім один легкий підхід першої вправи.",
   "Спершу додавай повтори, потім вагу: щоразу хоч один повтор більше. Верхня межа в усіх підходах — наступна вага або складніший варіант, і знову з нижньої межі.",
-  "Перше тренування: лишається більше 4 повторів у запасі — додай 1–2 кг, менше 2 — зменш.",
+  "Після підходу лишається більше 4 повторів у запасі — додай 1–2 кг, менше 2 — зменш.",
   "Застряг на трьох тренуваннях поспіль — тиждень удвічі менше підходів, потім далі.",
+  "З 15 кг виходять усі підходи по 12 — переходь на складніший варіант: присідання з двома гантелями на плечах, румунська тяга на одній нозі, тяга з паузою 2 с угорі, віджимання з ногами на стільці замість жиму лежачи.",
   "Гантелі стали легкими: опускання 3–4 с, пауза 2 с внизу, робота однією рукою чи ногою, до 20–25 повторів.",
   "Мало часу — перші три вправи по 2 підходи, близько 20 хвилин. Погано спав — ті самі ваги, на підхід менше.",
   "Пропустив тиждень — продовжуй з того ж місця; два й більше — перший тиждень на підхід менше і вага на 10–20% нижча.",
@@ -31,7 +34,10 @@ function Exercises({ w }: { w: Workout }) {
         {TEST.map((x) => (
           <li key={x.name} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 text-sm">
             <span className="text-ink">{x.name}</span>
-            <span className="text-xs text-muted">{x.note}</span>
+            <span className="text-xs tabular-nums text-muted">
+              {x.note}. 2 січня: {x.start}
+              {x.goals[w.stage.n] ? <span className="font-semibold text-ink-2"> → ціль: {x.goals[w.stage.n]}</span> : null}
+            </span>
           </li>
         ))}
       </ul>
@@ -39,8 +45,7 @@ function Exercises({ w }: { w: Workout }) {
   return (
     <ol className="divide-y divide-black/5">
       {w.exercises.map((e) => {
-        // Where to start is worth a line only while the weights are being found; the harder variant, once they are outgrown.
-        const extra = w.stage.n === 1 && w.week <= 2 ? (e.start ? `Старт: ${e.start}` : "") : w.stage.n >= 3 && e.harder ? `Складніше: ${e.harder}` : "";
+        const extra = weightHint(w, e);
         return (
           <li key={e.name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-2">
             <span className="text-sm font-medium text-ink">{e.name}</span>
@@ -85,6 +90,7 @@ export function DayWorkout({ day, progress, onProgress }: { day: string } & Tick
       <div className="mt-1.5">
         <Exercises w={w} />
       </div>
+      {w.skill ? <p className="border-t border-black/5 pt-2 text-xs leading-snug text-muted">За бажанням, 5–7 хв після тренування. {w.skill}</p> : null}
       {w.kind === "test" ? null : (
         <button
           type="button"
@@ -99,17 +105,29 @@ export function DayWorkout({ day, progress, onProgress }: { day: string } & Tick
   );
 }
 
-/** The Sport tab's programme: the week's three workouts to look through, today's or the next one open, and the rules. */
-export function SportProgramme({ progress, onProgress }: Ticks) {
+/** What a day of the week is, for its button. */
+function dayLabel(day: string) {
+  const w = workoutOn(day);
+  if (w) return w.kind === "test" ? "Тест" : workoutTitle(w);
+  return rhythmOn(day).some((h) => h.id === "cardio") ? "Кардіо" : "Відпочинок";
+}
+
+/**
+ * The Sport tab's programme: the week day by day, today's workout or the next one open, and the rules. Cardio and
+ * weighing in are the weekly rhythm's, so they are ticked there and show as done in the calendar too.
+ */
+export function SportProgramme({ progress, rhythm, onProgress }: Ticks & { /** The weekly rhythm's ticks. */ rhythm: BoardProgress }) {
   const t = useT();
   const locale = useLocale();
   const [first] = useState(() => nextWorkout(localDay()));
   const [day, setDay] = useState(first?.day ?? "");
   if (!first) return null;
   const monday = addDays(day, -weekday(day));
-  const shown = workoutOn(day) ?? first;
+  const shown = workoutOn(monday) ?? first;
   const count = stageCount(shown.stage, progress);
-  const days = [0, 2, 4].map((n) => addDays(monday, n));
+  const days = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(monday, n));
+  const habits = rhythmOn(day).filter((h) => h.area === "sport");
+  const isDone = (d: string) => progress[workoutId(d)] === 2 || rhythm[`cardio-${d}`] === 2 || (workoutOn(d)?.kind === "test" && progress[`st${shown.stage.n}-test`] === 2);
   const date = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const move = (by: number) => setDay(addDays(day, by));
   const arrow = "rounded-full border border-black/10 px-2.5 py-1 text-sm text-ink-2 hover:bg-surface disabled:opacity-40";
@@ -118,32 +136,50 @@ export function SportProgramme({ progress, onProgress }: Ticks) {
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold text-ink">{t("Workouts")}</h2>
         <span className="mr-auto text-xs tabular-nums text-muted">{t("Stage {s}: {d} of {n} done", { s: shown.stage.n, d: count.done, n: count.total })}</span>
-        <button type="button" className={arrow} disabled={!workoutOn(addDays(day, -7))} onClick={() => move(-7)} aria-label={t("Previous week")}>
+        <button type="button" className={arrow} disabled={monday <= STAGES[0].from} onClick={() => move(-7)} aria-label={t("Previous week")}>
           ←
         </button>
-        <button type="button" className={arrow} disabled={!workoutOn(addDays(day, 7))} onClick={() => move(7)} aria-label={t("Next week")}>
+        <button type="button" className={arrow} disabled={addDays(monday, 7) > STAGES[3].to} onClick={() => move(7)} aria-label={t("Next week")}>
           →
         </button>
       </div>
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-4 gap-1.5 md:grid-cols-7">
         {days.map((d) => {
-          const w = workoutOn(d);
-          if (!w) return null;
           return (
             <button
               key={d}
               type="button"
               aria-pressed={d === day}
               onClick={() => setDay(d)}
-              className={`rounded-xl border px-2 py-1.5 text-left transition ${d === day ? "border-ink bg-ink text-paper" : "border-black/10 text-ink-2 hover:bg-surface"}`}
+              className={`min-w-0 rounded-xl border px-2 py-1.5 text-left transition ${d === day ? "border-ink bg-ink text-paper" : "border-black/10 text-ink-2 hover:bg-surface"}`}
             >
               <span className="block text-xs opacity-80">{date.format(new Date(`${d}T00:00:00Z`))}</span>
-              <span className="block text-sm font-semibold">{progress[workoutId(d)] === 2 ? "✓ " : ""}{w.kind === "test" ? "Тест" : workoutTitle(w)}</span>
+              <span className={`block text-xs leading-snug ${workoutOn(d) ? "font-semibold" : ""}`}>
+                {isDone(d) ? "✓ " : ""}
+                {dayLabel(d)}
+              </span>
             </button>
           );
         })}
       </div>
       <DayWorkout day={day} progress={progress} onProgress={onProgress} />
+      {habits.length ? (
+        <ul className="grid gap-1.5">
+          {habits.map((h) => {
+            const id = rhythmId(h, day);
+            const done = rhythm[id] === 2;
+            const toggle = () => {
+              const next = { ...rhythm };
+              if (done) delete next[id];
+              else next[id] = 2;
+              onProgress(RHYTHM, next);
+            };
+            return <Row key={id} done={done} name={h.on!.name} note={h.on!.noteOn?.(day) ?? h.on!.note} onToggle={toggle} />;
+          })}
+        </ul>
+      ) : workoutOn(day) ? null : (
+        <p className="rounded-xl border border-black/10 px-3.5 py-3 text-sm text-ink-2">Відпочинок: без тренувань, звичайна прогулянка і 7–9 годин сну.</p>
+      )}
       <details>
         <summary className="cursor-pointer text-sm font-medium text-ink-2 hover:text-ink">{t("How to train and progress")}</summary>
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-2">

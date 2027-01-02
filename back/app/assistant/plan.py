@@ -27,6 +27,7 @@ STATES = ("not started", "in progress", "done")
 class Follows(BaseModel):
     slug: Key
     ids: list[Key] = Field(default_factory=list, max_length=300)
+    need: int | None = Field(default=None, ge=1)  # how many make it done; all when absent
 
 
 class RoadmapItem(BaseModel):
@@ -106,7 +107,7 @@ def placed(plan: PlanPayload, progress_doc: dict[str, Any]) -> list[Planned]:
     for i in plan.items:
         if i.follows:
             states = [state(i.follows.slug, x) for x in i.follows.ids]
-            s = 2 if states and all(x == 2 for x in states) else 1 if any(states) else 0
+            s = 2 if states and states.count(2) >= (i.follows.need or len(states)) else 1 if any(states) else 0
         else:
             s = state(i.roadmap, i.id)
         moved = _dict(days.get(i.roadmap)).get(i.id)

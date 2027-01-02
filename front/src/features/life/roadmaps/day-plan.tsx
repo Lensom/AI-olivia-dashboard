@@ -14,7 +14,7 @@ import { useCareer } from "@/features/life/career/store";
 import { moveTask, type Task, type TaskBoard } from "@/features/life/tasks";
 import { useT } from "@/lib/i18n";
 
-function Row({ done, name, note, tag, onToggle }: { done: boolean; name: string; note?: string; tag?: { label: string; tag: string }; onToggle: () => void }) {
+export function Row({ done, name, note, tag, onToggle }: { done: boolean; name: string; note?: string; tag?: { label: string; tag: string }; onToggle: () => void }) {
   return (
     <li>
       <button
@@ -117,7 +117,7 @@ export function DayPlan({
                   key={id}
                   done={done}
                   name={h.on!.name}
-                  note={h.on!.note}
+                  note={h.on!.noteOn?.(day) ?? h.on!.note}
                   tag={AREAS[h.area]}
                   onToggle={() => {
                     const next = { ...progress };

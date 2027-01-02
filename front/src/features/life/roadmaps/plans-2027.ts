@@ -11,6 +11,8 @@ import { AREAS } from "@/features/life/roadmaps/areas";
 import { COOKING } from "@/features/life/roadmaps/cooking";
 import { FULLSTACK } from "@/features/life/roadmaps/fullstack";
 import { LEARNING } from "@/features/life/roadmaps/learning";
+import { SPORT } from "@/features/life/roadmaps/sport";
+import { monthWorkouts } from "@/features/life/roadmaps/training";
 import { ROMANIAN } from "@/features/life/roadmaps/romanian";
 import { dated, follow, item, look, type RoadmapDef } from "@/features/life/roadmaps/types";
 
@@ -22,6 +24,16 @@ const STAGE = {
 };
 
 const LAST_DAY = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/**
+ * The month's strength workouts with their days, ticked from Sport's own ticks. It sits on the month's last one, when
+ * the month can be summed up; each workout itself is on its day in the calendar.
+ */
+const sport = (mm: string) => {
+  const m = monthWorkouts(mm);
+  const it = follow(dated(m.last, `sport-${mm}`, m.name, m.hint, 1, "sport"), SPORT, ...m.ids);
+  return { ...it, follows: { ...it.follows!, need: m.need } };
+};
 
 const month = (n: number, stage: keyof typeof STAGE, title: string, why: string, items: ReturnType<typeof item>[]) => {
   const mm = String(n).padStart(2, "0");
@@ -41,7 +53,7 @@ const month = (n: number, stage: keyof typeof STAGE, title: string, why: string,
     to,
     why,
     ongoing: true,
-    items: items.map((i) => (i.tag === "review" && !i.on ? { ...i, on: to } : i)),
+    items: [sport(mm), ...items].map((i) => (i.tag === "review" && !i.on ? { ...i, on: to } : i)),
   };
 };
 

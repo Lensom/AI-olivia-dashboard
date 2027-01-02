@@ -31,7 +31,7 @@ function build() {
             area: area ? (AREAS[area]?.label ?? area) : "",
             day: auto.get(def.slug)?.get(i.id) ?? "",
             must: i.must,
-            follows: i.follows ? { slug: i.follows.slug, ids: i.follows.ids } : null,
+            follows: i.follows ? { slug: i.follows.slug, ids: i.follows.ids, need: i.follows.need ?? null } : null,
           };
         }),
       ),

@@ -12,6 +12,7 @@
  */
 
 import { weekday } from "@/features/life/roadmaps/schedule";
+import { cardioOn } from "@/features/life/roadmaps/training";
 import { PLAN } from "@/features/life/career/plan";
 
 export type Habit = {
@@ -22,7 +23,7 @@ export type Habit = {
   to: string;
   /** For a habit you set time aside for: its weekdays (0 is Monday) and what one of them is. The calendar and Home show
    *  it on those days, to tick; the ones kept all day long (sleep, water) are only in the review. */
-  on?: { days: number[]; name: string; note?: string };
+  on?: { days: number[]; name: string; note?: string; /** A note that changes over the year. */ noteOn?: (day: string) => string };
 };
 
 /** The roadmaps' first day. A habit started on it is reviewed on Sunday 3 January, three days in. */
@@ -37,8 +38,9 @@ const WORKDAYS = [0, 1, 2, 3, 4];
 export const HABITS: Habit[] = [
   habit("train", "3 силові тренування (2 — тиждень зараховано)", "sport", FIRST_MONDAY, "2027-12-31"),
   // The two days between: a walk or a bike at first, runs from April, indoors in winter.
-  habit("cardio", "2 кардіо по 30–40 хв: ходьба, велосипед або біг", "sport", FIRST_MONDAY, "2027-12-31", { days: [1, 5], name: "Кардіо 30–40 хв", note: "Ходьба, велосипед або біг; взимку — під дахом" }),
-  habit("weigh", "Зважування 3 ранки, середнє за тиждень", "sport", "2027-01-04", "2027-12-31"),
+  habit("cardio", "2 кардіо по 30–40 хв: ходьба, велосипед або біг", "sport", FIRST_MONDAY, "2027-12-31", { days: [1, 5], name: "Кардіо 30–40 хв", noteOn: cardioOn }),
+  habit("bar", "Вуличний турнік раз на тиждень", "sport", "2027-05-01", "2027-08-31", { days: [5], name: "Турнік надворі", note: "3 підходи: вис 20–30 с і негативні підтягування 3–5, опускатися 5 с" }),
+  habit("weigh", "Зважування 3 ранки, середнє за тиждень", "sport", "2027-01-04", "2027-12-31", { days: [0, 2, 4], name: "Зважитись зранку натще", note: "Порівнюй середні за тиждень, а не окремі дні" }),
   habit("mobility", "Мобільність 10 хв щодня", "sport", "2027-03-01", "2027-12-31"),
   habit("steps", "8 000 кроків щодня", "sport", "2027-11-01", "2027-12-31"),
   habit("fastfood", "Фастфуд не більше разу, без солодкої води", "sport", FIRST_MONDAY, "2027-12-31"),

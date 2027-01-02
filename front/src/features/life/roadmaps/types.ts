@@ -55,7 +55,7 @@ export function withFollows(def: RoadmapDef, all: Record<string, BoardProgress>)
       if (!i.follows) continue;
       const theirs = all[i.follows.slug] ?? {};
       const states = i.follows.ids.map((id) => theirs[id] ?? 0);
-      const s = states.length && states.every((x) => x === 2) ? 2 : states.some((x) => x) ? 1 : 0;
+      const s = states.length && states.filter((x) => x === 2).length >= (i.follows.need ?? states.length) ? 2 : states.some((x) => x) ? 1 : 0;
       out ??= { ...own };
       if (s) out[i.id] = s;
       else delete out[i.id];
